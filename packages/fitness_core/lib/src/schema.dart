@@ -1,8 +1,10 @@
 import 'body.dart';
+import 'ids.dart';
 import 'measurement_kinds.dart';
 import 'time.dart';
+import 'training/exercise.dart';
 
-enum FieldType { text, integer, real, date, instant, textList }
+enum FieldType { text, integer, real, date, instant, textList, uuid }
 
 /// One field of a synced record, with the rules both sides check.
 class Field {
@@ -61,6 +63,9 @@ class Field {
         }
         // Sorted without repeats, so the same choices always compare equal.
         return value.map(_text).toSet().toList()..sort();
+      case FieldType.uuid:
+        if (!isUuid(value)) throw InvalidRecord(name, 'must be a record id');
+        return value;
     }
   }
 
@@ -100,6 +105,7 @@ class SyncTable {
     this.name,
     this.fields, {
     this.serverOnly = false,
+    this.editOnly = false,
     this.check,
   });
 
@@ -108,6 +114,9 @@ class SyncTable {
 
   /// Written by the server and read-only on devices.
   final bool serverOnly;
+
+  /// Made and removed by the server. Devices may change them.
+  final bool editOnly;
 
   /// Rules that involve more than one field, run after each field passed.
   final void Function(
@@ -335,6 +344,79 @@ const entitlementsTable = SyncTable('entitlements', [
   Field('source', FieldType.text, oneOf: ['apple', 'google', 'stripe']),
 ], serverOnly: true);
 
+final _kindOfTraining = Field(
+  'kind',
+  FieldType.text,
+  required: true,
+  oneOf: [for (final k in TrainingKind.values) k.wire],
+);
+const _exerciseId = Field(
+  'exercise_id',
+  FieldType.text,
+  required: true,
+  maxLength: 60,
+);
+
+/// One week of training. Its id follows from the person and the week, so there
+/// can only ever be one.
+const plansTable = SyncTable('plans', [
+  Field('source', FieldType.text, required: true, oneOf: ['suggested']),
+  Field('week_start', FieldType.date, required: true),
+
+  /// Which training answers it was built from. See TrainingSettings.
+  Field('settings', FieldType.text, required: true, maxLength: 300),
+  Field('rules_version', FieldType.integer, required: true),
+], serverOnly: true);
+
+final planSessionsTable = SyncTable('plan_sessions', [
+  const Field('plan_id', FieldType.uuid, required: true),
+  const Field('day', FieldType.date, required: true),
+  _kindOfTraining,
+  const Field('title', FieldType.text, required: true),
+  const Field('minutes', FieldType.integer, required: true, min: 1, max: 600),
+], serverOnly: true);
+
+/// Editable so that a person can swap an exercise, also without a connection.
+final planItemsTable = SyncTable('plan_session_items', const [
+  Field('plan_session_id', FieldType.uuid, required: true),
+  Field(
+    'block',
+    FieldType.text,
+    required: true,
+    oneOf: ['warm_up', 'main', 'cool_down'],
+  ),
+  Field('position', FieldType.integer, required: true, min: 0, max: 500),
+  _exerciseId,
+  Field('sets', FieldType.integer, required: true, min: 1, max: 20),
+  Field('reps', FieldType.integer, min: 1, max: 200),
+  Field('seconds', FieldType.integer, min: 1, max: 14400),
+  Field('rest_seconds', FieldType.integer, required: true, min: 0, max: 900),
+  Field('swapped_from', FieldType.text, maxLength: 60),
+], editOnly: true);
+
+/// A workout that was started. It keeps its own title and kind, so history
+/// stays readable after the plan it came from is gone.
+final workoutLogsTable = SyncTable('workout_logs', [
+  const Field('plan_session_id', FieldType.uuid),
+  _kindOfTraining,
+  const Field('title', FieldType.text, required: true),
+  const Field('performed_on', FieldType.date, required: true),
+  const Field('started_at', FieldType.instant, required: true),
+  const Field('ended_at', FieldType.instant),
+  const Field('rating', FieldType.text, oneOf: ['easy', 'right', 'hard']),
+]);
+
+const workoutSetsTable = SyncTable('workout_sets', [
+  Field('workout_log_id', FieldType.uuid, required: true),
+  Field('plan_item_id', FieldType.uuid),
+  _exerciseId,
+  Field('set_no', FieldType.integer, required: true, min: 1, max: 20),
+  Field('weight_kg', FieldType.real, min: 0, max: 1000),
+  Field('reps', FieldType.integer, min: 0, max: 1000),
+  Field('seconds', FieldType.integer, min: 0, max: 86400),
+  Field('done_at', FieldType.instant, required: true),
+]);
+
 /// Every synced table. Names here are the only ones ever put into SQL.
 final syncTables = <String, SyncTable>{
   for (final t in [
@@ -344,6 +426,11 @@ final syncTables = <String, SyncTable>{
     targetsTable,
     consentsTable,
     entitlementsTable,
+    plansTable,
+    planSessionsTable,
+    planItemsTable,
+    workoutLogsTable,
+    workoutSetsTable,
   ])
     t.name: t,
 };

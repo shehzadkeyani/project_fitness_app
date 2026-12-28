@@ -6,24 +6,13 @@ import 'package:postgres/postgres.dart' show PgException;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
+import 'api_error.dart';
 import 'auth.dart';
+import 'plan_service.dart';
 import 'rate_limiter.dart';
 import 'sync_store.dart';
 
 const _maxBodyBytes = 1024 * 1024;
-
-class ApiError implements Exception {
-  const ApiError(
-    this.status,
-    this.code,
-    this.message, {
-    this.headers = const {},
-  });
-  final int status;
-  final String code;
-  final String message;
-  final Map<String, String> headers;
-}
 
 /// Builds the whole HTTP API. [log] receives one line per request holding only
 /// the method, path, status, time taken and error code.
@@ -119,6 +108,13 @@ Handler buildApi({
               full: query['full'] == '1',
             )).toJson();
           }),
+        )
+        ..post(
+          '/v1/plans/weekly',
+          signedIn(
+            (request, userId) async => PlanService(store)
+                .weekly(userId, PlanRequest.fromJson(await _readJson(request))),
+          ),
         )
         ..get(
           '/v1/me/entitlement',

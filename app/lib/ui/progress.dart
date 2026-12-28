@@ -9,6 +9,7 @@ import 'goal_card.dart';
 import 'labels.dart';
 import 'measure_form.dart';
 import 'today.dart';
+import 'training_panels.dart';
 import 'widgets.dart';
 
 class ProgressTab extends StatefulWidget {
@@ -52,6 +53,7 @@ class _ProgressTabState extends State<ProgressTab> {
           ],
         ),
         GoalCard(onTap: () => openGoal(context)),
+        const TrainingPanel(),
         if (series == null)
           const Panel(
             child: Text(

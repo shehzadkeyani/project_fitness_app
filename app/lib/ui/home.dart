@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'plan.dart';
 import 'profile.dart';
 import 'progress.dart';
 import 'today.dart';
 import 'widgets.dart';
 
 /// The main tabs: along the bottom on a phone, in a sidebar on a wide window.
-/// The Plan tab arrives with the training stage.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
   @override
@@ -18,6 +18,11 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _tabs = [
     (icon: Icons.today_outlined, selected: Icons.today, label: 'Today'),
+    (
+      icon: Icons.calendar_month_outlined,
+      selected: Icons.calendar_month,
+      label: 'Plan',
+    ),
     (icon: Icons.show_chart, selected: Icons.show_chart, label: 'Progress'),
     (icon: Icons.person_outline, selected: Icons.person, label: 'Profile'),
   ];
@@ -27,8 +32,9 @@ class _HomeShellState extends State<HomeShell> {
     final wide = MediaQuery.sizeOf(context).width >= 800;
     void select(int i) => setState(() => _tab = i);
     final page = switch (_tab) {
-      0 => TodayTab(onShowProgress: () => select(1)),
-      1 => const ProgressTab(),
+      0 => TodayTab(onShowProgress: () => select(2)),
+      1 => const PlanTab(),
+      2 => const ProgressTab(),
       _ => const ProfileTab(),
     };
     return Scaffold(

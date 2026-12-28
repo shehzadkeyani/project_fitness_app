@@ -6,6 +6,7 @@ import 'package:fitness_app/data/database.dart';
 import 'package:fitness_app/data/local_store.dart';
 import 'package:fitness_app/data/open_database.dart';
 import 'package:fitness_app/logic/insights.dart';
+import 'package:fitness_app/sync/plan_sync.dart';
 import 'package:fitness_app/sync/sync_api.dart';
 import 'package:fitness_app/sync/sync_engine.dart';
 import 'package:fitness_core/fitness_core.dart';
@@ -51,7 +52,7 @@ const testKey =
 
 /// One phone or computer: its own database, connection and clock.
 class Device {
-  Device._(this.db, this.client, this.store, this.engine);
+  Device._(this.db, this.client, this.store, this.engine, this.api);
 
   factory Device(
     TestBackend backend,
@@ -73,13 +74,17 @@ class Device {
       client: client,
       token: ({refused}) async => testToken(userId),
     );
-    return Device._(database, client, store, SyncEngine(store, api));
+    return Device._(database, client, store, SyncEngine(store, api), api);
   }
 
   final AppDatabase db;
   final FlakyClient client;
   final LocalStore store;
   final SyncEngine engine;
+  final SyncApi api;
+
+  /// Only there for tests that ask for it.
+  late final plans = PlanSync(store, api, engine);
 
   Future<String> weigh(double kg, {String? id}) {
     final now = store.now();
@@ -130,4 +135,19 @@ class Device {
     await engine.stop();
     await db.close();
   }
+}
+
+/// Puts a database back to the tables of an earlier version of the app.
+Future<void> backToVersion(AppDatabase db, int version) async {
+  for (final (added, table) in [
+    (2, 'targets'),
+    (3, 'plans'),
+    (3, 'plan_sessions'),
+    (3, 'plan_session_items'),
+    (3, 'workout_logs'),
+    (3, 'workout_sets'),
+  ]) {
+    if (added > version) await db.customStatement('DROP TABLE $table');
+  }
+  await db.customStatement('PRAGMA user_version = $version');
 }

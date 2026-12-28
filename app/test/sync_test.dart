@@ -18,7 +18,7 @@ import 'helpers.dart';
 class NextVersion extends AppDatabase {
   NextVersion(super.executor);
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) =>
@@ -207,8 +207,7 @@ void main() {
       ),
     });
     await d.weigh(86);
-    await d.db.customStatement('DROP TABLE targets');
-    await d.db.customStatement('PRAGMA user_version = 1');
+    await backToVersion(d.db, 1);
     await d.close();
     return goal;
   }
@@ -285,8 +284,7 @@ void main() {
     var laptop = Device(backend, user, file: file);
     await laptop.engine.syncNow();
     // As the first version would be after this sync.
-    await laptop.db.customStatement('DROP TABLE targets');
-    await laptop.db.customStatement('PRAGMA user_version = 1');
+    await backToVersion(laptop.db, 1);
     await laptop.close();
     laptop = Device(backend, user, file: file);
     await laptop.engine.syncNow();

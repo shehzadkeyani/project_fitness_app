@@ -21,6 +21,13 @@ class SignedOut extends SyncFailure {}
 /// This version of the app is too old to sync.
 class UpdateRequired extends SyncFailure {}
 
+/// The server will not make this plan: the trial is over, or something the
+/// plan needs is missing.
+class PlanRefused extends SyncFailure {
+  PlanRefused({required this.needsSubscription});
+  final bool needsSubscription;
+}
+
 /// Hands out sign-in tokens. [refused] is a token the server turned down.
 typedef TokenSource = Future<String> Function({String? refused});
 
@@ -53,6 +60,23 @@ class SyncApi {
           query: {'since': '$since', if (full) 'full': '1'},
         ),
       );
+
+  /// Asks for the plan of one week. It arrives with the next pull.
+  Future<void> planWeek({
+    required DateTime week,
+    required DateTime today,
+    required HealthLimits limits,
+    required bool rebuild,
+  }) => _call(
+    'POST',
+    '/v1/plans/weekly',
+    body: {
+      'week_start': formatDate(week),
+      'today': formatDate(today),
+      'limits': limits.toJson(),
+      'rebuild': rebuild,
+    },
+  );
 
   Future<Map<String, Object?>> _call(
     String method,
@@ -96,6 +120,10 @@ class SyncApi {
           refused = bearer;
         case 401:
           throw SignedOut();
+        case 402:
+          throw PlanRefused(needsSubscription: true);
+        case 400 || 409 when path.startsWith('/v1/plans/'):
+          throw PlanRefused(needsSubscription: false);
         case 426:
           throw UpdateRequired();
         default:

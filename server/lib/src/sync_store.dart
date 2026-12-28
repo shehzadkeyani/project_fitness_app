@@ -104,6 +104,15 @@ class SyncStore {
           data = _clampInstants(table, data, now);
         }
 
+        // Swapping an exercise in a plan is allowed. Making a plan is not.
+        if (table.editOnly &&
+            (change.deleted ||
+                (change.baseRev == 0 &&
+                    await _find(tx, table, userId, change.id) == null))) {
+          reject('read_only', 'This part of the plan cannot be changed');
+          continue;
+        }
+
         // Remember the edit first. If it is already known, an earlier send got
         // through and only its answer was lost.
         final fresh = await tx.execute(
@@ -156,6 +165,32 @@ class SyncStore {
       return PushResult(rev: rev, applied: applied, rejected: rejected);
     },
   );
+
+  /// Runs [body] with the person's records locked, so that two devices asking
+  /// for the same thing at once are answered one after the other.
+  Future<T> asWriter<T>(
+    String userId,
+    Future<T> Function(RecordWriter records) body,
+  ) => _asUser(userId, (tx) async {
+    final writer = RecordWriter._(
+      this,
+      tx,
+      userId,
+      _serverTime(),
+      await _lockRev(tx, userId),
+    );
+    final start = writer._rev;
+    final result = await body(writer);
+    if (writer._rev != start) {
+      await tx.execute(
+        Sql.named(
+          'update app.user_state set rev = @rev where user_id = @user::uuid',
+        ),
+        parameters: {'rev': writer._rev, 'user': userId},
+      );
+    }
+    return result;
+  });
 
   /// Everything changed after [since]. [full] marks the later pages of a pull
   /// that started from 0, which can never have missed a deletion.
@@ -387,4 +422,68 @@ class SyncStore {
             : data[f.name],
     };
   }
+}
+
+/// One person's records, for work that only the server does.
+class RecordWriter {
+  RecordWriter._(this._store, this._tx, this.userId, this.now, this._rev);
+  final SyncStore _store;
+  final TxSession _tx;
+  final String userId;
+  final DateTime now;
+  int _rev;
+
+  /// Live records of [table]. [where] is SQL written by us, never by a caller,
+  /// with [value] as `@value`.
+  Future<List<RemoteRecord>> read(
+    SyncTable table, {
+    String where = 'true',
+    Object? value,
+  }) async {
+    final rows = await _tx.execute(
+      Sql.named(
+        'select to_jsonb(t) from app.${table.name} t '
+        'where user_id = @user::uuid and deleted_at is null and $where',
+      ),
+      parameters: {'user': userId, 'value': ?value},
+    );
+    return [
+      for (final r in rows)
+        _store._record(table, r[0]! as Map<String, Object?>),
+    ];
+  }
+
+  /// Adds a record with a new id, or replaces the one that has [id].
+  Future<String> save(
+    SyncTable table,
+    Map<String, Object?> data, {
+    String? id,
+  }) async {
+    final recordId = id ?? newId();
+    final previous = id == null
+        ? null
+        : await _store._find(_tx, table, userId, id);
+    await _store._write(
+      _tx,
+      table,
+      userId: userId,
+      id: recordId,
+      rev: ++_rev,
+      editedAt: nextEditTime(now, previous?.editedAt),
+      deletedAt: null,
+      data: table.normalize(id: recordId, userId: userId, data: data, now: now),
+    );
+    return recordId;
+  }
+
+  Future<void> remove(SyncTable table, String id) => _store._write(
+    _tx,
+    table,
+    userId: userId,
+    id: id,
+    rev: ++_rev,
+    editedAt: now,
+    deletedAt: now,
+    data: const {},
+  );
 }

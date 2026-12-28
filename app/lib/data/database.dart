@@ -86,6 +86,58 @@ class Entitlements extends Table with SyncColumns {
   TextColumn get source => text().nullable()();
 }
 
+class Plans extends Table with SyncColumns {
+  TextColumn get source => text()();
+  TextColumn get weekStart => text()();
+  TextColumn get settings => text()();
+  IntColumn get rulesVersion => integer()();
+}
+
+class PlanSessions extends Table with SyncColumns {
+  TextColumn get planId => text()();
+  TextColumn get day => text()();
+  TextColumn get kind => text()();
+  TextColumn get title => text()();
+  IntColumn get minutes => integer()();
+}
+
+@DataClassName('PlanItem')
+@TableIndex(name: 'items_by_session', columns: {#planSessionId, #position})
+class PlanSessionItems extends Table with SyncColumns {
+  TextColumn get planSessionId => text()();
+  TextColumn get block => text()();
+  IntColumn get position => integer()();
+  TextColumn get exerciseId => text()();
+  IntColumn get sets => integer()();
+  IntColumn get reps => integer().nullable()();
+  IntColumn get seconds => integer().nullable()();
+  IntColumn get restSeconds => integer()();
+  TextColumn get swappedFrom => text().nullable()();
+}
+
+class WorkoutLogs extends Table with SyncColumns {
+  TextColumn get planSessionId => text().nullable()();
+  TextColumn get kind => text()();
+  TextColumn get title => text()();
+  TextColumn get performedOn => text()();
+  TextColumn get startedAt => text()();
+  TextColumn get endedAt => text().nullable()();
+  TextColumn get rating => text().nullable()();
+}
+
+@TableIndex(name: 'sets_by_time', columns: {#doneAt})
+@TableIndex(name: 'sets_by_workout', columns: {#workoutLogId})
+class WorkoutSets extends Table with SyncColumns {
+  TextColumn get workoutLogId => text()();
+  TextColumn get planItemId => text().nullable()();
+  TextColumn get exerciseId => text()();
+  IntColumn get setNo => integer()();
+  RealColumn get weightKg => real().nullable()();
+  IntColumn get reps => integer().nullable()();
+  IntColumn get seconds => integer().nullable()();
+  TextColumn get doneAt => text()();
+}
+
 /// Edits the server has not confirmed yet: at most one per record, because a
 /// newer edit replaces an unsent older one. The fields stay in the record.
 @DataClassName('OutboxEntry')
@@ -123,6 +175,11 @@ class SyncState extends Table {
     Targets,
     Consents,
     Entitlements,
+    Plans,
+    PlanSessions,
+    PlanSessionItems,
+    WorkoutLogs,
+    WorkoutSets,
     Outbox,
     SyncState,
   ],
@@ -133,17 +190,31 @@ class AppDatabase extends _$AppDatabase {
   /// Raise this with every change to the tables, and only ever add columns or
   /// tables in the upgrade, so unsent edits survive an app update.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(targets);
-        // The earlier version skipped targets from newer devices, so read
-        // everything from the server again.
-        await customStatement("DELETE FROM sync_state WHERE key = 'since'");
       }
+      if (from < 3) {
+        for (final table in <TableInfo>[
+          plans,
+          planSessions,
+          planSessionItems,
+          workoutLogs,
+          workoutSets,
+        ]) {
+          await m.createTable(table);
+        }
+        await m.createIndex(itemsBySession);
+        await m.createIndex(setsByTime);
+        await m.createIndex(setsByWorkout);
+      }
+      // The earlier version skipped the new kinds of record when newer devices
+      // sent them, so read everything from the server again.
+      await customStatement("DELETE FROM sync_state WHERE key = 'since'");
     },
   );
 }

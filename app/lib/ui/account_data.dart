@@ -8,6 +8,7 @@ import '../config.dart';
 import '../data/database.dart';
 import '../data/local_store.dart';
 import '../logic/insights.dart';
+import '../logic/training.dart';
 import '../sync/sync_engine.dart';
 
 /// The signed-in person's records, kept up to date for every screen.
@@ -31,11 +32,34 @@ class AccountData extends ChangeNotifier {
     });
     follow(store.watchTargets(), (v) => targets = currentTargets(v));
     follow(store.watchMeasurements(), (v) => measurements = v);
+    // Far enough back to show last week, and for lifts to find their last
+    // sessions. Older records stay on the device and are read when needed.
+    final today = store.now();
+    final lastWeek = formatDate(
+      weekStart(today).subtract(const Duration(days: 7)),
+    );
+    final halfYear = formatInstant(today.subtract(const Duration(days: 183)));
+    follow(store.watchPlans(), (v) => plans = v);
+    follow(store.watchSessions(lastWeek), (v) => sessions = v);
+    follow(store.watchPlanItems(lastWeek), (v) {
+      final bySession = <String, List<PlanItem>>{};
+      for (final i in v) {
+        (bySession[i.planSessionId] ??= []).add(i);
+      }
+      items = bySession;
+    });
+    follow(store.watchWorkouts(), (v) => workouts = v);
+    follow(store.watchSets(halfYear), (v) => sets = v);
+    follow(store.watchLimits(), (v) => limits = v);
+    follow(store.watchReplan(), (v) => replanDue = v);
     follow(store.watchConsents(), (v) => consents = v);
     follow(store.watchEntitlement(), (v) => entitlement = v);
     follow(store.watchOutbox(), (v) => outbox = v);
     sync.phase.addListener(_phaseChanged);
+    account.plans.phase.addListener(notifyListeners);
     unawaited(_checkSynced());
+    // If the account closes meanwhile, the next start does it.
+    unawaited(closeAbandoned(store).catchError((_) {}));
   }
 
   final Account account;
@@ -50,6 +74,40 @@ class AccountData extends ChangeNotifier {
 
   /// Newest first.
   List<Measurement> measurements = const [];
+  List<Plan> plans = const [];
+
+  /// From last week on, in order.
+  List<PlanSession> sessions = const [];
+
+  /// The exercises of each session, by session id.
+  Map<String, List<PlanItem>> items = const {};
+
+  /// Newest first.
+  List<WorkoutLog> workouts = const [];
+
+  /// From the last half year, oldest first.
+  List<WorkoutSet> sets = const [];
+
+  /// Null until answered on this device.
+  HealthLimits? limits;
+  bool replanDue = false;
+
+  /// Null until the person has said how they like to train.
+  TrainingSettings? get training => TrainingSettings.from(
+    goal: goal?.type,
+    styles: profile?.styles,
+    planDays: profile?.planDays,
+    minutes: profile?.sessionMinutes,
+    level: profile?.level,
+    equipment: profile?.equipment,
+  );
+
+  Suitability get suits => Suitability(
+    level: training?.level ?? 1,
+    gear: training?.gear ?? const {},
+    limits: limits ?? const HealthLimits(),
+  );
+
   List<Consent> consents = const [];
   Entitlement? entitlement;
   List<OutboxEntry> outbox = const [];
@@ -98,6 +156,7 @@ class AccountData extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     sync.phase.removeListener(_phaseChanged);
+    account.plans.phase.removeListener(notifyListeners);
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }
