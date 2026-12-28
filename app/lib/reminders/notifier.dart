@@ -29,6 +29,7 @@ class DeviceNotifier implements Notifier {
           macOS: _apple,
           windows: WindowsInitializationSettings(
             appName: appName,
+            // Not shown to people. A new id would leave reminders set under the old one.
             appUserModelId: 'Keyani.PersonalCare.App',
             guid: '6b7f8f0e-6c0a-4f0e-9a51-6a2f6f1f2b77',
             groupName: 'reminders',

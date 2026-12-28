@@ -64,7 +64,7 @@ class PublicPages {
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${isFinal ? '' : '<meta name="robots" content="noindex">'}
-<title>$title | Personal Care</title><link rel="stylesheet" href="/pages.css"></head>
+<title>$title | Fit Persona</title><link rel="stylesheet" href="/pages.css"></head>
 <body><main>$draft<h1>$title</h1>
 $body
 <footer><a href="/privacy">Privacy</a> <a href="/health-privacy">Health data privacy</a>

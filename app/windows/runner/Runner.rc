@@ -90,11 +90,13 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.keyani" "\0"
-            VALUE "FileDescription", "Personal Care" "\0"
+            VALUE "FileDescription", "Fit Persona" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "fitness_app" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.keyani. All rights reserved." "\0"
             VALUE "OriginalFilename", "fitness_app.exe" "\0"
+            // Not a name people see. Windows keeps the database and the sign-in in a folder
+            // named after CompanyName and ProductName, so changing either one loses both.
             VALUE "ProductName", "Personal Care" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

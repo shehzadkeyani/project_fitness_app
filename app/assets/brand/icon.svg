@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#f1f8f3"/>
+  <mask id="gap">
+    <rect width="1024" height="1024" fill="#fff"/>
+    <g fill="#000" stroke="#000" stroke-width="40">
+      <circle cx="620" cy="330" r="146"/>
+      <path d="M330 850C330 640 450 526 620 526S910 640 910 850Z"/>
+    </g>
+  </mask>
+  <g id="people">
+    <g fill="#a9d8c4" mask="url(#gap)">
+      <circle cx="372" cy="400" r="130"/>
+      <path d="M130 830C130 660 236 566 372 566S614 660 614 830Z"/>
+    </g>
+    <circle cx="620" cy="330" r="146" fill="#ff7f45"/>
+    <path d="M350 830C356 650 466 546 620 546S884 650 890 830Z" fill="#17594a"/>
+  </g>
+</svg>

@@ -38,7 +38,7 @@ class AppConfig {
 
 /// Raise together with the number after `+` in pubspec.yaml.
 const appBuild = 5;
-const appName = 'Personal Care';
+const appName = 'Fit Persona';
 
 /// Change this whenever the consent wording changes, so people are asked again.
 const consentVersion = '2026-12-28.5';
