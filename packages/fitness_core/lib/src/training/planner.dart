@@ -2,8 +2,6 @@ import 'dart:math';
 
 import 'exercise.dart';
 import 'library.dart';
-import 'library_mind_body.dart';
-import 'library_strength.dart';
 import 'limits.dart';
 
 /// Raise when the rules change, so an old plan can always be explained.
@@ -690,7 +688,7 @@ class _SessionBuilder {
       'get_stronger',
     }.contains(settings.goal);
     final full = light ? min(_mainSeconds, 1800) : _mainSeconds;
-    final options = cardioExercises
+    final options = exercisesOf(LibraryPart.cardio)
         .where(suits.allows)
         .where((e) => e.id != 'rowing-machine' || full <= 1500)
         .toList();
@@ -798,7 +796,7 @@ class _SessionBuilder {
     };
     final focus = focuses[n % focuses.length];
     final steps = _step(TrainingKind.yoga);
-    final poses = yogaPoses
+    final poses = exercisesOf(LibraryPart.yoga)
         .where(
           (e) =>
               suits.allows(e) && (e.focus.isEmpty || e.focus.contains(focus)),
@@ -875,7 +873,9 @@ class _SessionBuilder {
 
   /// The library lists poses in the order a session uses them.
   static int _byLibrary(PlannedItem a, PlannedItem b) =>
-      yogaPoses.indexOf(a.exercise) - yogaPoses.indexOf(b.exercise);
+      _place(a.exercise) - _place(b.exercise);
+
+  static int _place(Exercise e) => exerciseLibrary.keys.toList().indexOf(e.id);
 
   /// With time to spare, holds are up to half as long again, and then the
   /// sequence is done twice.
@@ -900,7 +900,9 @@ class _SessionBuilder {
   // Tai Chi
 
   _Draft? _taiChi() {
-    final sections = taiChiForm.where(suits.allows).toList();
+    final sections = exercisesOf(LibraryPart.taiChi)
+        .where(suits.allows)
+        .toList();
     if (sections.isEmpty) return null;
     // One new section a week until the whole form is learned.
     final known = min(sections.length, 1 + _step(TrainingKind.taiChi));
@@ -917,7 +919,7 @@ class _SessionBuilder {
     }
     items.add(
       _minutes(
-        known == 1 ? newest : taiChiFlow,
+        known == 1 ? newest : exerciseLibrary['tai-chi-flow']!,
         time - items.fold<int>(0, (sum, i) => sum + i.workSeconds),
       ),
     );
@@ -938,7 +940,7 @@ class _SessionBuilder {
   // Pilates and mobility
 
   _Draft? _pilates() {
-    final moves = pilatesExercises.where(suits.allows).toList();
+    final moves = exercisesOf(LibraryPart.pilates).where(suits.allows).toList();
     if (moves.length < 3) return null;
     final steps = _step(TrainingKind.pilates);
     final items = _fill([
@@ -962,7 +964,7 @@ class _SessionBuilder {
   }
 
   _Draft _mobility() {
-    final moves = stretches.where(suits.allows).toList();
+    final moves = exercisesOf(LibraryPart.stretch).where(suits.allows).toList();
     final rest = exerciseLibrary['standing-breathing']!;
     final items = _fill([
       for (final e in _turned(moves, block).where((e) => e.id != rest.id))
@@ -989,7 +991,7 @@ class _SessionBuilder {
 
   /// First something to get warm, then the joints this session uses.
   List<PlannedItem> _warmUp(Set<Muscle> muscles) {
-    final moves = warmUpMoves.where(suits.allows).toList();
+    final moves = exercisesOf(LibraryPart.warmUp).where(suits.allows).toList();
     final raise = moves.where((e) => e.slot == Slot.raise);
     final loosen = _matching(
       moves.where((e) => e.slot == Slot.loosen),
@@ -999,7 +1001,7 @@ class _SessionBuilder {
   }
 
   List<PlannedItem> _coolDown(Set<Muscle> muscles) => _fit(
-    _matching(stretches.where(suits.allows), muscles),
+    _matching(exercisesOf(LibraryPart.stretch).where(suits.allows), muscles),
     'cool_down',
     _coolDownSeconds,
   );
