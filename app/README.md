@@ -12,6 +12,9 @@ cd app
 flutter run --dart-define-from-file=config/dev.json
 ```
 
+To search foods, load the food data once: `docker compose run --rm -w /content migrate /app/bin/import_foods`
+(a 463 MB download, see `server/README.md`).
+
 Sign in with any email address. The code arrives at http://localhost:8025, not in a real inbox.
 On an Android phone or emulator, first run `adb reverse tcp:8080 tcp:8080` and
 `adb reverse tcp:9999 tcp:9999`.
@@ -48,6 +51,19 @@ the videos for this week's sessions. Until then the app uses what is built in.
 Injuries, doctor's limits and pregnancy are kept in the device database only. They are sent with a
 request for a plan, and the server does not store them.
 
+## Food and meals
+
+Daily needs, recipes, the meal planner and the grocery list are in `packages/fitness_core/lib/src/food`.
+The server searches the USDA food data and plans each week of meals. A log keeps its own copy of the
+nutrients, so it never changes when the food data does. A nutrient that is missing from the data is
+shown as not known, never as zero.
+
+The everyday foods under "Common foods" are part of the app, in `common_foods.dart`, each with its ways of
+cooking and simple portions. They work without a connection and before the server has its food data.
+
+Allergies and foods to leave out are kept like the health answers above: on the device only, and sent
+with a request for a plan.
+
 ## Changing what is stored
 
 1. Change the table in `packages/fitness_core/lib/src/schema.dart` and `lib/data/database.dart`.
@@ -60,4 +76,5 @@ request for a plan, and the server does not store them.
 `flutter test` needs PostgreSQL. It uses `TEST_DATABASE_URL`, or
 `postgres://postgres:postgres@127.0.0.1:5432/postgres` if that is not set, and creates and removes
 its own databases. `test/sync_test.dart` runs the real app code against the real server, and
-`test/training_test.dart` trains a full week in airplane mode.
+`test/training_test.dart` trains a full week in airplane mode. `test/food_test.dart` compares a known
+day of food with totals that were added up by hand.

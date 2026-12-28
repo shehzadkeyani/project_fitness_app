@@ -30,3 +30,6 @@ yarn-error.log*
 
 # Videos uploaded to a local server
 content-files/
+
+# USDA food data while it is being imported
+usda-files/

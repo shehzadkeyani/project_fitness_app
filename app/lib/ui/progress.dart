@@ -2,9 +2,13 @@ import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/food.dart';
 import '../logic/insights.dart';
 import 'account_data.dart';
 import 'chart.dart';
+import 'food_day.dart';
+import 'food_widgets.dart';
+import 'nutrition.dart';
 import 'goal_card.dart';
 import 'labels.dart';
 import 'measure_form.dart';
@@ -54,6 +58,7 @@ class _ProgressTabState extends State<ProgressTab> {
         ),
         GoalCard(onTap: () => openGoal(context)),
         const TrainingPanel(),
+        const FoodPanel(),
         if (series == null)
           const Panel(
             child: Text(
@@ -268,6 +273,17 @@ class HowWeCalculate extends StatelessWidget {
           ),
           Text('Waist to height', style: heading),
           const Text('Waist divided by height, in the same unit.'),
+          Text('Calories and protein', style: heading),
+          const Text(
+            'Resting calories come from the Mifflin-St Jeor equation, with your weight, height, age and sex. We add '
+            'your daily activity and planned workouts, then a little more or less for your goal, never under 1,200 '
+            'calories a day for women or 1,500 for men. It is an estimate, so watch your weight over a few weeks.',
+          ),
+          Text('Water', style: heading),
+          const Text(
+            'Half an ounce for each pound you weigh, with 12 oz more on training days. A rule of thumb. Drink more '
+            'when it is hot.',
+          ),
           Text('Body fat (estimate)', style: heading),
           const Text(
             'The US Navy tape method (Hodgdon and Beckett, 1984). It uses height and neck with the belly for men, '
@@ -275,6 +291,57 @@ class HowWeCalculate extends StatelessWidget {
             'If you enter body fat yourself, we show your number instead.',
           ),
           const Text(disclaimer),
+        ],
+      ),
+    );
+  }
+}
+
+/// How the last 7 days of eating compare with the plan.
+class FoodPanel extends StatelessWidget {
+  const FoodPanel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = AccountScope.of(context);
+    final theme = Theme.of(context);
+    final today = formatDate(data.store.now());
+    // Today is still going on, so it would pull the average down.
+    final from = nextDay(today, -7);
+    final (:total, :days) = logsTotal(
+      data.foodLogs.where(
+        (l) => l.eatenOn.compareTo(from) >= 0 && l.eatenOn.compareTo(today) < 0,
+      ),
+    );
+    if (days == 0) return const SizedBox.shrink();
+    final plan = data.mealPlanFor(today);
+    final target = plan?.averageCalories ?? data.targetsOn(today)?.calories;
+    final protein = plan?.proteinG ?? data.targetsOn(today)?.protein;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text('Food', style: theme.textTheme.titleMedium),
+          Text(
+            'You logged $days of the last 7 days. On those days you ate about '
+            '${formatThousands(total.of(Nutrient.calories) / days)} kcal'
+            '${target == null ? '' : ' (target ${formatThousands(target)})'} and '
+            '${(total.of(Nutrient.protein) / days).round()} g protein'
+            '${protein == null ? '' : ' (target $protein)'}.',
+          ),
+          Wrap(
+            children: [
+              TextButton(
+                onPressed: () => openNutrition(context, today),
+                child: const Text('Vitamins and minerals'),
+              ),
+              TextButton(
+                onPressed: () => openFoodDay(context, nextDay(today, -1)),
+                child: const Text('See each day'),
+              ),
+            ],
+          ),
         ],
       ),
     );

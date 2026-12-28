@@ -337,6 +337,78 @@ void main() {
     );
   });
 
+  test('a recipe gets its nutrition here and waits for a dietitian', () async {
+    final db = await backend.connect();
+    await db.execute(
+      'insert into food.foods (id, source, name, amounts) values '
+      "(1, 'foundation', 'Oats', array[380, 13]::real[]), "
+      "(2, 'foundation', 'Milk', array[60, 3.2]::real[])",
+    );
+    await db.close();
+    const at = '/v1/manage/recipes/test-oats';
+    final recipe = <String, Object?>{
+      'id': 'test-oats',
+      'name': 'Test oats',
+      'slots': ['breakfast'],
+      'ingredients': [
+        {
+          'name': 'Oats',
+          'amount': 1,
+          'unit': 'cup',
+          'grams': 100,
+          'aisle': 'grains',
+          'food': 1,
+        },
+        {
+          'name': 'Milk',
+          'amount': 2,
+          'unit': 'cups',
+          'grams': 500,
+          'aisle': 'dairy',
+          'food': 9,
+        },
+      ],
+      'steps': ['Cook it.'],
+      'minutes': 10,
+      'servings': 2,
+      'vegetarian': true,
+      'vegan': false,
+      'halal': true,
+      'allergens': null,
+      'source': null,
+      // Typed in by someone, so it must not count.
+      'per_serving': {'calories': 1},
+    };
+    Future<List<Object?>> save() async {
+      final saved = await ok('PUT', '$at/draft', body: {'data': recipe});
+      return [for (final p in saved['problems']! as List) (p as Map)['field']];
+    }
+
+    expect(await save(), ['allergens']);
+    recipe['allergens'] = ['milk'];
+    expect(await save(), ['ingredients', 'check']);
+    ((recipe['ingredients']! as List)[1] as Map)['food'] = 2;
+    expect(await save(), ['check']);
+    expect((await call('POST', '$at/publish', body: {})).$1, 409);
+    await ok('POST', '$at/check', body: {'name': 'Dana Diet'});
+    final done = await ok('POST', '$at/publish', body: {});
+    expect((done['live']! as Map)['per_serving'], {
+      'calories': 340,
+      'protein': 14.5,
+    });
+
+    await backend.content.refreshLibrary();
+    expect(recipeLibrary['test-oats']!.protein, 14.5);
+    expect(openRecipes.map((r) => r.id), contains('test-oats'));
+    await ok('POST', '$at/hidden', body: {'hidden': true});
+    await backend.content.refreshLibrary();
+    expect(openRecipes.map((r) => r.id), isNot(contains('test-oats')));
+    expect(recipeLibrary, contains('test-oats'));
+    // The two kinds do not mix.
+    expect((await call('GET', '/v1/manage/exercises/test-oats')).$1, 404);
+    expect((await call('GET', '/v1/manage/other/test-oats')).$1, 404);
+  });
+
   test('its database role cannot read health data', () async {
     await expectLater(
       backend.pool.runTx((tx) async {
@@ -366,6 +438,9 @@ void main() {
         for (final f in YogaFocus.values) f.name,
         ...bodyAreas,
         ...gearOptions,
+        for (final s in MealSlot.values) s.wire,
+        for (final a in Aisle.values) a.name,
+        ...allergens.keys,
       ]) {
         expect(script, contains(RegExp('\\b$word: ')), reason: word);
       }

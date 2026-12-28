@@ -5,6 +5,15 @@ import 'package:fitness_core/fitness_core.dart';
 
 import 'database.dart';
 
+/// The two halves of a week's plan. Each is made again on its own.
+enum PlanKind {
+  workouts('replan'),
+  meals('replan_meals');
+
+  const PlanKind(this._key);
+  final String _key;
+}
+
 /// Every change a person makes goes through here. The record and its outbox
 /// entry are saved in one step, so neither can exist without the other.
 class LocalStore {
@@ -110,6 +119,9 @@ class LocalStore {
             (_, null) => null,
             (FieldType.textList, final v) =>
               (jsonDecode(v! as String) as List).cast<String>(),
+            (FieldType.amounts, final v) => amountsFrom(
+              jsonDecode(v! as String),
+            ),
             (FieldType.real, final v) => (v! as num).toDouble(),
             (_, final v) => v,
           },
@@ -129,9 +141,10 @@ class LocalStore {
       'edited_at': formatInstant(editedAt),
       'rev': rev,
       for (final f in table.fields)
-        f.name: f.type == FieldType.textList && data[f.name] != null
-            ? jsonEncode(data[f.name])
-            : data[f.name],
+        f.name: switch ((f.type, data[f.name])) {
+          (FieldType.textList || FieldType.amounts, final v?) => jsonEncode(v),
+          (_, final v) => v,
+        },
     };
     final updates = [for (final c in values.keys.skip(1)) '$c = excluded.$c']
         .join(', ');
@@ -279,9 +292,52 @@ class LocalStore {
     await delete(workoutLogsTable, id);
   });
 
+  Stream<List<MealPlan>> watchMealPlans() => (db.select(
+    db.mealPlans,
+  )..orderBy([(t) => OrderingTerm.asc(t.weekStart)])).watch();
+
+  /// Meals planned on [from] or later, in the order they are eaten.
+  Stream<List<PlanMeal>> watchPlanMeals(String from) =>
+      (db.select(db.planMeals)
+            ..where((t) => t.day.isBiggerOrEqualValue(from))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.day),
+              (t) => OrderingTerm.asc(t.position),
+            ]))
+          .watch();
+
+  /// What was eaten from [from] to [to], both included, oldest first.
+  Stream<List<FoodLog>> watchFoodLogs(String from, [String to = '9999']) =>
+      (db.select(db.foodLogs)
+            ..where((t) => t.eatenOn.isBetweenValues(from, to))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.eatenOn),
+              (t) => OrderingTerm.asc(t.loggedAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+          .watch();
+
+  Stream<List<Favorite>> watchFavorites() =>
+      (db.select(db.favorites)..orderBy([
+            (t) => OrderingTerm.asc(t.setName),
+            (t) => OrderingTerm.asc(t.setId),
+            (t) => OrderingTerm.asc(t.position),
+          ]))
+          .watch();
+
+  Stream<List<CustomFood>> watchCustomFoods() => (db.select(
+    db.customFoods,
+  )..orderBy([(t) => OrderingTerm.asc(t.name)])).watch();
+
+  Stream<List<WaterLog>> watchWater(String from) =>
+      (db.select(db.waterLogs)
+            ..where((t) => t.drunkOn.isBiggerOrEqualValue(from))
+            ..orderBy([(t) => OrderingTerm.asc(t.loggedAt)]))
+          .watch();
+
   // Kept on this device only.
 
-  static const _limitsKey = 'health_limits', _replanKey = 'replan';
+  static const _limitsKey = 'health_limits', _foodKey = 'food_limits';
 
   /// What plans must work around, or null when it was never answered here.
   Stream<HealthLimits?> watchLimits() =>
@@ -295,15 +351,27 @@ class LocalStore {
   Future<void> saveLimits(HealthLimits limits) =>
       _note(_limitsKey, jsonEncode(limits.toJson()));
 
+  /// Allergies and foods to avoid, or null when never answered here.
+  Stream<FoodLimits?> watchFoodLimits() =>
+      (db.select(
+        db.syncState,
+      )..where((t) => t.key.equals(_foodKey))).watchSingleOrNull().map(
+        (row) =>
+            row == null ? null : FoodLimits.fromJson(jsonDecode(row.value)),
+      );
+
+  Future<void> saveFoodLimits(FoodLimits limits) =>
+      _note(_foodKey, jsonEncode(limits.toJson()));
+
   /// Whether the days ahead must be planned again once there is a connection.
-  Stream<bool> watchReplan() =>
-      (db.select(db.syncState)..where((t) => t.key.equals(_replanKey)))
+  Stream<bool> watchReplan(PlanKind kind) =>
+      (db.select(db.syncState)..where((t) => t.key.equals(kind._key)))
           .watchSingleOrNull()
           .map((row) => row != null);
 
-  Future<void> setReplan(bool due) => due
-      ? _note(_replanKey, '1')
-      : (db.delete(db.syncState)..where((t) => t.key.equals(_replanKey))).go();
+  Future<void> setReplan(PlanKind kind, bool due) => due
+      ? _note(kind._key, '1')
+      : (db.delete(db.syncState)..where((t) => t.key.equals(kind._key))).go();
 
   Future<void> _note(String key, String value) => db
       .into(db.syncState)

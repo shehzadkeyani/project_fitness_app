@@ -8,6 +8,7 @@ import 'goal_form.dart';
 import 'home.dart';
 import 'labels.dart';
 import 'measure_form.dart';
+import 'today_food.dart';
 import 'training_panels.dart';
 import 'widgets.dart';
 
@@ -50,6 +51,8 @@ class TodayTab extends StatelessWidget {
           style: theme.textTheme.headlineMedium,
         ),
         const TodayWorkout(),
+        const TodayFood(),
+        const WaterCard(),
         GoalCard(onTap: onShowProgress),
         WeighInCard(key: ValueKey(weight?.id)),
         if (isDue(tape, tapeEveryDays, now))

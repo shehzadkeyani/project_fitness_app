@@ -308,4 +308,209 @@ void main() {
     final stranger = await backend.store.pull(newId(), since: 0);
     expect(stranger.records.map((r) => r.table).toSet(), {'entitlements'});
   });
+
+  group('meals', () {
+    Future<http.Response> meals(
+      String week,
+      String today, {
+      bool rebuild = false,
+      FoodLimits limits = const FoodLimits(),
+      bool pregnant = false,
+    }) => post('/v1/plans/meals', {
+      'week_start': week,
+      'today': today,
+      'limits': limits.toJson(),
+      'pregnant': pregnant,
+      'rebuild': rebuild,
+    });
+
+    Future<void> weigh() => push(measurementsTable, {
+      'kind': 'weight',
+      'value': 87,
+      'measured_on': '2026-12-28',
+      'measured_at': formatInstant(now),
+    });
+
+    Future<String> eat(RemoteRecord meal) async {
+      final recipe = recipeLibrary[meal.data['recipe_id']]!;
+      final id = newId();
+      final result = await push(foodLogsTable, {
+        'eaten_on': meal.data['day'],
+        'slot': meal.data['slot'],
+        'food_ref': 'recipe:${recipe.id}',
+        'name': recipe.name,
+        'amount': 1,
+        'unit': 'serving',
+        'nutrients': recipe.perServing,
+        'plan_meal_id': meal.id,
+        'logged_at': formatInstant(now),
+      }, id: id);
+      expect(result.rejected, isEmpty);
+      return id;
+    }
+
+    test('one week is built once, with the calories worked out', () async {
+      await setUpPerson();
+      final early = await meals('2026-12-28', '2026-12-30');
+      expect(early.statusCode, 409, reason: 'no weight yet');
+      await weigh();
+      await weekly('2026-12-28', '2026-12-30');
+      final answers = await Future.wait([
+        for (var i = 0; i < 4; i++) meals('2026-12-28', '2026-12-30'),
+      ]);
+      expect(answers.map((r) => r.statusCode).toSet(), {200});
+      expect(
+        answers.where((r) => (jsonDecode(r.body) as Map)['created'] == true),
+        hasLength(1),
+      );
+      final plan = (await live(mealPlansTable)).single;
+      // 1812.5 at rest × 1.4 = 2537.5, and workouts on top.
+      expect(plan.data['maintenance'], greaterThan(2540));
+      expect(
+        plan.data['average_calories'],
+        (plan.data['maintenance']! as int) - 400,
+      );
+      final planned = await live(planMealsTable);
+      expect(planned, hasLength(5 * 4), reason: 'Wednesday to Sunday');
+      expect(planned.map((m) => m.data['day']).toSet(), hasLength(5));
+      final trained = {
+        for (final s in await live(planSessionsTable)) s.data['day'],
+      };
+      for (final day in planned.map((m) => m.data['day']).toSet()) {
+        final kcal = planned
+            .where((m) => m.data['day'] == day)
+            .fold(
+              0.0,
+              (sum, m) =>
+                  sum +
+                  recipeLibrary[m.data['recipe_id']]!.calories *
+                      (m.data['servings']! as num),
+            );
+        final target =
+            plan.data[trained.contains(day)
+                    ? 'training_calories'
+                    : 'rest_calories']!
+                as int;
+        expect(kcal, closeTo(target, target * 0.05));
+      }
+    });
+
+    test('allergies and pregnancy are used and then forgotten', () async {
+      await setUpPerson();
+      await weigh();
+      backend.logs.clear();
+      await meals(
+        '2026-12-28',
+        '2026-12-30',
+        limits: const FoodLimits(allergies: {'peanuts'}, avoid: ['salmon']),
+        pregnant: true,
+      );
+      for (final m in await live(planMealsTable)) {
+        final r = recipeLibrary[m.data['recipe_id']]!;
+        expect(r.allergens, isNot(contains('peanuts')));
+        expect(r.name, isNot(contains('Salmon')));
+      }
+      final plan = (await live(mealPlansTable)).single;
+      expect(plan.data['average_calories'], plan.data['maintenance']);
+      final everything = [
+        ...backend.logs,
+        for (final r in (await backend.store.pull(user, since: 0)).records)
+          '${r.data}',
+      ].join();
+      expect(everything, isNot(contains('peanuts')));
+      expect(everything, isNot(contains('pregnan')));
+    });
+
+    test('planning again keeps what was eaten', () async {
+      await setUpPerson();
+      await weigh();
+      await meals('2026-12-28', '2026-12-30');
+      final before = await live(planMealsTable);
+      final today = before.where((m) => m.data['day'] == '2026-12-30');
+      await eat(today.first);
+      final again = await meals('2026-12-28', '2026-12-30', rebuild: true);
+      expect(again.statusCode, 200);
+      final after = await live(planMealsTable);
+      expect(after, hasLength(before.length));
+      expect(
+        after.where((m) => m.data['day'] == '2026-12-30').map((m) => m.id),
+        unorderedEquals(today.map((m) => m.id)),
+      );
+      final later = before.where((m) => m.data['day'] != '2026-12-30');
+      expect(
+        after.map((m) => m.id).toSet().intersection({
+          for (final m in later) m.id,
+        }),
+        isEmpty,
+      );
+    });
+
+    test('a swap is saved, and nothing else in a plan can change', () async {
+      await setUpPerson();
+      await weigh();
+      await meals('2026-12-28', '2026-12-30');
+      final meal = (await live(planMealsTable))
+          .firstWhere((m) => m.data['slot'] == 'dinner');
+      const next = 'red-lentil-dal';
+      now = now.add(const Duration(minutes: 1));
+      final swap = {
+        ...meal.data,
+        'recipe_id': next,
+        'servings': 1.25,
+        'swapped_from': meal.data['recipe_id'],
+      };
+      final done = await push(
+        planMealsTable,
+        swap,
+        id: meal.id,
+        baseRev: meal.rev,
+      );
+      expect(done.rejected, isEmpty);
+      expect(
+        (await live(planMealsTable))
+            .singleWhere((m) => m.id == meal.id)
+            .data['recipe_id'],
+        next,
+      );
+      final plan = (await live(mealPlansTable)).single;
+      for (final result in [
+        await push(planMealsTable, meal.data),
+        await push(planMealsTable, const {}, id: meal.id, deleted: true),
+        await push(mealPlansTable, plan.data, id: plan.id),
+      ]) {
+        expect(result.rejected.single.code, 'read_only');
+      }
+    });
+
+    test('refuses bad input, strangers and the end of the trial', () async {
+      await setUpPerson();
+      await weigh();
+      for (final body in [
+        {'week_start': '2026-12-28', 'today': '2026-12-30'},
+        {
+          'week_start': '2026-12-28',
+          'today': '2026-12-30',
+          'limits': {
+            'allergies': ['gluten'],
+            'avoid': <String>[],
+          },
+          'pregnant': false,
+        },
+      ]) {
+        expect((await post('/v1/plans/meals', body)).statusCode, 400);
+      }
+      final refused = await http.post(
+        backend.url.resolve('/v1/plans/meals'),
+        headers: {'authorization': 'Bearer nobody'},
+        body: '{}',
+      );
+      expect(refused.statusCode, 401);
+      await meals('2026-12-28', '2026-12-30');
+      final stranger = await backend.store.pull(newId(), since: 0);
+      expect(stranger.records.map((r) => r.table).toSet(), {'entitlements'});
+      now = now.add(const Duration(days: 35));
+      expect((await meals('2027-02-01', '2027-02-03')).statusCode, 402);
+      expect(await live(planMealsTable), hasLength(20));
+    });
+  });
 }

@@ -11,6 +11,8 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'fitness_server.dart';
 import 'src/settings.dart';
 
+export 'src/test_zip.dart';
+
 const contentOwner = 'owner@example.com';
 const testSecret = 'only-for-tests-only-for-tests-only-for-tests';
 
@@ -39,6 +41,7 @@ class TestBackend {
     this.content,
     this.videos,
     this._files,
+    this._endpoint,
   );
 
   final Pool<void> pool;
@@ -50,6 +53,7 @@ class TestBackend {
   final ContentStore content;
   final VideoFiles videos;
   final Directory _files;
+  final Endpoint _endpoint;
 
   Uri get url => Uri.parse('http://127.0.0.1:${_server.port}');
 
@@ -66,8 +70,10 @@ class TestBackend {
     final name = 'fitness_test_${pid}_${DateTime.now().microsecondsSinceEpoch}';
     const plain = ConnectionSettings(sslMode: SslMode.disable);
     final root = await Connection.open(admin, settings: plain);
+    // Roles belong to the whole server, so test files that start together
+    // would both try to create them. The lock ends with the connection.
+    await root.execute('select pg_advisory_lock(20261228)');
     await root.execute('create database $name');
-    await root.close();
     final endpoint = Endpoint(
       host: admin.host,
       port: admin.port,
@@ -78,6 +84,7 @@ class TestBackend {
     final db = await Connection.open(endpoint, settings: plain);
     await migrate(db, Directory(migrations));
     await db.close();
+    await root.close();
     final pool = Pool<void>.withEndpoints(
       [endpoint],
       settings: const PoolSettings(
@@ -94,12 +101,14 @@ class TestBackend {
       store: store,
       verifier: SharedSecretVerifier(testSecret),
       content: content,
+      foods: FoodStore(pool),
       videos: videos,
       contentSettings: ContentSettings(
         page: Directory('web'),
         authUrl: 'http://auth.test',
       ),
       limiter: RateLimiter(limit: rateLimit),
+      searchLimiter: RateLimiter(limit: rateLimit),
       log: logs.add,
     );
     final server = await io.serve(api, InternetAddress.loopbackIPv4, 0);
@@ -113,8 +122,15 @@ class TestBackend {
       content,
       videos,
       files,
+      endpoint,
     );
   }
+
+  /// A connection with every right, for what only an administrator does.
+  Future<Connection> connect() => Connection.open(
+    _endpoint,
+    settings: const ConnectionSettings(sslMode: SslMode.disable),
+  );
 
   Future<void> stop() async {
     await _server.close(force: true);

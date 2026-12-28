@@ -47,7 +47,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0; margin-bottom: .4rem; 
 .chips label:has(input:focus-visible) { outline: 3px solid #69b596; }
 .chips label:has(input:disabled) { opacity: .55; cursor: default; }
 .form { display: grid; gap: 1.1rem; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; align-items: end; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: .85rem; color: var(--quiet); font-weight: 600; padding: .4rem .6rem; }
 td { padding: .55rem .6rem; border-top: 1px solid #dfe6e1; }
@@ -62,10 +62,16 @@ td button.link { text-align: left; }
 .phone video, .phone .empty { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #e3ebe5; display: grid; place-items: center; text-align: center; color: var(--quiet); }
 .phone h3 { margin: .8rem 0 .3rem; font-size: 1.15rem; }
 .phone ol { padding-left: 1.2rem; margin: .5rem 0; font-size: .9rem; }
+.ingredient { display: grid; grid-template-columns: minmax(8rem, 2fr) 5rem minmax(5rem, 1fr) 7rem minmax(8rem, 1.2fr); gap: .5rem; align-items: center; padding-bottom: .9rem; border-bottom: 1px solid #dfe6e1; }
+.ingredient .match, .ingredient > .form { grid-column: 1 / -1; }
+.ingredient .grams { display: flex; align-items: center; gap: .35rem; }
+.found { list-style: none; margin: 0; padding: 0; max-height: 16rem; overflow: auto; }
+.found button { text-align: left; font-weight: 400; }
+.phone ul { padding-left: 1.2rem; margin: .5rem 0; font-size: .9rem; }
 progress { width: 100%; height: .7rem; accent-color: var(--green); }
 .warn { background: var(--warn); border-radius: 10px; padding: .8rem 1rem; }
 .history { list-style: none; padding: 0; margin: 0; font-size: .88rem; display: grid; gap: .45rem; max-height: 16rem; overflow: auto; }
 .qr { width: 200px; background: #fff; padding: 8px; border-radius: 8px; }
 #notice { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #26302b; color: #fff; border-radius: 10px; padding: .7rem 1.2rem; max-width: 90vw; }
 #notice:empty { display: none; }
-@media (max-width: 860px) { .editor { grid-template-columns: minmax(0, 1fr); } .side { position: static; } main { padding: 1rem; } }
+@media (max-width: 860px) { .editor { grid-template-columns: minmax(0, 1fr); } .side { position: static; } .ingredient { grid-template-columns: 1fr 1fr; } main { padding: 1rem; } }

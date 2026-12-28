@@ -45,6 +45,7 @@ Future<void> main() async {
       store: SyncStore(pool),
       verifier: JwksVerifier(Uri.parse(jwks), issuer: authUrl),
       content: content,
+      foods: FoodStore(pool),
       videos: videos,
       contentSettings: ContentSettings(
         page: Directory.fromUri(Platform.script.resolve('../web/')),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:fitness_core/fitness_core.dart' show Amounts;
 
 part 'database.g.dart';
 
@@ -24,6 +25,18 @@ class StringListConverter extends TypeConverter<List<String>, String> {
       (jsonDecode(fromDb) as List).cast<String>();
   @override
   String toSql(List<String> value) => jsonEncode(value);
+}
+
+class AmountsConverter extends TypeConverter<Amounts, String> {
+  const AmountsConverter();
+  @override
+  Amounts fromSql(String fromDb) => {
+    for (final MapEntry(:key, :value)
+        in (jsonDecode(fromDb) as Map<String, dynamic>).entries)
+      key: (value as num).toDouble(),
+  };
+  @override
+  String toSql(Amounts value) => jsonEncode(value);
 }
 
 class Profiles extends Table with SyncColumns {
@@ -138,6 +151,70 @@ class WorkoutSets extends Table with SyncColumns {
   TextColumn get doneAt => text()();
 }
 
+/// A food with an amount, which holds its own copy of the nutrients.
+mixin FoodColumns on SyncColumns {
+  TextColumn get foodRef => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get brand => text().nullable()();
+  RealColumn get amount => real()();
+  TextColumn get unit => text()();
+  RealColumn get grams => real().nullable()();
+  TextColumn get nutrients => text().map(const AmountsConverter())();
+}
+
+@TableIndex(name: 'food_by_day', columns: {#eatenOn})
+class FoodLogs extends Table with SyncColumns, FoodColumns {
+  TextColumn get eatenOn => text()();
+  TextColumn get slot => text()();
+  TextColumn get planMealId => text().nullable()();
+  TextColumn get loggedAt => text()();
+}
+
+class Favorites extends Table with SyncColumns, FoodColumns {
+  TextColumn get setId => text()();
+  TextColumn get setName => text()();
+  IntColumn get position => integer()();
+}
+
+class CustomFoods extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get brand => text().nullable()();
+  TextColumn get barcode => text().nullable()();
+  TextColumn get serving => text()();
+  RealColumn get servingGrams => real().nullable()();
+  TextColumn get nutrients => text().map(const AmountsConverter())();
+}
+
+@TableIndex(name: 'water_by_day', columns: {#drunkOn})
+class WaterLogs extends Table with SyncColumns {
+  TextColumn get drunkOn => text()();
+  RealColumn get ml => real()();
+  TextColumn get loggedAt => text()();
+}
+
+class MealPlans extends Table with SyncColumns {
+  TextColumn get weekStart => text()();
+  TextColumn get settings => text()();
+  IntColumn get rulesVersion => integer()();
+  IntColumn get maintenance => integer()();
+  IntColumn get restCalories => integer()();
+  IntColumn get trainingCalories => integer()();
+  IntColumn get averageCalories => integer()();
+  IntColumn get proteinG => integer()();
+  IntColumn get raised => integer()();
+}
+
+@TableIndex(name: 'meals_by_day', columns: {#day, #position})
+class PlanMeals extends Table with SyncColumns {
+  TextColumn get mealPlanId => text()();
+  TextColumn get day => text()();
+  TextColumn get slot => text()();
+  IntColumn get position => integer()();
+  TextColumn get recipeId => text()();
+  RealColumn get servings => real()();
+  TextColumn get swappedFrom => text().nullable()();
+}
+
 /// Edits the server has not confirmed yet: at most one per record, because a
 /// newer edit replaces an unsent older one. The fields stay in the record.
 @DataClassName('OutboxEntry')
@@ -180,6 +257,12 @@ class SyncState extends Table {
     PlanSessionItems,
     WorkoutLogs,
     WorkoutSets,
+    FoodLogs,
+    Favorites,
+    CustomFoods,
+    WaterLogs,
+    MealPlans,
+    PlanMeals,
     Outbox,
     SyncState,
   ],
@@ -190,7 +273,7 @@ class AppDatabase extends _$AppDatabase {
   /// Raise this with every change to the tables, and only ever add columns or
   /// tables in the upgrade, so unsent edits survive an app update.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -211,6 +294,21 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(itemsBySession);
         await m.createIndex(setsByTime);
         await m.createIndex(setsByWorkout);
+      }
+      if (from < 4) {
+        for (final table in <TableInfo>[
+          foodLogs,
+          favorites,
+          customFoods,
+          waterLogs,
+          mealPlans,
+          planMeals,
+        ]) {
+          await m.createTable(table);
+        }
+        await m.createIndex(foodByDay);
+        await m.createIndex(waterByDay);
+        await m.createIndex(mealsByDay);
       }
       // The earlier version skipped the new kinds of record when newer devices
       // sent them, so read everything from the server again.

@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:fitness_app/app_state.dart';
 import 'package:fitness_app/config.dart';
 import 'package:fitness_app/sync/sync_engine.dart';
+import 'package:fitness_app/ui/goal_card.dart';
 import 'package:fitness_app/ui/app.dart';
 import 'package:fitness_core/fitness_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -243,7 +244,13 @@ void main() {
     expect(find.text('Hello, Sam'), findsOneWidget);
     expect(find.textContaining('192 lb now, from 192 lb'), findsOneWidget);
     expect(find.textContaining('44 in now, from 44 in'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(GoalCard),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsNWidgets(2),
+    );
 
     await tester.runAsync(app.account!.sync.syncNow);
     await settle(tester);
@@ -272,7 +279,13 @@ void main() {
     await tap(tester, find.text('Remove target'));
     expect(find.text('44 in to 42 in'), findsNothing);
     await tap(tester, find.text('Save'));
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(GoalCard),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsOneWidget,
+    );
     await tester.runAsync(app.account!.sync.syncNow);
     await settle(tester);
 
