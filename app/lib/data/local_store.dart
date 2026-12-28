@@ -21,11 +21,13 @@ class LocalStore {
   DateTime now() => _now();
 
   /// Saves a new or changed record and returns its id. Throws [InvalidRecord]
-  /// when a value is not acceptable, before anything is written.
+  /// when a value is not acceptable, before anything is written. [editedAt] is
+  /// for conversions, so that they never win over a person's later edit.
   Future<String> save(
     SyncTable table,
     Map<String, Object?> data, {
     String? id,
+    DateTime? editedAt,
   }) async {
     final recordId = id ?? newId();
     final clean = table.normalize(
@@ -36,15 +38,15 @@ class LocalStore {
     );
     await db.transaction(() async {
       final previous = await readRow(table, recordId);
-      final editedAt = nextEditTime(_now(), previous?.editedAt);
+      final time = nextEditTime(editedAt ?? _now(), previous?.editedAt);
       await writeRow(
         table,
         id: recordId,
-        editedAt: editedAt,
+        editedAt: time,
         rev: previous?.rev ?? 0,
         data: clean,
       );
-      await _enqueue(table, recordId, editedAt, deleted: false);
+      await _enqueue(table, recordId, time, deleted: false);
     });
     onChanged?.call();
     return recordId;
@@ -164,6 +166,47 @@ class LocalStore {
             ])
             ..limit(1))
           .watchSingleOrNull();
+
+  /// Most recently set first.
+  Stream<List<Target>> watchTargets() =>
+      (db.select(db.targets)..orderBy([
+            (t) => OrderingTerm.desc(t.setAt),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+          .watch();
+
+  /// The first version kept one target inside the goal. Moves it to a target
+  /// of its own. Safe to repeat, and on several devices.
+  Future<void> moveGoalTarget(Goal goal) async {
+    final kind = goal.targetKind;
+    if (kind == null) return;
+    final id = derivedId(goal.id, 'target');
+    await db.transaction(() async {
+      final saved = await fieldsOf(goalsTable, goal.id);
+      if (saved['target_kind'] == null) return;
+      if (goal.startValue != null && await readRow(targetsTable, id) == null) {
+        await save(
+          targetsTable,
+          {
+            'kind': kind,
+            'start_value': goal.startValue,
+            'target_value': goal.targetValue,
+            'target_date': goal.targetDate,
+            'set_at': goal.activatedAt,
+          },
+          id: id,
+          editedAt: DateTime.parse(goal.activatedAt),
+        );
+      }
+      await save(goalsTable, {
+        ...saved,
+        'target_kind': null,
+        'target_value': null,
+        'start_value': null,
+        'target_date': null,
+      }, id: goal.id);
+    });
+  }
 
   /// Newest first.
   Stream<List<Measurement>> watchMeasurements() =>

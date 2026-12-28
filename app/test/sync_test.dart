@@ -18,7 +18,7 @@ import 'helpers.dart';
 class NextVersion extends AppDatabase {
   NextVersion(super.executor);
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) =>
@@ -191,6 +191,135 @@ void main() {
     await phone.close();
     await other.close();
   });
+
+  /// Puts [file] back to the tables of the first version, with a goal that has
+  /// its one target inside, waiting to be sent.
+  Future<String> firstVersion(String user, File file) async {
+    final d = Device(backend, user, file: file);
+    final goal = await d.store.save(goalsTable, {
+      'type': 'lose_fat',
+      'target_kind': 'weight',
+      'target_value': 79.5,
+      'start_value': 87.0,
+      'target_date': '2027-06-01',
+      'activated_at': formatInstant(
+        d.store.now().subtract(const Duration(days: 1)),
+      ),
+    });
+    await d.weigh(86);
+    await d.db.customStatement('DROP TABLE targets');
+    await d.db.customStatement('PRAGMA user_version = 1');
+    await d.close();
+    return goal;
+  }
+
+  test('updating from the first version keeps the target', () async {
+    final user = newId();
+    final file = File('${folder.path}/phone.db');
+    await firstVersion(user, file);
+    final phone = Device(backend, user, file: file);
+    expect(await phone.waiting(), 2);
+    final goal = (await phone.store.watchGoal().first)!;
+    // Asked twice at once, as the screens may do.
+    await Future.wait([
+      phone.store.moveGoalTarget(goal),
+      phone.store.moveGoalTarget(goal),
+    ]);
+    await phone.engine.syncNow();
+    expect(await phone.waiting(), 0);
+
+    final other = Device(backend, user);
+    await other.engine.syncNow();
+    for (final d in [phone, other]) {
+      final target = (await d.targets()).values.single;
+      expect(target.kind, 'weight');
+      expect((target.startValue, target.targetValue), (87.0, 79.5));
+      expect(target.targetDate, '2027-06-01');
+      final after = (await d.store.watchGoal().first)!;
+      expect((after.id, after.type), (goal.id, 'lose_fat'));
+      expect((after.targetKind, after.targetValue), (null, null));
+      await d.close();
+    }
+  });
+
+  test('a device updated later does not undo newer target changes', () async {
+    for (final removed in [false, true]) {
+      final user = newId();
+      final phoneFile = File('${folder.path}/phone$removed.db');
+      final laptopFile = File('${folder.path}/laptop$removed.db');
+      await firstVersion(user, phoneFile);
+      phoneFile.copySync(laptopFile.path);
+
+      final phone = Device(backend, user, file: phoneFile);
+      await phone.store.moveGoalTarget((await phone.store.watchGoal().first)!);
+      final id = (await phone.targets()).values.single.id;
+      if (removed) {
+        await phone.store.delete(targetsTable, id);
+      } else {
+        await phone.aim('weight', 87, 82, id: id);
+      }
+      await phone.engine.syncNow();
+
+      final laptop = Device(backend, user, file: laptopFile);
+      await laptop.store.moveGoalTarget(
+        (await laptop.store.watchGoal().first)!,
+      );
+      await laptop.engine.syncNow();
+      await phone.engine.syncNow();
+      for (final d in [phone, laptop]) {
+        expect((await d.targets()).values.map((t) => t.targetValue), [
+          if (!removed) 82.0,
+        ]);
+        await d.close();
+      }
+    }
+  });
+
+  test('updating reads again what the first version skipped', () async {
+    final user = newId();
+    final phone = Device(backend, user);
+    await phone.aim('shoulders', 112, 117);
+    await phone.engine.syncNow();
+
+    final file = File('${folder.path}/laptop.db');
+    var laptop = Device(backend, user, file: file);
+    await laptop.engine.syncNow();
+    // As the first version would be after this sync.
+    await laptop.db.customStatement('DROP TABLE targets');
+    await laptop.db.customStatement('PRAGMA user_version = 1');
+    await laptop.close();
+    laptop = Device(backend, user, file: file);
+    await laptop.engine.syncNow();
+    expect((await laptop.targets()).values.single.targetValue, 117);
+    await phone.close();
+    await laptop.close();
+  });
+
+  test(
+    'several targets sync, and the later one for a measure counts',
+    () async {
+      final user = newId();
+      final phone = Device(backend, user), laptop = Device(backend, user);
+      await phone.aim('shoulders', 112, 117);
+      await phone.aim('belly', 97, 89);
+      await phone.aim('custom', 17, 18, label: 'Wrist');
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await laptop.aim('belly', 97, 85);
+      for (final d in [phone, laptop, phone]) {
+        await d.engine.syncNow();
+      }
+      for (final d in [phone, laptop]) {
+        expect(
+          {
+            for (final e in (await d.targets()).entries)
+              e.key.label ?? e.key.kind.wire: e.value.targetValue,
+          },
+          {'belly': 85.0, 'shoulders': 117.0, 'Wrist': 18.0},
+        );
+        await d.close();
+      }
+    },
+  );
 
   test('an edit made while its older version is being sent is kept', () async {
     final user = newId();

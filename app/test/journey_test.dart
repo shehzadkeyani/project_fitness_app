@@ -155,6 +155,19 @@ void main() {
     await tap(tester, find.text('Weight'));
     expect(find.text('Now: 192 lb'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('target')), '175');
+    await tap(tester, find.text('Save target'));
+    expect(find.text('192 lb to 175 lb'), findsOneWidget);
+
+    // One the app does not suggest first, going up, with no reading yet.
+    expect(find.text('Shoulders'), findsNothing);
+    await tap(tester, find.text('More measurements'));
+    await tap(tester, find.text('Shoulders'));
+    await tester.enterText(find.byKey(const Key('start')), '44');
+    await tap(tester, find.text('Increase'));
+    expect(find.textContaining('do not promise a date'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('change')), '2');
+    await tap(tester, find.text('Save target'));
+    expect(find.text('44 in to 46 in'), findsOneWidget);
     await tap(tester, find.text('Continue'));
 
     await tester.enterText(find.byKey(const Key('measure-belly')), '38.5');
@@ -162,19 +175,41 @@ void main() {
     await tap(tester, find.text('Finish'));
     expect(find.text('Hello, Sam'), findsOneWidget);
     expect(find.textContaining('192 lb now, from 192 lb'), findsOneWidget);
+    expect(find.textContaining('44 in now, from 44 in'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
 
     await tester.runAsync(app.account!.sync.syncNow);
     await settle(tester);
     final tables = pushed.map((c) => c['table']).toSet();
-    expect(tables, {'consents', 'profiles', 'goals', 'measurements'});
+    expect(tables, {
+      'consents',
+      'profiles',
+      'goals',
+      'measurements',
+      'targets',
+    });
     final profile =
         pushed.lastWhere((c) => c['table'] == 'profiles')['data']! as Map;
     expect(profile['height_cm'], 177.8);
     expect(profile['styles'], ['gym', 'yoga']);
     expect(profile['daily_activity'], 'sitting');
 
-    online = false;
+    // Turning a target around and removing one.
     await tap(tester, find.text('Progress'));
+    await tap(tester, find.text('Lose fat'));
+    await tap(tester, find.text('44 in to 46 in'));
+    await tap(tester, find.text('Reduce'));
+    await tap(tester, find.text('Save target'));
+    expect(find.text('44 in to 42 in'), findsOneWidget);
+    await tap(tester, find.text('44 in to 42 in'));
+    await tap(tester, find.text('Remove target'));
+    expect(find.text('44 in to 42 in'), findsNothing);
+    await tap(tester, find.text('Save'));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.runAsync(app.account!.sync.syncNow);
+    await settle(tester);
+
+    online = false;
     expect(find.text('Body fat (estimate)'), findsOneWidget);
     await tap(tester, find.widgetWithText(ListTile, '192 lb'));
     await tester.enterText(find.byKey(const Key('edit-value')), '190.5');

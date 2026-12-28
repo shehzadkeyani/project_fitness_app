@@ -153,6 +153,31 @@ void main() {
         'Wrist',
       );
     });
+    test('a target can be set for anything the app measures', () {
+      Map<String, Object?> t(String kind, double start, double target) => {
+        'kind': kind,
+        'label': kind == 'custom' ? 'Wrist' : null,
+        'start_value': start,
+        'target_value': target,
+        'set_at': '2026-12-28T10:00:00.000Z',
+      };
+      for (final k in MeasurementKind.values) {
+        clean(targetsTable, t(k.wire, k.min, k.max));
+        clean(targetsTable, t(k.wire, k.max, k.min));
+        for (final bad in [
+          t(k.wire, k.min, k.max + 1),
+          t(k.wire, k.max + 1, k.min),
+          t(k.wire, k.min, k.max)
+            ..['label'] = k == MeasurementKind.custom ? null : 'Wrist',
+        ]) {
+          expect(
+            () => clean(targetsTable, bad),
+            throwsA(isA<InvalidRecord>()),
+            reason: k.wire,
+          );
+        }
+      }
+    });
     test('error text never repeats the value', () {
       try {
         clean(profilesTable, profile()..['sex'] = 'secret-value');

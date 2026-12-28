@@ -7,6 +7,7 @@ import '../app_state.dart';
 import '../config.dart';
 import '../data/database.dart';
 import '../data/local_store.dart';
+import '../logic/insights.dart';
 import '../sync/sync_engine.dart';
 
 /// The signed-in person's records, kept up to date for every screen.
@@ -24,7 +25,11 @@ class AccountData extends ChangeNotifier {
     }
 
     follow(store.watchProfile(), (v) => profile = v);
-    follow(store.watchGoal(), (v) => goal = v);
+    follow(store.watchGoal(), (v) {
+      goal = v;
+      if (v?.targetKind != null) unawaited(store.moveGoalTarget(v!));
+    });
+    follow(store.watchTargets(), (v) => targets = currentTargets(v));
     follow(store.watchMeasurements(), (v) => measurements = v);
     follow(store.watchConsents(), (v) => consents = v);
     follow(store.watchEntitlement(), (v) => entitlement = v);
@@ -39,6 +44,9 @@ class AccountData extends ChangeNotifier {
 
   Profile? profile;
   Goal? goal;
+
+  /// One for each thing measured, in the order the app lists measurements.
+  Map<SeriesKey, Target> targets = const {};
 
   /// Newest first.
   List<Measurement> measurements = const [];

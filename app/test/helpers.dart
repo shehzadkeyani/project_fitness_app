@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:fitness_app/data/database.dart';
 import 'package:fitness_app/data/local_store.dart';
 import 'package:fitness_app/data/open_database.dart';
+import 'package:fitness_app/logic/insights.dart';
 import 'package:fitness_app/sync/sync_api.dart';
 import 'package:fitness_app/sync/sync_engine.dart';
 import 'package:fitness_core/fitness_core.dart';
@@ -89,6 +90,23 @@ class Device {
       'measured_at': formatInstant(now),
     }, id: id);
   }
+
+  Future<String> aim(
+    String kind,
+    double start,
+    double target, {
+    String? label,
+    String? id,
+  }) => store.save(targetsTable, {
+    'kind': kind,
+    'label': label,
+    'start_value': start,
+    'target_value': target,
+    'set_at': formatInstant(store.now()),
+  }, id: id);
+
+  Future<Map<SeriesKey, Target>> targets() async =>
+      currentTargets(await store.watchTargets().first);
 
   Future<int> waiting() async => (await db.select(db.outbox).get()).length;
 

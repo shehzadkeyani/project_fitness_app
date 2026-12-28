@@ -63,6 +63,15 @@ class Measurements extends Table with SyncColumns {
   TextColumn get measuredAt => text()();
 }
 
+class Targets extends Table with SyncColumns {
+  TextColumn get kind => text()();
+  TextColumn get label => text().nullable()();
+  RealColumn get startValue => real()();
+  RealColumn get targetValue => real()();
+  TextColumn get targetDate => text().nullable()();
+  TextColumn get setAt => text()();
+}
+
 class Consents extends Table with SyncColumns {
   TextColumn get purpose => text()();
   TextColumn get wordingVersion => text()();
@@ -111,6 +120,7 @@ class SyncState extends Table {
     Profiles,
     Goals,
     Measurements,
+    Targets,
     Consents,
     Entitlements,
     Outbox,
@@ -123,5 +133,17 @@ class AppDatabase extends _$AppDatabase {
   /// Raise this with every change to the tables, and only ever add columns or
   /// tables in the upgrade, so unsent edits survive an app update.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(targets);
+        // The earlier version skipped targets from newer devices, so read
+        // everything from the server again.
+        await customStatement("DELETE FROM sync_state WHERE key = 'since'");
+      }
+    },
+  );
 }

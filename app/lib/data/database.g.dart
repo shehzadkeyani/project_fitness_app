@@ -2110,6 +2110,568 @@ class MeasurementsCompanion extends UpdateCompanion<Measurement> {
   }
 }
 
+class $TargetsTable extends Targets with TableInfo<$TargetsTable, Target> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TargetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startValueMeta = const VerificationMeta(
+    'startValue',
+  );
+  @override
+  late final GeneratedColumn<double> startValue = GeneratedColumn<double>(
+    'start_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetValueMeta = const VerificationMeta(
+    'targetValue',
+  );
+  @override
+  late final GeneratedColumn<double> targetValue = GeneratedColumn<double>(
+    'target_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetDateMeta = const VerificationMeta(
+    'targetDate',
+  );
+  @override
+  late final GeneratedColumn<String> targetDate = GeneratedColumn<String>(
+    'target_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _setAtMeta = const VerificationMeta('setAt');
+  @override
+  late final GeneratedColumn<String> setAt = GeneratedColumn<String>(
+    'set_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    kind,
+    label,
+    startValue,
+    targetValue,
+    targetDate,
+    setAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'targets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Target> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('start_value')) {
+      context.handle(
+        _startValueMeta,
+        startValue.isAcceptableOrUnknown(data['start_value']!, _startValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startValueMeta);
+    }
+    if (data.containsKey('target_value')) {
+      context.handle(
+        _targetValueMeta,
+        targetValue.isAcceptableOrUnknown(
+          data['target_value']!,
+          _targetValueMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetValueMeta);
+    }
+    if (data.containsKey('target_date')) {
+      context.handle(
+        _targetDateMeta,
+        targetDate.isAcceptableOrUnknown(data['target_date']!, _targetDateMeta),
+      );
+    }
+    if (data.containsKey('set_at')) {
+      context.handle(
+        _setAtMeta,
+        setAt.isAcceptableOrUnknown(data['set_at']!, _setAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_setAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Target map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Target(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      startValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}start_value'],
+      )!,
+      targetValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}target_value'],
+      )!,
+      targetDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_date'],
+      ),
+      setAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}set_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TargetsTable createAlias(String alias) {
+    return $TargetsTable(attachedDatabase, alias);
+  }
+}
+
+class Target extends DataClass implements Insertable<Target> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String kind;
+  final String? label;
+  final double startValue;
+  final double targetValue;
+  final String? targetDate;
+  final String setAt;
+  const Target({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.kind,
+    this.label,
+    required this.startValue,
+    required this.targetValue,
+    this.targetDate,
+    required this.setAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    map['start_value'] = Variable<double>(startValue);
+    map['target_value'] = Variable<double>(targetValue);
+    if (!nullToAbsent || targetDate != null) {
+      map['target_date'] = Variable<String>(targetDate);
+    }
+    map['set_at'] = Variable<String>(setAt);
+    return map;
+  }
+
+  TargetsCompanion toCompanion(bool nullToAbsent) {
+    return TargetsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      kind: Value(kind),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      startValue: Value(startValue),
+      targetValue: Value(targetValue),
+      targetDate: targetDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDate),
+      setAt: Value(setAt),
+    );
+  }
+
+  factory Target.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Target(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      kind: serializer.fromJson<String>(json['kind']),
+      label: serializer.fromJson<String?>(json['label']),
+      startValue: serializer.fromJson<double>(json['startValue']),
+      targetValue: serializer.fromJson<double>(json['targetValue']),
+      targetDate: serializer.fromJson<String?>(json['targetDate']),
+      setAt: serializer.fromJson<String>(json['setAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'kind': serializer.toJson<String>(kind),
+      'label': serializer.toJson<String?>(label),
+      'startValue': serializer.toJson<double>(startValue),
+      'targetValue': serializer.toJson<double>(targetValue),
+      'targetDate': serializer.toJson<String?>(targetDate),
+      'setAt': serializer.toJson<String>(setAt),
+    };
+  }
+
+  Target copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? kind,
+    Value<String?> label = const Value.absent(),
+    double? startValue,
+    double? targetValue,
+    Value<String?> targetDate = const Value.absent(),
+    String? setAt,
+  }) => Target(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    kind: kind ?? this.kind,
+    label: label.present ? label.value : this.label,
+    startValue: startValue ?? this.startValue,
+    targetValue: targetValue ?? this.targetValue,
+    targetDate: targetDate.present ? targetDate.value : this.targetDate,
+    setAt: setAt ?? this.setAt,
+  );
+  Target copyWithCompanion(TargetsCompanion data) {
+    return Target(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      label: data.label.present ? data.label.value : this.label,
+      startValue: data.startValue.present
+          ? data.startValue.value
+          : this.startValue,
+      targetValue: data.targetValue.present
+          ? data.targetValue.value
+          : this.targetValue,
+      targetDate: data.targetDate.present
+          ? data.targetDate.value
+          : this.targetDate,
+      setAt: data.setAt.present ? data.setAt.value : this.setAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Target(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('startValue: $startValue, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('setAt: $setAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    kind,
+    label,
+    startValue,
+    targetValue,
+    targetDate,
+    setAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Target &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.kind == this.kind &&
+          other.label == this.label &&
+          other.startValue == this.startValue &&
+          other.targetValue == this.targetValue &&
+          other.targetDate == this.targetDate &&
+          other.setAt == this.setAt);
+}
+
+class TargetsCompanion extends UpdateCompanion<Target> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> kind;
+  final Value<String?> label;
+  final Value<double> startValue;
+  final Value<double> targetValue;
+  final Value<String?> targetDate;
+  final Value<String> setAt;
+  final Value<int> rowid;
+  const TargetsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.label = const Value.absent(),
+    this.startValue = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    this.setAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TargetsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String kind,
+    this.label = const Value.absent(),
+    required double startValue,
+    required double targetValue,
+    this.targetDate = const Value.absent(),
+    required String setAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       kind = Value(kind),
+       startValue = Value(startValue),
+       targetValue = Value(targetValue),
+       setAt = Value(setAt);
+  static Insertable<Target> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? kind,
+    Expression<String>? label,
+    Expression<double>? startValue,
+    Expression<double>? targetValue,
+    Expression<String>? targetDate,
+    Expression<String>? setAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (kind != null) 'kind': kind,
+      if (label != null) 'label': label,
+      if (startValue != null) 'start_value': startValue,
+      if (targetValue != null) 'target_value': targetValue,
+      if (targetDate != null) 'target_date': targetDate,
+      if (setAt != null) 'set_at': setAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TargetsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? kind,
+    Value<String?>? label,
+    Value<double>? startValue,
+    Value<double>? targetValue,
+    Value<String?>? targetDate,
+    Value<String>? setAt,
+    Value<int>? rowid,
+  }) {
+    return TargetsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      kind: kind ?? this.kind,
+      label: label ?? this.label,
+      startValue: startValue ?? this.startValue,
+      targetValue: targetValue ?? this.targetValue,
+      targetDate: targetDate ?? this.targetDate,
+      setAt: setAt ?? this.setAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (startValue.present) {
+      map['start_value'] = Variable<double>(startValue.value);
+    }
+    if (targetValue.present) {
+      map['target_value'] = Variable<double>(targetValue.value);
+    }
+    if (targetDate.present) {
+      map['target_date'] = Variable<String>(targetDate.value);
+    }
+    if (setAt.present) {
+      map['set_at'] = Variable<String>(setAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TargetsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('kind: $kind, ')
+          ..write('label: $label, ')
+          ..write('startValue: $startValue, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('setAt: $setAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ConsentsTable extends Consents with TableInfo<$ConsentsTable, Consent> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3679,6 +4241,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProfilesTable profiles = $ProfilesTable(this);
   late final $GoalsTable goals = $GoalsTable(this);
   late final $MeasurementsTable measurements = $MeasurementsTable(this);
+  late final $TargetsTable targets = $TargetsTable(this);
   late final $ConsentsTable consents = $ConsentsTable(this);
   late final $EntitlementsTable entitlements = $EntitlementsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
@@ -3695,6 +4258,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     profiles,
     goals,
     measurements,
+    targets,
     consents,
     entitlements,
     outbox,

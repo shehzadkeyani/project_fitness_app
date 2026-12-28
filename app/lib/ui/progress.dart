@@ -26,13 +26,9 @@ class _ProgressTabState extends State<ProgressTab> {
   Widget build(BuildContext context) {
     final data = AccountScope.of(context);
     final theme = Theme.of(context);
-    final recorded =
-        <SeriesKey>{for (final m in data.measurements) ?seriesOf(m)}.toList()
-          ..sort(
-            (a, b) => a.kind.index != b.kind.index
-                ? a.kind.index - b.kind.index
-                : (a.label ?? '').compareTo(b.label ?? ''),
-          );
+    final recorded = <SeriesKey>{
+      for (final m in data.measurements) ?seriesOf(m),
+    }.toList()..sort(compareSeries);
     final series = recorded.contains(_series) ? _series : recorded.firstOrNull;
     final all = data.measurements.where((m) => seriesOf(m) == series).toList();
     final now = data.store.now();
@@ -40,7 +36,6 @@ class _ProgressTabState extends State<ProgressTab> {
         ? ''
         : formatDate(DateTime(now.year, now.month, now.day - _days!));
     final shown = all.where((m) => m.measuredOn.compareTo(from) >= 0).toList();
-    final goal = data.goal;
     return PageBody(
       maxWidth: 900,
       children: [
@@ -111,9 +106,7 @@ class _ProgressTabState extends State<ProgressTab> {
                     series: series,
                     readings: shown,
                     units: data.units,
-                    target: goal?.targetKind == series.kind.wire
-                        ? goal?.targetValue
-                        : null,
+                    target: data.targets[series]?.targetValue,
                   ),
                 ],
               ],

@@ -203,7 +203,9 @@ final profilesTable = SyncTable(
 );
 
 /// The goal in use is the one with the latest `activated_at`, so two devices
-/// that pick different goals always agree on the later choice.
+/// that pick different goals always agree on the later choice. The target
+/// fields are from the first version, which allowed one target. They are moved
+/// to [targetsTable] and left empty.
 const goalsTable = SyncTable('goals', [
   Field(
     'type',
@@ -248,37 +250,66 @@ void _checkGoal(
   }
 }
 
+final _kindField = Field(
+  'kind',
+  FieldType.text,
+  required: true,
+  oneOf: [for (final k in MeasurementKind.values) k.wire],
+);
+const _labelField = Field('label', FieldType.text, maxLength: 40);
+
 final measurementsTable = SyncTable(
   'measurements',
   [
-    Field(
-      'kind',
-      FieldType.text,
-      required: true,
-      oneOf: [for (final k in MeasurementKind.values) k.wire],
-    ),
-    const Field('label', FieldType.text, maxLength: 40),
+    _kindField,
+    _labelField,
     const Field('value', FieldType.real, required: true),
     const Field('measured_on', FieldType.date, required: true),
     const Field('measured_at', FieldType.instant, required: true),
   ],
   check: (id, userId, data, now) {
-    final kind = MeasurementKind.fromWire(data['kind'])!;
-    final value = data['value']! as double;
-    if (value < kind.min || value > kind.max) {
-      throw InvalidRecord(
-        'value',
-        'must be between ${kind.min} and ${kind.max}',
-      );
-    }
-    if ((kind == MeasurementKind.custom) != (data['label'] != null)) {
-      throw const InvalidRecord(
-        'label',
-        'is needed for custom measurements only',
-      );
-    }
+    _checkLabel(data);
+    _checkReading(data, 'value');
   },
 );
+
+/// A reading the person wants to reach. They can have several at once, one for
+/// each thing they measure. If two devices set one for the same thing, the
+/// latest `set_at` counts. Whether it goes up or down follows from the values.
+final targetsTable = SyncTable(
+  'targets',
+  [
+    _kindField,
+    _labelField,
+    const Field('start_value', FieldType.real, required: true),
+    const Field('target_value', FieldType.real, required: true),
+    const Field('target_date', FieldType.date),
+    const Field('set_at', FieldType.instant, required: true),
+  ],
+  check: (id, userId, data, now) {
+    _checkLabel(data);
+    _checkReading(data, 'start_value');
+    _checkReading(data, 'target_value');
+  },
+);
+
+void _checkLabel(Map<String, Object?> data) {
+  final custom = data['kind'] == MeasurementKind.custom.wire;
+  if (custom != (data['label'] != null)) {
+    throw const InvalidRecord(
+      'label',
+      'is needed for custom measurements only',
+    );
+  }
+}
+
+void _checkReading(Map<String, Object?> data, String field) {
+  final kind = MeasurementKind.fromWire(data['kind'])!;
+  final value = data[field]! as double;
+  if (value < kind.min || value > kind.max) {
+    throw InvalidRecord(field, 'must be between ${kind.min} and ${kind.max}');
+  }
+}
 
 const consentsTable = SyncTable('consents', [
   Field(
@@ -310,6 +341,7 @@ final syncTables = <String, SyncTable>{
     profilesTable,
     goalsTable,
     measurementsTable,
+    targetsTable,
     consentsTable,
     entitlementsTable,
   ])

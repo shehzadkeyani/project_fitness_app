@@ -16,6 +16,25 @@ void main() {
     expect(goalProgress(start: 192, target: 175, current: null), isNull);
   });
 
+  test('a changed target keeps its start unless the direction turns', () {
+    double start(double current, double target, [double? previous]) =>
+        startFor(current: current, target: target, previousStart: previous);
+    expect(start(112, 117), 112);
+    expect(start(114, 120, 112), 112); // Still going up.
+    expect(start(114, 113, 112), 114); // Now going down.
+    expect(start(114, 112, 112), 114); // Back to the start.
+  });
+
+  test('targets start in the usual direction for the goal', () {
+    expect(usuallyIncreases(MeasurementKind.shoulders, 'build_muscle'), isTrue);
+    expect(usuallyIncreases(MeasurementKind.belly, 'build_muscle'), isFalse);
+    expect(usuallyIncreases(MeasurementKind.weight, 'build_muscle'), isTrue);
+    expect(usuallyIncreases(MeasurementKind.weight, 'lose_fat'), isFalse);
+    expect(canHaveDate(MeasurementKind.shoulders, increase: true), isFalse);
+    expect(canHaveDate(MeasurementKind.belly, increase: false), isTrue);
+    expect(canHaveDate(MeasurementKind.weight, increase: true), isTrue);
+  });
+
   test('losing more than 2 lb a week gets a caution', () {
     String? warn(double target, DateTime by) => paceWarning(
       kind: MeasurementKind.weight,

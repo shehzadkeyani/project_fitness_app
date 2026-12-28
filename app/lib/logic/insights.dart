@@ -24,6 +24,95 @@ String seriesName(SeriesKey key) => key.label ?? key.kind.label;
 Measurement? latestOf(List<Measurement> newestFirst, MeasurementKind kind) =>
     newestFirst.where((m) => m.kind == kind.wire).firstOrNull;
 
+/// The newest reading of exactly [series], including custom ones.
+Measurement? latestIn(List<Measurement> newestFirst, SeriesKey series) =>
+    newestFirst.where((m) => seriesOf(m) == series).firstOrNull;
+
+int compareSeries(SeriesKey a, SeriesKey b) => a.kind != b.kind
+    ? a.kind.index - b.kind.index
+    : (a.label ?? '').compareTo(b.label ?? '');
+
+/// The target in use for each thing measured. [latestFirst] is every target.
+Map<SeriesKey, Target> currentTargets(List<Target> latestFirst) {
+  final found = <SeriesKey, Target>{};
+  for (final t in latestFirst) {
+    final kind = MeasurementKind.fromWire(t.kind);
+    if (kind != null) found.putIfAbsent((kind: kind, label: t.label), () => t);
+  }
+  return {
+    for (final key in found.keys.toList()..sort(compareSeries))
+      key: found[key]!,
+  };
+}
+
+/// The measurements worth offering first as targets for each goal.
+const suggestedTargets = <String, List<MeasurementKind>>{
+  'lose_fat': [
+    MeasurementKind.weight,
+    MeasurementKind.belly,
+    MeasurementKind.waist,
+    MeasurementKind.bodyFat,
+  ],
+  'build_muscle': [
+    MeasurementKind.shoulders,
+    MeasurementKind.chest,
+    MeasurementKind.upperArm,
+    MeasurementKind.weight,
+  ],
+  'tone_up': [
+    MeasurementKind.belly,
+    MeasurementKind.waist,
+    MeasurementKind.bodyFat,
+    MeasurementKind.upperArm,
+  ],
+  'get_stronger': [
+    MeasurementKind.chest,
+    MeasurementKind.upperArm,
+    MeasurementKind.thigh,
+    MeasurementKind.weight,
+  ],
+  'flexibility': [MeasurementKind.weight, MeasurementKind.waist],
+  'stay_fit': [
+    MeasurementKind.weight,
+    MeasurementKind.waist,
+    MeasurementKind.restingHeartRate,
+  ],
+};
+
+const _muscles = {
+  MeasurementKind.chest,
+  MeasurementKind.shoulders,
+  MeasurementKind.neck,
+  MeasurementKind.upperArm,
+  MeasurementKind.forearm,
+  MeasurementKind.thigh,
+  MeasurementKind.calf,
+};
+
+/// The direction to start from. The person can always change it.
+bool usuallyIncreases(MeasurementKind kind, String? goalType) {
+  final building = goalType == 'build_muscle' || goalType == 'get_stronger';
+  if (kind == MeasurementKind.weight) return building;
+  return _muscles.contains(kind) && (building || goalType == 'tone_up');
+}
+
+/// Growth in one body part cannot be forecast, so no date is asked for.
+bool canHaveDate(MeasurementKind kind, {required bool increase}) =>
+    !(increase && kind.quantity == Quantity.length);
+
+/// Where progress counts from: the original start, unless the new target is
+/// on the other side of it or it has already been passed.
+double startFor({
+  required double current,
+  required double target,
+  double? previousStart,
+}) {
+  if (previousStart == null) return current;
+  return (target - previousStart).sign == (target - current).sign
+      ? previousStart
+      : current;
+}
+
 /// How far along the goal is, from 0 to 1, or null without enough readings.
 double? goalProgress({
   required double? start,

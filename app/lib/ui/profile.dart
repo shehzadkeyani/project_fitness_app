@@ -99,7 +99,7 @@ class ProfileTab extends StatelessWidget {
               item(
                 Icons.flag_outlined,
                 'Goal',
-                goalLabels[data.goal?.type] ?? 'Not set yet',
+                _goalSummary(data),
                 () => openGoal(context),
               ),
             ],
@@ -145,7 +145,16 @@ class ProfileTab extends StatelessWidget {
     );
   }
 
+  static String _goalSummary(AccountData data) {
+    final goal = goalLabels[data.goal?.type] ?? 'No goal yet';
+    final count = data.targets.length;
+    return count == 0
+        ? goal
+        : '$goal, $count ${count == 1 ? 'target' : 'targets'}';
+  }
+
   static String _recordName(AccountData data, String table, String id) {
+    if (table == targetsTable.name) return 'Target';
     if (table != measurementsTable.name) {
       return table == 'goals' ? 'Goal' : 'Profile';
     }
