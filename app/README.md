@@ -58,6 +58,9 @@ The server searches the USDA food data and plans each week of meals. A log keeps
 nutrients, so it never changes when the food data does. A nutrient that is missing from the data is
 shown as not known, never as zero.
 
+The everyday foods under "Common foods" are part of the app, in `common_foods.dart`, each with its ways of
+cooking and simple portions. They work without a connection and before the server has its food data.
+
 Allergies and foods to leave out are kept like the health answers above: on the device only, and sent
 with a request for a plan.
 

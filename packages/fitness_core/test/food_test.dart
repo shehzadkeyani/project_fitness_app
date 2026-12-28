@@ -386,4 +386,74 @@ void main() {
     expect(b12('vegan', {'soy'}), ['fortified nutritional yeast']);
     expect(foodsRichIn(Nutrient.calories, dietType: null), isEmpty);
   });
+
+  group('common foods', () {
+    test('each has nutrition and portions that make sense', () {
+      final names = <String>{};
+      for (final f in commonFoods) {
+        expect(names.add(f.name), isTrue, reason: f.name);
+        expect(f.ways.map((w) => w.label).toSet(), hasLength(f.ways.length));
+        for (final w in f.ways) {
+          final food = f.as(w);
+          expect(isFoodRef(food.ref), isTrue);
+          expect(food.portions.last.label, 'g');
+          for (final p in food.portions) {
+            expect(p.grams, inInclusiveRange(1, 400), reason: food.name);
+          }
+          final a = food.amounts;
+          expect(a.length, greaterThan(20), reason: food.name);
+          // Protein and carbs give 4 kcal a gram and fat 9, near enough.
+          final from = a['protein']! * 4 + a['carbs']! * 4 + a['fat']! * 9;
+          expect(
+            a['calories'],
+            inInclusiveRange(from * 0.6 - 5, from * 1.15 + 5),
+            reason: food.name,
+          );
+        }
+      }
+      for (final g in CommonFoodGroup.values) {
+        expect(commonFoods.where((f) => f.group == g), isNotEmpty);
+      }
+    });
+
+    test('words find the food and the way it was cooked', () {
+      String first(String text) {
+        final m = searchCommonFoods(text).first;
+        return m.food.as(m.way).name;
+      }
+
+      for (final (text, name) in const [
+        ('boiled eggs', 'Egg, boiled'),
+        ('eggs', 'Egg, boiled'),
+        ('boiled chicken breast', 'Chicken breast, no skin, boiled'),
+        ('Fried Fish', 'Fish, any kind, fried'),
+        ('grilled salmon', 'Salmon, grilled'),
+        ('apples', 'Apple'),
+        ('banana', 'Banana'),
+        ('nuts', 'Brazil nuts, raw'),
+        ('almonds', 'Almonds, raw'),
+        ('roasted almonds', 'Almonds, roasted'),
+        ('dates', 'Dates, medjool'),
+        ('cooking oil', 'Olive oil'),
+        ('oil', 'Olive oil'),
+        ('tomatoes', 'Tomato, raw'),
+        ('strawberries', 'Strawberries'),
+        ('daal', 'Lentils, cooked'),
+      ]) {
+        expect(first(text), name, reason: text);
+      }
+      for (final none in ['', '  ', 'pizza', 'chicken pizza']) {
+        expect(searchCommonFoods(none), isEmpty, reason: none);
+      }
+    });
+
+    test('one tap holds what the USDA data says', () {
+      final egg = commonFoods.first.as(commonFoods.first.ways.first);
+      expect(egg.portions.first.label, '1 egg');
+      expect(
+        egg.amounts['calories']! * egg.portions.first.share,
+        closeTo(77.5, 0.01),
+      );
+    });
+  });
 }

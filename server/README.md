@@ -49,11 +49,14 @@ docker compose run --rm -w /content migrate /app/bin/import_foods    # the same 
 
 The full import downloads 463 MB, deletes the file afterwards and adds about 260 MB to the database.
 It took under a minute after the download, and used about 1 GB of memory. While it runs, the earlier
-data stays in use, so there must be room for both. Without it the app works, but finds only recipes
-and foods people add themselves.
+data stays in use, so there must be room for both. A download that stops goes on by itself, and running
+the command again goes on from where an earlier run stopped. Without the data the app works and says that
+the list is not loaded, but finds only common foods, recipes and foods people add themselves.
 
 The nutrition of the built-in recipes comes from the same data. After changing a recipe in
 `packages/fitness_core/lib/src/food/built_in_recipes.dart`, run `dart run dev/recipe_nutrition.dart`.
+After changing the common foods in `common_foods.dart` next to it, run `dart run dev/common_food_data.dart`.
+Both need the full import.
 
 ## The content manager
 

@@ -173,14 +173,23 @@ void main() {
 
     await tap(find.text('Add food'));
     await tap(find.text('Lunch'));
+
+    // An everyday food takes one tap, or two to say how it was cooked.
+    await tap(find.text('Eggs and dairy'));
+    await tap(find.byTooltip('Add Egg, boiled, 1 egg'));
+    expect(find.text('Egg, boiled added'), findsOneWidget);
+    await tap(find.text('Egg').first);
+    await tap(find.text('Scrambled'));
+    expect(find.text('91 kcal'), findsOneWidget);
+    await tap(find.text('Add').last);
     await tester.enterText(find.byKey(const Key('food-search')), 'banana');
     await tester.pump(const Duration(milliseconds: 400));
     await settle();
-    await tap(find.text('Bananas, raw'));
+    await tap(find.text('Banana'));
     await tester.enterText(find.byKey(const Key('food-amount')), '2');
     await settle();
     await tap(find.text('Add').last);
-    expect(find.text('Bananas, raw added'), findsOneWidget);
+    expect(find.text('Banana added'), findsOneWidget);
 
     // Without a connection, the same food is one tap away.
     client.online = false;
@@ -188,9 +197,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await settle();
     expect(find.textContaining('needs a connection'), findsOneWidget);
+    expect(find.text('White rice, cooked'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('food-search')), '');
     await settle();
-    await tap(find.text('Bananas, raw').last);
+    await tap(find.text('Banana').last);
     await back();
     client.online = true;
 
@@ -198,13 +208,27 @@ void main() {
     expect(find.text('8 of 108 oz'), findsOneWidget);
 
     await tap(find.text('See the day'));
-    expect(find.text('Bananas, raw'), findsNWidgets(2));
+    expect(find.text('Banana'), findsNWidgets(2));
     await tap(find.text('Vitamins and minerals'));
     expect(find.text('Magnesium'), findsOneWidget);
     await back();
-    await tap(find.text('Bananas, raw').first);
+    await tap(find.text('Banana').first);
     await tap(find.text('Remove'));
-    expect(find.text('Bananas, raw'), findsOneWidget);
+    expect(find.text('Banana'), findsOneWidget);
+    await back();
+
+    // Before the server has its food data, the app says so.
+    await tester.runAsync(() async {
+      final db = await backend.connect();
+      await db.execute('delete from food.foods');
+      await db.close();
+    });
+    await tap(find.text('Add food'));
+    await tester.enterText(find.byKey(const Key('food-search')), 'fried fish');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle();
+    expect(find.text('Fish, any kind'), findsOneWidget);
+    expect(find.textContaining('is not loaded yet'), findsOneWidget);
     await back();
 
     await tap(find.text('Plan'));

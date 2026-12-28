@@ -15,7 +15,11 @@ const _plain = {
       '"2","sr_legacy_food","Chicken, breast, roasted","5"\n'
       '"3","survey_fndds_food","Oat milk","1"\n'
       '"4","sample_food","Oats, a lab sample","20"\n'
-      '"5","sr_legacy_food","Oats without calories","20"\n',
+      '"5","sr_legacy_food","Oats without calories","20"\n'
+      '"6","sr_legacy_food","Turkey, breast, meat only, cooked, stewed","5"\n'
+      '"7","sr_legacy_food","Pea, whole, dried","11"\n'
+      '"8","sr_legacy_food","Peas, raw (Includes foods for USDA\'s Food Distribution Program)","11"\n'
+      '"9","survey_fndds_food","Pea, raw","11"\n',
   'measure_unit.csv': '"id","name"\n"1000","cup"\n"9999","undetermined"\n',
   'food_portion.csv':
       '"id","fdc_id","seq_num","amount","measure_unit_id",'
@@ -31,7 +35,9 @@ const _plain = {
       '"3","1","1003","13.5"\n"4","1","9999","5"\n'
       '"5","2","1008","165"\n"6","2","1003","31"\n'
       '"7","3","1008","48"\n"8","3","1114","1.5"\n"9","3","1110","60"\n'
-      '"10","4","1008","1"\n"11","5","1003","1"\n',
+      '"10","4","1008","1"\n"11","5","1003","1"\n'
+      '"12","6","1008","150"\n"13","7","1008","340"\n'
+      '"14","8","1008","81"\n"15","9","1008","82"\n',
 };
 const _packaged = {
   'food.csv':
@@ -85,10 +91,15 @@ void main() {
     ];
   }
 
+  Future<FoodListState> listState() async {
+    final r = await get('/v1/foods/search?q=oat');
+    return FoodListState.fromWire((jsonDecode(r.body) as Map)['list']);
+  }
+
   setUpAll(() async {
     backend = await TestBackend.start(migrations: 'migrations');
     folder = Directory.systemTemp.createTempSync('foods');
-    expect(await load([zip(_plain), zip(_packaged)]), 5);
+    expect(await load([zip(_plain), zip(_packaged)]), 9);
   });
   tearDownAll(() async {
     await backend.stop();
@@ -104,6 +115,16 @@ void main() {
     for (final odd in ["'", '!!', '& | (', 'a', '', "oat' | 'chicken"]) {
       expect(await search(odd), isEmpty, reason: odd);
     }
+  });
+
+  test('everyday words find what USDA calls something else', () async {
+    expect((await search('boiled turkey breast')).single.ref, 'usda:6');
+    // Nothing has every word, so what has most of them comes.
+    expect((await search('grandma turkey breast')).first.ref, 'usda:6');
+    // The plain food first, once, and without a note about who gives it out.
+    final peas = await search('peas');
+    expect(peas.map((f) => f.name), ['Pea, raw', 'Pea, whole, dried']);
+    expect((await search('dried peas')).single.ref, 'usda:7');
   });
 
   test('amounts and portions are read as USDA means them', () async {
@@ -171,10 +192,80 @@ void main() {
       expect(await isFoodFile(zip({'measure_unit.csv': ''})), isFalse);
       expect(await isFoodFile(zip(_plain)), isTrue);
       expect(await search('oat'), hasLength(3));
-      expect(await load([zip(_plain)]), 3);
+      expect(await load([zip(_plain)]), 7);
       expect(await search('bar'), isEmpty);
-      expect(await load([zip(_plain), zip(_packaged)]), 5);
+      // The app can say that packaged foods are not there yet.
+      expect(await listState(), FoodListState.plainOnly);
+      final code = await get('/v1/foods/barcode/036000291452');
+      expect(jsonDecode(code.body), containsPair('code', 'foods_not_loaded'));
+      final db = await backend.connect();
+      await db.execute('delete from food.foods');
+      await db.close();
+      expect(await listState(), FoodListState.empty);
+      expect(await load([zip(_plain), zip(_packaged)]), 9);
       expect(await search('oat'), hasLength(3));
+      expect(await listState(), FoodListState.all);
     },
   );
+
+  group('downloads', () {
+    final data = List.generate(3000, (i) => i % 251);
+    late HttpServer site;
+    late List<String?> asked;
+
+    /// Sends 1,000 bytes at a time and then goes quiet, or hangs up.
+    Future<void> serve({required bool quiet, bool never = false}) async {
+      asked = [];
+      site = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => site.close(force: true));
+      site.listen((request) async {
+        final range = request.headers.value('range');
+        asked.add(range);
+        final from = range == null
+            ? 0
+            : int.parse(range.substring(6, range.length - 1));
+        final response = request.response
+          ..statusCode = range == null ? 200 : 206
+          ..contentLength = data.length - from
+          ..bufferOutput = false;
+        if (!never) response.add(data.sublist(from, from + 1000));
+        await response.flush();
+        if (from + 1000 == data.length) return response.close();
+        if (!quiet) {
+          // Closing before everything was sent cuts the connection.
+          await response.close().then((_) {}, onError: (_) {});
+        }
+      });
+    }
+
+    Future<void> download(File file) => downloadTo(
+      Uri.parse('http://127.0.0.1:${site.port}/f.zip'),
+      file,
+      patience: const Duration(milliseconds: 300),
+      pause: Duration.zero,
+      tries: 2,
+    );
+
+    for (final quiet in [true, false]) {
+      test(
+        'goes on after the line ${quiet ? 'goes quiet' : 'drops'}',
+        () async {
+          await serve(quiet: quiet);
+          final file = File('${folder.path}/$quiet.zip');
+          await download(file);
+          expect(file.readAsBytesSync(), data);
+          expect(asked, [null, 'bytes=1000-', 'bytes=2000-']);
+        },
+      );
+    }
+
+    test('gives up when nothing comes at all', () async {
+      await serve(quiet: true, never: true);
+      await expectLater(
+        download(File('${folder.path}/never.zip')),
+        throwsA(isA<HttpException>()),
+      );
+      expect(asked, hasLength(2));
+    });
+  });
 }

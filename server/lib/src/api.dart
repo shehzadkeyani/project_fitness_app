@@ -145,6 +145,7 @@ Handler buildApi({
             }
             return {
               'foods': [for (final f in await foods.search(text)) f.toJson()],
+              'list': (await foods.state()).wire,
             };
           }, also: searchLimit),
         )
@@ -154,6 +155,13 @@ Handler buildApi({
             final code = normalBarcode(request.params['code']!);
             final food = code == null ? null : await foods.byBarcode(code);
             if (food == null) {
+              if (await foods.state() != FoodListState.all) {
+                throw const ApiError(
+                  404,
+                  'foods_not_loaded',
+                  'The packaged foods are not loaded yet',
+                );
+              }
               throw const ApiError(
                 404,
                 'food_not_found',

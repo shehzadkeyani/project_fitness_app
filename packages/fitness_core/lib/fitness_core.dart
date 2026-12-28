@@ -3,6 +3,7 @@ library;
 
 export 'src/body.dart';
 export 'src/conflict.dart';
+export 'src/food/common_foods.dart';
 export 'src/food/daily_targets.dart';
 export 'src/food/energy.dart';
 export 'src/food/food.dart';

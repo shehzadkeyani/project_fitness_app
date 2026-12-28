@@ -119,7 +119,7 @@ void main() {
 
     final phone = Device(backend, newId(), now: now);
     for (final (search, measure, count, grams, slot) in eaten) {
-      final food = (await phone.api.searchFoods(search)).first;
+      final food = (await phone.api.searchFoods(search)).foods.first;
       final portion = food.portions.firstWhere(
         (p) => p.label.contains(measure),
       );
@@ -150,7 +150,7 @@ void main() {
 
   test('logging, favorites and repeating a day work offline', () async {
     final phone = Device(backend, newId(), now: now);
-    final egg = (await phone.api.searchFoods('egg')).first;
+    final egg = (await phone.api.searchFoods('egg')).foods.first;
     phone.client.online = false;
     await expectLater(phone.api.searchFoods('egg'), throwsA(anything));
     final store = phone.store;
@@ -195,10 +195,23 @@ void main() {
 
   test('a barcode nobody knows says so', () async {
     final phone = Device(backend, newId(), now: now);
+    // These data have no packaged foods at all, which is something else.
+    await expectLater(
+      phone.api.foodByBarcode('00036000291452'),
+      throwsA(isA<FoodsNotLoaded>()),
+    );
+    expect((await phone.api.searchFoods('egg')).list, FoodListState.plainOnly);
+    final db = await backend.connect();
+    await db.execute(
+      'insert into food.foods (id, source, name, barcode, amounts) '
+      "values (1, 'branded', 'BAR', '00012345678905', '{400}')",
+    );
     await expectLater(
       phone.api.foodByBarcode('00036000291452'),
       throwsA(isA<FoodNotFound>()),
     );
+    await db.execute('delete from food.foods where id = 1');
+    await db.close();
     await phone.close();
   });
 
@@ -263,7 +276,7 @@ void main() {
     final user = newId();
     final file = File('${folder.path}/old.db');
     final phone = Device(backend, user, now: now);
-    final egg = (await phone.api.searchFoods('egg')).first;
+    final egg = (await phone.api.searchFoods('egg')).foods.first;
     var laptop = Device(backend, user, file: file, now: now);
     await laptop.weigh(80);
     await logFood(

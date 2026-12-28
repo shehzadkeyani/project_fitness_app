@@ -340,22 +340,56 @@ class FoodImport {
   }
 }
 
-/// Downloads [url] to [file], going on where an earlier try stopped.
+/// Downloads [url] to [file]. When the connection drops or no data comes for
+/// [patience], it goes on from where it stopped. It gives up after [tries] in
+/// a row that brought nothing, and a later call goes on from there.
 Future<void> downloadTo(
   Uri url,
   File file, {
   void Function(int received, int? total)? onProgress,
+  void Function(int received)? onResume,
+  Duration patience = const Duration(seconds: 60),
+  Duration pause = const Duration(seconds: 5),
+  int tries = 5,
 }) async {
   final part = File('${file.path}.part');
-  final client = HttpClient();
+  Future<int> have() async => await part.exists() ? await part.length() : 0;
+  for (var left = tries - 1; ; left--) {
+    final before = await have();
+    try {
+      return await _downloadOnce(url, file, part, patience, onProgress);
+    } on IOException {
+      final now = await have();
+      if (now > before) left = tries;
+      if (left <= 0) rethrow;
+      await Future<void>.delayed(pause);
+      onResume?.call(now);
+    }
+  }
+}
+
+Future<void> _downloadOnce(
+  Uri url,
+  File file,
+  File part,
+  Duration patience,
+  void Function(int received, int? total)? onProgress,
+) async {
+  final client = HttpClient()..connectionTimeout = patience;
+  final stalled = HttpException(
+    'No data came for ${patience.inSeconds} seconds',
+    uri: url,
+  );
   try {
     final have = await part.exists() ? await part.length() : 0;
     final request = await client.getUrl(url);
     if (have > 0) request.headers.set('range', 'bytes=$have-');
-    final response = await request.close();
+    final response = await request.close().timeout(
+      patience,
+      onTimeout: () => throw stalled,
+    );
     final goesOn = response.statusCode == 206;
     if (response.statusCode != 200 && !goesOn) {
-      await response.drain<void>();
       // The part may belong to another release.
       if (response.statusCode == 416) await part.delete();
       throw HttpException('The answer was ${response.statusCode}', uri: url);
@@ -364,19 +398,22 @@ Future<void> downloadTo(
     final total = response.contentLength < 0
         ? null
         : received + response.contentLength;
-    final sink = part.openWrite(
+    final out = await part.open(
       mode: goesOn ? FileMode.append : FileMode.write,
     );
     try {
-      await sink.addStream(
-        response.map((chunk) {
-          received += chunk.length;
-          onProgress?.call(received, total);
-          return chunk;
-        }),
-      );
+      await for (final chunk in response.timeout(
+        patience,
+        onTimeout: (sink) => sink
+          ..addError(stalled)
+          ..close(),
+      )) {
+        await out.writeFrom(chunk);
+        received += chunk.length;
+        onProgress?.call(received, total);
+      }
     } finally {
-      await sink.close();
+      await out.close();
     }
     if (total != null && received != total) {
       throw HttpException('The download stopped early', uri: url);

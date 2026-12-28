@@ -37,6 +37,8 @@ class _AddFoodPageState extends State<AddFoodPage> {
   int _turn = 0;
   String _query = '';
   List<Food>? _found;
+  FoodListState _list = FoodListState.all;
+  CommonFoodGroup? _group;
   String? _problem;
   bool _busy = false;
 
@@ -66,12 +68,15 @@ class _AddFoodPageState extends State<AddFoodPage> {
     try {
       final found = await api.searchFoods(query);
       if (!mounted || turn != _turn) return;
-      setState(() => _found = found);
+      setState(() {
+        _found = found.foods;
+        _list = found.list;
+      });
     } catch (_) {
       if (!mounted || turn != _turn) return;
       setState(() {
         _found = const [];
-        _problem = 'Searching all foods needs a connection. Recent foods, favorites and foods you added work without one.';
+        _problem = 'Searching all foods needs a connection. Common foods, recent foods, favorites and foods you added work without one.';
       });
     }
   }
@@ -125,6 +130,35 @@ class _AddFoodPageState extends State<AddFoodPage> {
     if (item != null && mounted) await _log(item);
   }
 
+  Future<void> _chooseCommon(CommonFood food, CommonFoodWay way) async {
+    final item = await Navigator.of(context).push(
+      MaterialPageRoute<FoodItem>(
+        builder: (_) => AmountPage(food: food.as(way), common: food),
+      ),
+    );
+    if (item != null && mounted) await _log(item);
+  }
+
+  Widget _commonTile(CommonFood common, CommonFoodWay way) {
+    final food = common.as(way), portion = food.portions.first;
+    return ListTile(
+      title: Text(common.name),
+      subtitle: Text(
+        [
+          if (way.label.isNotEmpty) way.label,
+          portion.label,
+          '${formatThousands(food.amounts[Nutrient.calories.key]! * portion.share)} kcal',
+        ].join(', '),
+      ),
+      trailing: IconButton(
+        tooltip: 'Add ${food.name}, ${portion.label}',
+        icon: const Icon(Icons.add),
+        onPressed: () => _log(itemOf(food, portion, 1)),
+      ),
+      onTap: () => _chooseCommon(common, way),
+    );
+  }
+
   Future<void> _addOwn({String? barcode}) async {
     final food = await Navigator.of(context).push(
       MaterialPageRoute<Food>(builder: (_) => OwnFoodPage(barcode: barcode)),
@@ -150,13 +184,22 @@ class _AddFoodPageState extends State<AddFoodPage> {
     try {
       final food = await data.account.api.foodByBarcode(code);
       if (mounted) await _choose(food);
-    } on FoodNotFound {
+    } on SyncFailure catch (e) {
       if (!mounted) return;
+      if (e is! FoodNotFound && e is! FoodsNotLoaded) {
+        showNotice(context, 'Looking up a barcode needs a connection.');
+        return;
+      }
       final add = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('We do not know this product'),
-          content: const Text(
+          title: Text(
+            e is FoodNotFound
+                ? 'We do not know this product'
+                : 'Packaged foods are not loaded yet',
+          ),
+          content: Text(
+            '${e is FoodNotFound ? '' : 'Barcodes work once they are. '}'
             'You can add it from its label once. Next time the barcode finds it.',
           ),
           actions: [
@@ -172,10 +215,6 @@ class _AddFoodPageState extends State<AddFoodPage> {
         ),
       );
       if (add == true && mounted) await _addOwn(barcode: code);
-    } catch (_) {
-      if (mounted) {
-        showNotice(context, 'Looking up a barcode needs a connection.');
-      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -240,7 +279,34 @@ class _AddFoodPageState extends State<AddFoodPage> {
   List<Widget> _quick(AccountData data) {
     final recent = recentFoods(data.foodLogs);
     final sets = favoriteSets(data.favorites);
+    // Someone new sees right away what this is. Later, their own foods are
+    // what they want, so the list waits for a tap.
+    final group =
+        _group ??
+        (recent.isEmpty && sets.isEmpty ? CommonFoodGroup.values.first : null);
     return [
+      _FoodList(
+        title: 'Common foods',
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final g in CommonFoodGroup.values)
+                  ChoiceChip(
+                    label: Text(g.label),
+                    selected: g == group,
+                    onSelected: (on) => setState(() => _group = on ? g : null),
+                  ),
+              ],
+            ),
+          ),
+          for (final f in commonFoods)
+            if (f.group == group) _commonTile(f, f.ways.first),
+        ],
+      ),
       if (sets.isNotEmpty)
         _FoodList(
           title: 'Favorites',
@@ -290,7 +356,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
         ),
       if (sets.isEmpty && recent.isEmpty)
         const Text(
-          'Search for a food or use its barcode. What you eat often shows up here, ready to add with one tap.',
+          'Pick a common food, search for any other, or use a barcode. What you eat often shows up here, ready to add with one tap.',
         ),
     ];
   }
@@ -331,8 +397,17 @@ class _AddFoodPageState extends State<AddFoodPage> {
       for (final r in openRecipes)
         if (matches(r.name) && r.calories > 0) r.asFood,
     ];
-    final found = _found;
+    final common = searchCommonFoods(_query);
+    final shown = {for (final m in common.take(6)) 'usda:${m.way.usda}'};
+    final found = _found?.where((f) => !shown.contains(f.ref)).toList();
     return [
+      if (common.isNotEmpty)
+        _FoodList(
+          title: 'Common foods',
+          children: [
+            for (final m in common.take(6)) _commonTile(m.food, m.way),
+          ],
+        ),
       if (own.isNotEmpty)
         _FoodList(
           title: 'Your foods and our recipes',
@@ -344,14 +419,25 @@ class _AddFoodPageState extends State<AddFoodPage> {
         const LinearProgressIndicator()
       else if (_problem != null)
         Text(_problem!)
+      else if (_list == FoodListState.empty)
+        const Panel(
+          child: Text(
+            'The full food list is not loaded yet, so only common foods, recipes and foods you added can be found for now.',
+          ),
+        )
       else if (found.isEmpty)
-        const Text(
-          'Nothing found. Try one plain word, such as "yogurt", or add it by hand.',
+        Text(
+          '${common.isEmpty && own.isEmpty ? 'Nothing' : 'Nothing else'} found. Try one plain word, such as "yogurt", or add it by hand.',
         )
       else
         _FoodList(
           title: 'All foods',
           children: [for (final f in found) _FoodTile(food: f, onTap: _choose)],
+        ),
+      if (_list == FoodListState.plainOnly && _problem == null)
+        Text(
+          'Packaged foods are not loaded yet, so brands and barcodes cannot be found for now.',
+          style: Theme.of(context).textTheme.bodySmall,
         ),
     ];
   }
@@ -417,17 +503,29 @@ String tidyFoodName(Food food) {
 
 /// How much of a food. Returns the food with its amount.
 class AmountPage extends StatefulWidget {
-  const AmountPage({super.key, required this.food});
+  const AmountPage({super.key, required this.food, this.common});
   final Food food;
+
+  /// Set for a common food, to offer the other ways to cook it.
+  final CommonFood? common;
   @override
   State<AmountPage> createState() => _AmountPageState();
 }
 
 class _AmountPageState extends State<AmountPage> {
+  late Food _food = widget.food;
   int _portion = 0;
   late final _count = TextEditingController(text: _usual);
 
-  Portion get _chosen => widget.food.portions[_portion];
+  Portion get _chosen => _food.portions[_portion];
+
+  /// Keeps the amount when the other way has the same measure.
+  void _cook(Food food) => setState(() {
+    final same = food.portions.indexWhere((p) => p.label == _chosen.label);
+    _food = food;
+    _portion = same < 0 ? 0 : same;
+    if (same < 0) _count.text = _usual;
+  });
 
   /// 100 for grams and milliliters, otherwise one.
   String get _usual =>
@@ -441,7 +539,8 @@ class _AmountPageState extends State<AmountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final food = widget.food;
+    final food = _food;
+    final ways = widget.common?.ways ?? const [];
     final theme = Theme.of(context);
     final count = double.tryParse(_count.text);
     final valid = count != null && count >= 0.01 && count <= 10000;
@@ -464,6 +563,23 @@ class _AmountPageState extends State<AmountPage> {
         children: [
           Text(tidyFoodName(food), style: theme.textTheme.headlineSmall),
           if (food.brand != null) Text(food.brand!),
+          if (ways.length > 1) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final way in ways)
+                  ChoiceChip(
+                    label: Text(way.label),
+                    selected: food.ref == 'usda:${way.usda}',
+                    onSelected: (_) => _cook(widget.common!.as(way)),
+                  ),
+              ],
+            ),
+            const Text(
+              'Cooking changes the calories and the weight. Weigh the food the way you pick here.',
+            ),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
@@ -479,7 +595,8 @@ class _AmountPageState extends State<AmountPage> {
               ),
               Expanded(
                 child: DropdownButtonFormField<int>(
-                  key: const Key('food-portion'),
+                  // A new field for each food, because it keeps its choice.
+                  key: ValueKey('food-portion ${food.ref}'),
                   initialValue: _portion,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Measure'),

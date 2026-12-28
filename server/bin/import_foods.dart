@@ -105,6 +105,9 @@ Future<void> _download(Uri url, File file) async {
     await downloadTo(
       url,
       file,
+      onResume: (received) => stdout.writeln(
+        '  The connection stopped. Going on from ${describeBytes(received)}.',
+      ),
       onProgress: (received, total) {
         if (received - shown < 25 * 1024 * 1024) return;
         shown = received;

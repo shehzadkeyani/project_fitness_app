@@ -88,6 +88,22 @@ class Food {
   );
 }
 
+/// How much of the USDA data a server has.
+enum FoodListState {
+  empty('empty'),
+
+  /// Without packaged foods and their barcodes.
+  plainOnly('plain_only'),
+  all('all');
+
+  const FoodListState(this.wire);
+  final String wire;
+
+  /// Servers from before this was sent say nothing.
+  static FoodListState fromWire(Object? value) =>
+      values.where((s) => s.wire == value).firstOrNull ?? all;
+}
+
 final _refPattern = RegExp(r'^(usda:\d{1,12}|recipe:[a-z0-9-]{1,60})$');
 
 bool isFoodRef(String ref) =>

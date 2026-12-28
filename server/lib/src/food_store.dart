@@ -21,36 +21,99 @@ class FoodStore {
         return [for (final r in rows) _food(r.toColumnMap())];
       });
 
+  /// How much of the food data an import has put here.
+  Future<FoodListState> state() => _pool.runTx((tx) async {
+    await tx.execute('set local role fitness_api');
+    final row = (await tx.execute(
+      'select exists (select 1 from food.foods), '
+      'exists (select 1 from food.foods where barcode is not null)',
+    )).single;
+    return row[1] as bool
+        ? FoodListState.all
+        : row[0] as bool
+        ? FoodListState.plainOnly
+        : FoodListState.empty;
+  });
+
+  /// USDA has its own words for these. "Boiled chicken" is stewed there.
+  static const _sameMeaning = [
+    {'boiled', 'stewed', 'poached', 'simmered', 'steamed'},
+    {'grilled', 'broiled', 'barbecued'},
+    {'roasted', 'baked'},
+    {'fried', 'sauteed'},
+    {'skinless', 'boneless'},
+  ];
+
+  /// Forms that people mean only when they say so.
+  static const _special = [
+    'dried',
+    'dehydrated',
+    'powder',
+    'powdered',
+    'frozen',
+    'canned',
+    'pasteurized',
+    'babyfood',
+    'substitute',
+    'imitation',
+    'skin eaten',
+    'with sauce',
+    'coated',
+    'puerto rican style',
+  ];
+
   /// Plain foods first, then packaged ones. Every word has to match, and the
-  /// last may be unfinished, because people see results while typing.
+  /// last may be unfinished, because people see results while typing. When
+  /// nothing has every word, plain foods with most of them come instead.
   Future<List<Food>> search(String text, {int limit = 40}) async {
     final words = RegExp(
       r"[\p{L}\p{N}]+",
       unicode: true,
     ).allMatches(text.toLowerCase()).map((m) => m[0]!).take(8).toList();
     if (words.isEmpty || words.join().length < 2) return const [];
-    final query = [for (final w in words) w == words.last ? '$w:*' : w]
-        .join(' & ');
-    // "chicken breasts" also starts "Chicken, breast, raw".
-    final phrase = [
+    String term(String w) {
+      final same = _sameMeaning.where((s) => s.contains(w)).firstOrNull;
+      if (same != null) return '(${same.join(' | ')})';
+      return w == words.last ? '$w:*' : w;
+    }
+
+    // "chicken breasts" also starts "Chicken, breast, raw", and "boiled eggs"
+    // is about eggs.
+    final things = [
       for (final w in words)
+        if (!_sameMeaning.any((s) => s.contains(w))) w,
+    ];
+    final stems = [
+      for (final w in things.isEmpty ? words : things)
         w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w,
-    ].join('(e?s)?,? ');
+    ];
+    // USDA writes "Oil, olive" and "Rice, brown".
+    final phrase = [
+      stems,
+      if (stems.length > 1) [stems.last, ...stems.take(stems.length - 1)],
+    ].map((s) => s.join('(e?s)?,? ')).join('|');
     final values = {
-      'q': query,
-      'head': '^$phrase(e?s)?(,|\$)',
-      'start': '^$phrase',
-      'n': limit ~/ 2,
+      'q': words.map(term).join(' & '),
+      'head': '^((nuts|seeds|fish|cheese|beans), )?($phrase)(e?s)?(,|\$)',
+      'start': '^($phrase)',
+      'special':
+          '\\m(${[for (final s in _special)
+            if (!words.any(s.contains)) s].join('|')})\\M',
+      'n': limit,
     };
     // The food itself before dishes with it in the name, its plain form before
-    // others, and short names, which are the most general foods, before long.
+    // others, those with everyday portions before those in grams only, and
+    // short names, which are the most general foods, before long.
+    const order =
+        'order by (name ~* @head) desc, (name ~* @start) desc, '
+        '(name ~* @special), '
+        "(name ~* '\\m(raw|nfs|plain|cooked|boiled|brewed|whole)\\M') desc, "
+        "(portions = '[]'), (source = 'sr_legacy')::int, length(name), id "
+        'limit @n';
     final common = _foods(
       'select $_columns from food.foods '
       "where source <> 'branded' "
-      "and to_tsvector('english', name) @@ to_tsquery('english', @q) "
-      'order by (name ~* @head) desc, (name ~* @start) desc, '
-      "(name ~* '\\m(raw|nfs|plain|cooked|boiled|brewed|whole)\\M') desc, "
-      "(source = 'sr_legacy')::int, length(name), id limit @n",
+      "and to_tsvector('english', name) @@ to_tsquery('english', @q) $order",
       values,
     );
     // A word such as "chocolate" is in tens of thousands of products, so only
@@ -63,9 +126,50 @@ class FoodStore {
       'select $_columns from found '
       'order by (name ~* @head) desc, (name ~* @start) desc, '
       'length(name), id desc limit @n',
-      values,
+      {...values}..remove('special'),
     );
-    return [...await common, ...await brands];
+    final found = [
+      ..._different(await common).take(limit ~/ 2),
+      ..._different(await brands).take(limit ~/ 2),
+    ];
+    if (found.isNotEmpty || words.length < 2) return found;
+
+    final terms = words.map(term).toList();
+    return _different(
+      await _foods(
+        'with found as (select *, '
+        "(select count(*) from unnest(@terms) t where to_tsvector('english', name) "
+        "@@ to_tsquery('english', t)) as hits from food.foods "
+        "where source <> 'branded' "
+        "and to_tsvector('english', name) @@ to_tsquery('english', @q)) "
+        'select $_columns from found where hits * 2 > @words '
+        '${order.replaceFirst('order by ', 'order by hits desc, ')}',
+        {
+          ...values,
+          'q': terms.join(' | '),
+          'terms': TypedValue(Type.textArray, terms),
+          'words': words.length,
+        },
+      ),
+    ).take(limit ~/ 2).toList();
+  }
+
+  /// The data has some foods from more than one study: "Bananas, raw" and
+  /// "Banana, raw". The first of each stays.
+  static List<Food> _different(List<Food> foods) {
+    final seen = <String>{};
+    return [
+      for (final f in foods)
+        if (seen.add(
+          '${f.name} ${f.brand ?? ''}'
+              .toLowerCase()
+              .replaceAll(RegExp(r'[^\p{L}\p{N}% ]', unicode: true), '')
+              .split(' ')
+              .map((w) => w.replaceFirst(RegExp(r'(?<=...)(es|s)$'), ''))
+              .join(' '),
+        ))
+          f,
+    ];
   }
 
   Future<Food?> byBarcode(String code) async => (await _foods(
@@ -78,11 +182,14 @@ class FoodStore {
     {'ids': TypedValue(Type.bigIntegerArray, ids.toList())},
   );
 
+  /// Who hands a food out says nothing to someone who eats it.
+  static final _program = RegExp(r"\s*\(Includes foods for USDA's.*$");
+
   static Food _food(Map<String, dynamic> row) {
     final unit = row['liquid'] as bool ? 'ml' : 'g';
     return Food(
       ref: 'usda:${row['id']}',
-      name: row['name'] as String,
+      name: (row['name'] as String).replaceFirst(_program, ''),
       brand: row['brand'] as String?,
       barcode: row['barcode'] as String?,
       ingredients: row['ingredients'] as String?,
