@@ -1,6 +1,7 @@
 @Timeout(Duration(minutes: 3))
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -36,6 +37,9 @@ class _Client extends http.BaseClient {
     });
     return http.StreamedResponse(Stream.value(utf8.encode(body)), 200);
   }
+
+  @override
+  void close() => _inner.close();
 }
 
 /// Builds a plan, predicts it and follows it through the screens, with the
@@ -63,6 +67,8 @@ void main() {
   Future<
     ({
       AppState app,
+      http.Client client,
+      Future<T> Function<T>(Future<T> Function()) finish,
       Future<void> Function() settle,
       Future<void> Function(Finder) tap,
       Future<void> Function() back,
@@ -98,6 +104,24 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 100));
       }
+    }
+
+    /// Runs [work] while the screen keeps going. It may have to wait for a sync
+    /// that a tap started, which only moves on between redraws.
+    Future<T> finish<T>(Future<T> Function() work) async {
+      late T result;
+      var done = false;
+      unawaited(
+        work().then((value) {
+          result = value;
+          done = true;
+        }),
+      );
+      for (var i = 0; i < 50 && !done; i++) {
+        await settle();
+      }
+      expect(done, isTrue, reason: 'took too long');
+      return result;
     }
 
     Future<void> tap(Finder finder) async {
@@ -157,11 +181,20 @@ void main() {
       await tap(find.text('My plans'));
     }
 
-    return (app: app, settle: settle, tap: tap, back: back, toPlans: toPlans);
+    return (
+      app: app,
+      client: client,
+      finish: finish,
+      settle: settle,
+      tap: tap,
+      back: back,
+      toPlans: toPlans,
+    );
   }
 
   testWidgets('build a plan, predict it and follow it', (tester) async {
-    final (:app, :settle, :tap, :back, :toPlans) = await start(tester);
+    final (:app, :client, :finish, :settle, :tap, :back, :toPlans) =
+        await start(tester);
 
     // Fill a plan with one activity and an ordinary day of food.
     await toPlans();
@@ -231,10 +264,10 @@ void main() {
     expect(find.textContaining('Swimming'), findsAtLeast(1));
     expect(find.textContaining('Push day'), findsAtLeast(1));
 
-    await tester.runAsync(app.account!.sync.syncNow);
+    await finish(app.account!.sync.syncNow);
     await settle();
     expect(
-      await tester.runAsync(
+      await finish(
         () async => (await app.account!.store.watchOutbox().first).length,
       ),
       0,
@@ -242,7 +275,7 @@ void main() {
 
     // After the trial the plan can be read and followed, not changed.
     now = DateTime(2027, 2, 15, 12, 30);
-    await tester.runAsync(app.account!.sync.syncNow);
+    await finish(app.account!.sync.syncNow);
     await settle();
     await toPlans();
     expect(find.text('Building plans has stopped'), findsOneWidget);
@@ -253,15 +286,18 @@ void main() {
     expect(find.text('Swimming'), findsOneWidget);
     await back();
 
-    await tester.runAsync(app.signOut);
+    await finish(app.signOut);
     await settle();
     await tester.pumpWidget(const SizedBox());
     await settle();
+    // An idle connection keeps a timer for 15 seconds, which fails the test.
+    client.close();
   });
 
   testWidgets('compare with the suggested plan and correct it', (tester) async {
     now = DateTime(2027, 1, 4, 12, 30);
-    final (:app, :settle, :tap, :back, :toPlans) = await start(tester);
+    final (:app, :client, :finish, :settle, :tap, :back, :toPlans) =
+        await start(tester);
     final store = app.account!.store;
     Future<void> measure(String kind, double value) =>
         store.save(measurementsTable, {
@@ -270,7 +306,7 @@ void main() {
           'measured_on': formatDate(now),
           'measured_at': formatInstant(now),
         });
-    await tester.runAsync(() async {
+    await finish(() async {
       await measure('neck', 39);
       await measure('belly', 97);
       for (final (kind, from, to) in [
@@ -321,9 +357,9 @@ void main() {
     // Four weeks later the scale has moved less than predicted.
     for (final kg in [86.9, 86.8, 86.6, 86.5]) {
       now = now.add(const Duration(days: 7));
-      await tester.runAsync(() => measure('weight', kg));
+      await finish(() => measure('weight', kg));
     }
-    await tester.runAsync(app.account!.sync.syncNow);
+    await finish(app.account!.sync.syncNow);
     await settle();
     await tap(find.text('Today'));
     await toPlans();
@@ -331,9 +367,11 @@ void main() {
     expect(find.textContaining('With your own numbers'), findsOneWidget);
     expect(find.text('Corrected by your weigh-ins'), findsOneWidget);
 
-    await tester.runAsync(app.signOut);
+    await finish(app.signOut);
     await settle();
     await tester.pumpWidget(const SizedBox());
     await settle();
+    // An idle connection keeps a timer for 15 seconds, which fails the test.
+    client.close();
   });
 }
