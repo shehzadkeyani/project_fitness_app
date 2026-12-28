@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:fitness_core/fitness_core.dart';
 import 'package:postgres/postgres.dart' show PgException;
 import 'package:shelf/shelf.dart';
@@ -8,17 +5,22 @@ import 'package:shelf_router/shelf_router.dart';
 
 import 'api_error.dart';
 import 'auth.dart';
+import 'content_api.dart';
+import 'content_store.dart';
+import 'http_helpers.dart';
 import 'plan_service.dart';
 import 'rate_limiter.dart';
 import 'sync_store.dart';
-
-const _maxBodyBytes = 1024 * 1024;
+import 'video_files.dart';
 
 /// Builds the whole HTTP API. [log] receives one line per request holding only
 /// the method, path, status, time taken and error code.
 Handler buildApi({
   required SyncStore store,
   required TokenVerifier verifier,
+  required ContentStore content,
+  required VideoFiles videos,
+  required ContentSettings contentSettings,
   RateLimiter? limiter,
   int minimumAppBuild = 1,
   void Function(String line)? log,
@@ -36,10 +38,8 @@ Handler buildApi({
         'Please update the app to keep syncing',
       );
     }
-    final header = request.headers['authorization'] ?? '';
-    final userId = header.startsWith('Bearer ')
-        ? await verifier.userId(header.substring(7))
-        : null;
+    final token = bearer(request);
+    final userId = token == null ? null : await verifier.userId(token);
     if (userId == null) {
       throw const ApiError(401, 'signed_out', 'Please sign in again');
     }
@@ -52,7 +52,7 @@ Handler buildApi({
         headers: {'retry-after': '$wait'},
       );
     }
-    return _json(200, await body(request, userId));
+    return jsonResponse(200, await body(request, userId));
   };
 
   final router =
@@ -60,10 +60,10 @@ Handler buildApi({
           notFoundHandler: (_) =>
               throw const ApiError(404, 'not_found', 'Not found'),
         )
-        ..get('/healthz', (Request _) => _json(200, {'ok': true}))
+        ..get('/healthz', (Request _) => jsonResponse(200, {'ok': true}))
         ..get(
           '/v1/config',
-          (Request _) => _json(200, {
+          (Request _) => jsonResponse(200, {
             'minimum_app_build': minimumAppBuild,
             'features': <String, bool>{},
             'notice': null,
@@ -72,7 +72,7 @@ Handler buildApi({
         ..post(
           '/v1/sync/push',
           signedIn((request, userId) async {
-            final body = await _readJson(request);
+            final body = await readJson(request);
             final list = body['changes'];
             if (list is! List || list.length > maxPushChanges) {
               throw const ApiError(
@@ -111,15 +111,24 @@ Handler buildApi({
         )
         ..post(
           '/v1/plans/weekly',
-          signedIn(
-            (request, userId) async => PlanService(store)
-                .weekly(userId, PlanRequest.fromJson(await _readJson(request))),
-          ),
+          signedIn((request, userId) async {
+            final wanted = PlanRequest.fromJson(await readJson(request));
+            await content.refreshLibrary();
+            return PlanService(store).weekly(userId, wanted);
+          }),
         )
         ..get(
           '/v1/me/entitlement',
           signedIn((request, userId) => store.entitlement(userId)),
         );
+
+  addContentRoutes(
+    router,
+    store: content,
+    videos: videos,
+    verifier: verifier,
+    settings: contentSettings,
+  );
 
   return (request) async {
     final timer = Stopwatch()..start();
@@ -129,13 +138,13 @@ Handler buildApi({
       response = await router.call(request);
     } on ApiError catch (e) {
       code = e.code;
-      response = _json(e.status, {
+      response = jsonResponse(e.status, {
         'code': e.code,
         'message': e.message,
       }, e.headers);
     } on KeysUnavailable {
       code = 'keys_unavailable';
-      response = _json(503, {
+      response = jsonResponse(503, {
         'code': 'try_later',
         'message': 'Please try again shortly',
       });
@@ -144,7 +153,7 @@ Handler buildApi({
     } catch (e) {
       // Never log the error text: database errors can quote the row.
       code = e is PgException ? 'database' : 'internal_${e.runtimeType}';
-      response = _json(503, {
+      response = jsonResponse(503, {
         'code': 'try_later',
         'message': 'Please try again shortly',
       });
@@ -154,39 +163,4 @@ Handler buildApi({
     );
     return response;
   };
-}
-
-Response _json(
-  int status,
-  Object? body, [
-  Map<String, String> headers = const {},
-]) => Response(
-  status,
-  body: jsonEncode(body),
-  headers: {
-    'content-type': 'application/json',
-    'cache-control': 'no-store',
-    ...headers,
-  },
-);
-
-Future<Map<String, Object?>> _readJson(Request request) async {
-  final bytes = <int>[];
-  await for (final chunk in request.read()) {
-    bytes.addAll(chunk);
-    if (bytes.length > _maxBodyBytes) {
-      throw const ApiError(413, 'invalid_request', 'The request is too large');
-    }
-  }
-  try {
-    final body = jsonDecode(utf8.decode(bytes));
-    if (body is Map<String, Object?>) return body;
-  } on FormatException {
-    // Falls through to the error below.
-  }
-  throw const ApiError(
-    400,
-    'invalid_request',
-    'The body must be a JSON object',
-  );
 }

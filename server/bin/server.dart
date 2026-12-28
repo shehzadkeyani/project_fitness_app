@@ -22,10 +22,25 @@ Future<void> main() async {
   final authUrl = requireEnv('AUTH_URL');
   final jwks = env['AUTH_JWKS_URL'] ?? '$authUrl/.well-known/jwks.json';
 
+  final content = ContentStore(pool, owner: env['CONTENT_OWNER']);
+  final videos = VideoFiles(
+    content,
+    Directory(env['CONTENT_DIR'] ?? 'content-files'),
+  );
+  await videos.resume();
+
   final server = await io.serve(
     buildApi(
       store: SyncStore(pool),
       verifier: JwksVerifier(Uri.parse(jwks), issuer: authUrl),
+      content: content,
+      videos: videos,
+      contentSettings: ContentSettings(
+        page: Directory.fromUri(Platform.script.resolve('../web/')),
+        authUrl: authUrl,
+        authKey: env['AUTH_PUBLIC_KEY'] ?? '',
+        needSecondStep: env['CONTENT_SECOND_STEP'] != 'off',
+      ),
       minimumAppBuild: int.parse(env['MINIMUM_APP_BUILD'] ?? '1'),
       log: stdout.writeln,
     ),

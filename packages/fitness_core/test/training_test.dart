@@ -503,4 +503,27 @@ void main() {
       expect(main(), before);
     },
   );
+  test('every built-in exercise survives being written and read', () {
+    for (final e in builtInExercises.values) {
+      final json = exerciseToJson(e);
+      expect(exerciseToJson(exerciseFromJson(json)), json, reason: e.id);
+    }
+  });
+
+  test('an unfinished exercise says what is missing', () {
+    final good = exerciseToJson(builtInExercises['bench-press']!);
+    void refuses(String field, Object? value) => expect(
+      () => exerciseFromJson({...good, field: value}),
+      throwsA(isA<InvalidRecord>().having((e) => e.field, 'field', field)),
+    );
+    refuses('id', '../bench');
+    refuses('name', ' ');
+    refuses('slot', 'form');
+    refuses('level', 4);
+    refuses('cues', <String>[]);
+    refuses('strains', ['soul']);
+    refuses('pregnancy_safe', null);
+    refuses('video', '../../etc');
+    refuses('muscles', <String>[]);
+  });
 }

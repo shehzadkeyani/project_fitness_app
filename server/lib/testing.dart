@@ -11,14 +11,17 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'fitness_server.dart';
 import 'src/settings.dart';
 
+const contentOwner = 'owner@example.com';
 const testSecret = 'only-for-tests-only-for-tests-only-for-tests';
 
 String testToken(
   String userId, {
   Duration validFor = const Duration(hours: 1),
   String role = 'authenticated',
+  String? email,
+  bool secondStep = false,
 }) => JWT(
-  {'role': role},
+  {'role': role, 'email': ?email, 'aal': secondStep ? 'aal2' : 'aal1'},
   subject: userId,
   audience: Audience.one('authenticated'),
 ).sign(SecretKey(testSecret), expiresIn: validFor);
@@ -33,6 +36,9 @@ class TestBackend {
     this.logs,
     this._admin,
     this._name,
+    this.content,
+    this.videos,
+    this._files,
   );
 
   final Pool<void> pool;
@@ -41,6 +47,9 @@ class TestBackend {
   final List<String> logs;
   final Endpoint _admin;
   final String _name;
+  final ContentStore content;
+  final VideoFiles videos;
+  final Directory _files;
 
   Uri get url => Uri.parse('http://127.0.0.1:${_server.port}');
 
@@ -48,6 +57,7 @@ class TestBackend {
     required String migrations,
     DateTime Function()? now,
     int rateLimit = 1000000,
+    String ffmpeg = 'ffmpeg',
   }) async {
     final admin = endpointFrom(
       Platform.environment['TEST_DATABASE_URL'] ??
@@ -76,19 +86,40 @@ class TestBackend {
       ),
     );
     final store = SyncStore(pool, now: now);
+    final files = Directory.systemTemp.createTempSync('fitness_videos');
+    final content = ContentStore(pool, owner: contentOwner, now: now);
+    final videos = VideoFiles(content, files, ffmpeg: ffmpeg);
     final logs = <String>[];
     final Handler api = buildApi(
       store: store,
       verifier: SharedSecretVerifier(testSecret),
+      content: content,
+      videos: videos,
+      contentSettings: ContentSettings(
+        page: Directory('web'),
+        authUrl: 'http://auth.test',
+      ),
       limiter: RateLimiter(limit: rateLimit),
       log: logs.add,
     );
     final server = await io.serve(api, InternetAddress.loopbackIPv4, 0);
-    return TestBackend._(pool, store, server, logs, admin, name);
+    return TestBackend._(
+      pool,
+      store,
+      server,
+      logs,
+      admin,
+      name,
+      content,
+      videos,
+      files,
+    );
   }
 
   Future<void> stop() async {
     await _server.close(force: true);
+    await videos.idle;
+    _files.deleteSync(recursive: true);
     await pool.close();
     final root = await Connection.open(
       _admin,

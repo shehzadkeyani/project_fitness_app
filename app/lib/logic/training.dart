@@ -12,9 +12,8 @@ const blockLabels = {
 
 Exercise? exerciseOf(PlanItem item) => exerciseLibrary[item.exerciseId];
 
-/// A newer version of the app may plan exercises this one does not know yet.
-String exerciseName(String id) =>
-    exerciseLibrary[id]?.name ?? 'New exercise (update the app)';
+/// A new exercise can be in a plan a moment before its details arrive.
+String exerciseName(String id) => exerciseLibrary[id]?.name ?? 'New exercise';
 
 /// 45 sec, 1 min 30 sec, 20 min.
 String describeSeconds(int seconds) {

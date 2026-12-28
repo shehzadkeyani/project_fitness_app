@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fitness_core/fitness_core.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
 
+import 'account_data.dart';
 import 'widgets.dart';
 
 const _folder = 'assets/exercises';
 
-/// The movement, drawn in three poses. It stays still for people who turned
+/// The movement: its video once that is on the device, or else a drawing in
+/// three poses. It stays still for people who turned
 /// animations off, and in lists.
 class ExercisePicture extends StatefulWidget {
   const ExercisePicture({
@@ -67,33 +71,115 @@ class _ExercisePictureState extends State<ExercisePicture> {
     final scheme = Theme.of(context).colorScheme;
     final picture = widget.exercise?.picture;
     final pose = _poses[_at];
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: widget.size,
-        child: picture == null
-            ? Icon(
-                kindIcon(widget.exercise?.kind),
-                size: widget.size * (widget.size > 100 ? 0.4 : 0.6),
-                color: scheme.primary,
-              )
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  // All poses stay loaded, so changing never flickers.
-                  for (final i in widget.moving ? const [1, 2, 3] : const [1])
-                    Opacity(
-                      opacity: i == pose || !widget.moving ? 1 : 0,
-                      child: Image.asset(
-                        '$_folder/$picture-$i.webp',
-                        color: scheme.onSurface,
-                        cacheWidth: widget.moving ? null : 160,
-                      ),
+    final video = widget.moving
+        ? AccountScope.of(context).account.content.videoFile(widget.exercise)
+        : null;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final drawing = SizedBox.square(
+      dimension: widget.size,
+      child: picture == null
+          ? Icon(
+              kindIcon(widget.exercise?.kind),
+              size: widget.size * (widget.size > 100 ? 0.4 : 0.6),
+              color: scheme.primary,
+            )
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                // All poses stay loaded, so changing never flickers.
+                for (final i in widget.moving ? const [1, 2, 3] : const [1])
+                  Opacity(
+                    opacity: i == pose || !widget.moving ? 1 : 0,
+                    child: Image.asset(
+                      '$_folder/$picture-$i.webp',
+                      color: scheme.onSurface,
+                      cacheWidth: widget.moving ? null : 160,
                     ),
-                ],
-              ),
-      ),
+                  ),
+              ],
+            ),
+    );
+    return ExcludeSemantics(
+      child: video == null
+          ? drawing
+          : ExerciseVideo(
+              key: ValueKey(video.path),
+              file: video,
+              height: widget.size,
+              playing: !still,
+              otherwise: drawing,
+            ),
     );
   }
+}
+
+/// Plays [file] without sound, over and over. Shows [otherwise] until it is
+/// ready, or when this device cannot play it.
+class ExerciseVideo extends StatefulWidget {
+  const ExerciseVideo({
+    super.key,
+    required this.file,
+    required this.height,
+    required this.playing,
+    required this.otherwise,
+  });
+  final File file;
+  final double height;
+  final bool playing;
+  final Widget otherwise;
+
+  @override
+  State<ExerciseVideo> createState() => _ExerciseVideoState();
+}
+
+class _ExerciseVideoState extends State<ExerciseVideo> {
+  late final _player = VideoPlayerController.file(
+    widget.file,
+    // People train with their own music on.
+    videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+  );
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_start());
+  }
+
+  Future<void> _start() async {
+    try {
+      await _player.initialize();
+      await _player.setVolume(0);
+      await _player.setLooping(true);
+      if (!mounted) return;
+      if (widget.playing) await _player.play();
+      if (mounted) setState(() => _ready = true);
+    } catch (_) {
+      // The drawing stays.
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_player.dispose().catchError((_) {}));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => !_ready
+      ? widget.otherwise
+      : SizedBox(
+          height: widget.height,
+          child: Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(
+                aspectRatio: _player.value.aspectRatio,
+                child: VideoPlayer(_player),
+              ),
+            ),
+          ),
+        );
 }
 
 IconData kindIcon(TrainingKind? kind) => switch (kind) {
@@ -129,6 +215,7 @@ class _PictureCreditsState extends State<PictureCredits> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final videos = AccountScope.of(context).account.content.credits;
     return Scaffold(
       appBar: AppBar(title: const Text('Picture credits')),
       body: PageBody(
@@ -145,6 +232,10 @@ class _PictureCreditsState extends State<PictureCredits> {
             'We made the pictures smaller and show them in the colors of the app. '
             'You may reuse them under the same license.',
           ),
+          if (videos.isNotEmpty) ...[
+            Text('Videos', style: theme.textTheme.titleMedium),
+            SelectableText(videos.join('\n')),
+          ],
           Text(
             'First pose adapted from Everkinetic',
             style: theme.textTheme.titleMedium,

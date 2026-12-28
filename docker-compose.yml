@@ -63,3 +63,12 @@ services:
       DATABASE_SSL: disable
       AUTH_URL: http://localhost:9999
       AUTH_JWKS_URL: http://auth:9999/.well-known/jwks.json
+      # Sign in to http://localhost:8080/manage/ with this address. The second
+      # step is off for local use only.
+      CONTENT_OWNER: owner@example.com
+      CONTENT_SECOND_STEP: "off"
+      CONTENT_DIR: /content
+    volumes: ["content:/content"]
+
+volumes:
+  content:
