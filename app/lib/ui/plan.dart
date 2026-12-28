@@ -4,6 +4,7 @@ import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../data/local_store.dart';
 import '../logic/training.dart';
 import '../sync/plan_sync.dart';
 import '../sync/sync_engine.dart';
@@ -12,6 +13,7 @@ import 'exercise_picture.dart';
 import 'health_form.dart';
 import 'home.dart';
 import 'labels.dart';
+import 'meals.dart';
 import 'player.dart';
 import 'profile_forms.dart';
 import 'widgets.dart';
@@ -40,6 +42,7 @@ class PlanTab extends StatefulWidget {
 
 class _PlanTabState extends State<PlanTab> {
   bool _next = false;
+  PlanKind _kind = PlanKind.workouts;
 
   @override
   Widget build(BuildContext context) {
@@ -48,12 +51,32 @@ class _PlanTabState extends State<PlanTab> {
     final now = data.store.now();
     final thisWeek = weekStart(now);
     final nextWeek = thisWeek.add(const Duration(days: 7));
-    final hasNext = planFor(data, nextWeek) != null;
+    final meals = _kind == PlanKind.meals;
+    final hasNext = meals
+        ? data.mealPlans.any((p) => p.weekStart == formatDate(nextWeek))
+        : planFor(data, nextWeek) != null;
     final week = _next && hasNext ? nextWeek : thisWeek;
     final plan = planFor(data, week);
     return PageBody(
       children: [
         Text('Your plan', style: theme.textTheme.headlineMedium),
+        SegmentedButton<PlanKind>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(
+              value: PlanKind.workouts,
+              icon: Icon(Icons.fitness_center),
+              label: Text('Workouts'),
+            ),
+            ButtonSegment(
+              value: PlanKind.meals,
+              icon: Icon(Icons.restaurant),
+              label: Text('Meals'),
+            ),
+          ],
+          selected: {_kind},
+          onSelectionChanged: (v) => setState(() => _kind = v.first),
+        ),
         if (hasNext)
           Align(
             alignment: Alignment.centerLeft,
@@ -67,8 +90,12 @@ class _PlanTabState extends State<PlanTab> {
               onSelectionChanged: (v) => setState(() => _next = v.first),
             ),
           ),
-        const PlanNotice(),
-        if (plan != null) _Week(plan: plan, week: week),
+        if (meals)
+          MealWeek(key: ValueKey(week), week: week)
+        else ...[
+          const PlanNotice(),
+          if (plan != null) _Week(plan: plan, week: week),
+        ],
         Text(disclaimer, style: theme.textTheme.bodySmall),
       ],
     );
@@ -86,7 +113,7 @@ class PlanNotice extends StatelessWidget {
     final settings = data.training;
     final plan = planFor(data, weekStart(data.store.now()));
     final plans = data.account.plans;
-    final phase = plans.phase.value;
+    final phase = plans.phaseOf(PlanKind.workouts).value;
     // The rules version comes first and is not something a person changed.
     String answers(String fingerprint) =>
         fingerprint.substring(fingerprint.indexOf('/') + 1);
@@ -162,7 +189,7 @@ class PlanNotice extends StatelessWidget {
         title: 'Your answers have changed',
         text: 'Update the days still to come? Workouts you have done stay as they are.',
         action: 'Update plan',
-        onAction: () => unawaited(plans.replan()),
+        onAction: () => unawaited(plans.replan(PlanKind.workouts)),
       );
     }
     return const SizedBox.shrink();

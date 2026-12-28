@@ -24,6 +24,7 @@ class Account {
     required this.store,
     required this.sync,
     required this.plans,
+    required this.api,
     required this.content,
     required this.file,
   });
@@ -31,6 +32,7 @@ class Account {
   final LocalStore store;
   final SyncEngine sync;
   final PlanSync plans;
+  final SyncApi api;
   final ContentSync content;
   final File file;
 }
@@ -132,6 +134,7 @@ class AppState extends ChangeNotifier {
       store: store,
       sync: sync,
       plans: plans,
+      api: api,
       content: content,
       file: file,
     );

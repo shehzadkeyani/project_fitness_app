@@ -51,12 +51,27 @@ class AccountData extends ChangeNotifier {
     follow(store.watchWorkouts(), (v) => workouts = v);
     follow(store.watchSets(halfYear), (v) => sets = v);
     follow(store.watchLimits(), (v) => limits = v);
-    follow(store.watchReplan(), (v) => replanDue = v);
+    follow(store.watchFoodLimits(), (v) => foodLimits = v);
+    follow(store.watchReplan(PlanKind.workouts), (v) => replanDue = v);
+    follow(store.watchReplan(PlanKind.meals), (v) => mealReplanDue = v);
+    follow(store.watchMealPlans(), (v) => mealPlans = v);
+    follow(store.watchPlanMeals(lastWeek), (v) => planMeals = v);
+    follow(
+      store.watchFoodLogs(
+        formatDate(DateTime(today.year, today.month, today.day - 35)),
+      ),
+      (v) => foodLogs = v,
+    );
+    follow(store.watchFavorites(), (v) => favorites = v);
+    follow(store.watchCustomFoods(), (v) => customFoods = v);
+    follow(store.watchWater(lastWeek), (v) => water = v);
     follow(store.watchConsents(), (v) => consents = v);
     follow(store.watchEntitlement(), (v) => entitlement = v);
     follow(store.watchOutbox(), (v) => outbox = v);
     sync.phase.addListener(_phaseChanged);
-    account.plans.phase.addListener(notifyListeners);
+    for (final k in PlanKind.values) {
+      account.plans.phaseOf(k).addListener(notifyListeners);
+    }
     account.content.addListener(notifyListeners);
     unawaited(_checkSynced());
     // If the account closes meanwhile, the next start does it.
@@ -92,6 +107,22 @@ class AccountData extends ChangeNotifier {
   /// Null until answered on this device.
   HealthLimits? limits;
   bool replanDue = false;
+
+  /// Null until answered on this device.
+  FoodLimits? foodLimits;
+  bool mealReplanDue = false;
+  List<MealPlan> mealPlans = const [];
+
+  /// From last week on, in the order they are eaten.
+  List<PlanMeal> planMeals = const [];
+
+  /// From the last five weeks, oldest first.
+  List<FoodLog> foodLogs = const [];
+  List<Favorite> favorites = const [];
+  List<CustomFood> customFoods = const [];
+
+  /// From last week on, oldest first.
+  List<WaterLog> water = const [];
 
   /// Null until the person has said how they like to train.
   TrainingSettings? get training => TrainingSettings.from(
@@ -157,7 +188,9 @@ class AccountData extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     sync.phase.removeListener(_phaseChanged);
-    account.plans.phase.removeListener(notifyListeners);
+    for (final k in PlanKind.values) {
+      account.plans.phaseOf(k).removeListener(notifyListeners);
+    }
     account.content.removeListener(notifyListeners);
     for (final s in _subscriptions) {
       unawaited(s.cancel());

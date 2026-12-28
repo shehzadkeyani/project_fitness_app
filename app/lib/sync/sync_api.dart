@@ -28,6 +28,9 @@ class PlanRefused extends SyncFailure {
   final bool needsSubscription;
 }
 
+/// Nothing in the food data has this barcode.
+class FoodNotFound extends SyncFailure {}
+
 /// Hands out sign-in tokens. [refused] is a token the server turned down.
 typedef TokenSource = Future<String> Function({String? refused});
 
@@ -78,6 +81,37 @@ class SyncApi {
     },
   );
 
+  /// Asks for the meals of one week. They arrive with the next pull.
+  Future<void> planMeals({
+    required DateTime week,
+    required DateTime today,
+    required FoodLimits limits,
+    required bool pregnant,
+    required bool rebuild,
+  }) => _call(
+    'POST',
+    '/v1/plans/meals',
+    body: {
+      'week_start': formatDate(week),
+      'today': formatDate(today),
+      'limits': limits.toJson(),
+      'pregnant': pregnant,
+      'rebuild': rebuild,
+    },
+  );
+
+  Future<List<Food>> searchFoods(String text) async {
+    final answer = await _call('GET', '/v1/foods/search', query: {'q': text});
+    return [
+      for (final f in answer['foods']! as List)
+        Food.fromJson(f as Map<String, Object?>),
+    ];
+  }
+
+  /// Throws [FoodNotFound] when the product is not known.
+  Future<Food> foodByBarcode(String code) async =>
+      Food.fromJson(await _call('GET', '/v1/foods/barcode/$code'));
+
   Future<Map<String, Object?>> _call(
     String method,
     String path, {
@@ -124,6 +158,8 @@ class SyncApi {
           throw PlanRefused(needsSubscription: true);
         case 400 || 409 when path.startsWith('/v1/plans/'):
           throw PlanRefused(needsSubscription: false);
+        case 404 when path.startsWith('/v1/foods/barcode/'):
+          throw FoodNotFound();
         case 426:
           throw UpdateRequired();
         default:

@@ -13,7 +13,8 @@ import 'package:fitness_app/logic/workout_player.dart';
 import 'package:fitness_app/sync/content_sync.dart';
 import 'package:fitness_app/sync/plan_sync.dart';
 import 'package:fitness_core/fitness_core.dart';
-import 'package:fitness_server/fitness_server.dart' show ContentRole;
+import 'package:fitness_server/fitness_server.dart'
+    show ContentKind, ContentRole;
 import 'package:fitness_server/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -232,12 +233,21 @@ void main() {
           source: 'Filmed by us',
           license: 'Our own video',
         );
-        await backend.content.saveDraft(who, item.exerciseId, {
-          ...exerciseToJson(builtInExercises[item.exerciseId]!),
-          'name': 'A better name',
-          'video': video,
-        });
-        await backend.content.publish(who, item.exerciseId);
+        await backend.content.saveDraft(
+          who,
+          ContentKind.exercise,
+          item.exerciseId,
+          {
+            ...exerciseToJson(builtInExercises[item.exerciseId]!),
+            'name': 'A better name',
+            'video': video,
+          },
+        );
+        await backend.content.publish(
+          who,
+          ContentKind.exercise,
+          item.exerciseId,
+        );
 
         // A broken download is not mistaken for a video.
         phone.client.cutChance = 1;
@@ -265,7 +275,12 @@ void main() {
 
         // Going back on the server takes it off the device too.
         phone.client.online = true;
-        await backend.content.restore(who, item.exerciseId, 0);
+        await backend.content.restore(
+          who,
+          ContentKind.exercise,
+          item.exerciseId,
+          0,
+        );
         await reopened.refresh();
         expect(exerciseOf(item)!.video, isNull);
         expect(
@@ -315,12 +330,14 @@ void main() {
       await swapExercise(phone.store, item, other);
 
       // Asked for without a connection, so it waits.
-      await phone.plans.replan();
-      expect(await phone.store.watchReplan().first, isTrue);
+      await phone.plans.replan(PlanKind.workouts);
+      expect(await phone.store.watchReplan(PlanKind.workouts).first, isTrue);
       phone.client.online = true;
       clock = clock.add(const Duration(minutes: 5));
       await phone.engine.syncNow();
-      await until(() async => !await phone.store.watchReplan().first);
+      await until(
+        () async => !await phone.store.watchReplan(PlanKind.workouts).first,
+      );
       await until(
         () async => (await phone.store.watchPlanItems('2027-01-01').first).any(
           (i) =>
@@ -342,10 +359,15 @@ void main() {
       await phone.store.saveLimits(const HealthLimits());
       await phone.engine.syncNow();
       await until(
-        () async => phone.plans.phase.value == PlanPhase.needsSubscription,
+        () async =>
+            phone.plans.phaseOf(PlanKind.workouts).value ==
+            PlanPhase.needsSubscription,
       );
       await phone.engine.syncNow();
-      expect(phone.plans.phase.value, PlanPhase.needsSubscription);
+      expect(
+        phone.plans.phaseOf(PlanKind.workouts).value,
+        PlanPhase.needsSubscription,
+      );
       expect(await sessions(phone), isEmpty);
       await phone.close();
     });

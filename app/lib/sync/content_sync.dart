@@ -10,7 +10,7 @@ import 'package:path/path.dart' as p;
 import '../data/local_store.dart';
 import 'sync_engine.dart';
 
-/// Brings published exercises and their videos to the device after each sync,
+/// Brings published exercises, recipes and videos to the device after each sync,
 /// so they are there when there is no connection. Nothing personal is in it.
 class ContentSync extends ChangeNotifier {
   ContentSync({
@@ -47,7 +47,7 @@ class ContentSync extends ChangeNotifier {
       if (await _index.exists()) {
         _use(jsonDecode(await _index.readAsString()) as Map<String, Object?>);
       } else {
-        publishExercises(const []);
+        _useBuiltIn();
       }
       await for (final f in _folder.list()) {
         if (p.extension(f.path) == '.mp4') {
@@ -57,22 +57,38 @@ class ContentSync extends ChangeNotifier {
     } catch (_) {
       // Damaged files are fetched again, and what is built in works meanwhile.
       _content = null;
-      publishExercises(const []);
+      _useBuiltIn();
     }
   }
 
+  static void _useBuiltIn() {
+    publishExercises(const []);
+    publishRecipes(const []);
+  }
+
   void _use(Map<String, Object?> content) {
-    final exercises = <Exercise>[];
-    for (final json in content['exercises']! as List) {
-      try {
-        exercises.add(exerciseFromJson(json));
-      } on InvalidRecord {
-        // Made for a newer version of the app.
+    // Null when an earlier version of the app or server wrote it.
+    List<T> read<T>(String key, T Function(Object? json) parse) {
+      final items = <T>[];
+      for (final json in (content[key] as List?) ?? const []) {
+        try {
+          items.add(parse(json));
+        } on InvalidRecord {
+          // Made for a newer version of the app.
+        }
       }
+      return items;
     }
+
+    Set<String> ids(String key) =>
+        ((content[key] as List?) ?? const []).cast<String>().toSet();
     publishExercises(
-      exercises,
-      hidden: (content['hidden']! as List).cast<String>().toSet(),
+      read('exercises', exerciseFromJson),
+      hidden: ids('hidden'),
+    );
+    publishRecipes(
+      read('recipes', recipeFromJson),
+      hidden: ids('hidden_recipes'),
     );
     _content = content;
   }
@@ -117,7 +133,8 @@ class ContentSync extends ChangeNotifier {
 
   Future<void> _refresh() async {
     if (_stopped) return;
-    final known = _content?['version'];
+    // An index from before there were recipes is fetched again.
+    final known = _content?['recipes'] == null ? null : _content?['version'];
     final response = await _http
         .get(_baseUrl.resolve('/v1/content?known=${known ?? ''}'))
         .timeout(const Duration(seconds: 30));

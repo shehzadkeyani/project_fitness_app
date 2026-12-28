@@ -9,8 +9,8 @@ import 'sync_engine.dart';
 
 enum PlanPhase { idle, building, needsSubscription, failed }
 
-/// Makes sure this week's plan, and from Friday the next one, is on the
-/// device before it is needed.
+/// Makes sure this week's workouts and meals, and from Friday the next ones,
+/// are on the device before they are needed.
 class PlanSync {
   PlanSync(this._store, this._api, this._sync) {
     _sync.phase.addListener(_synced);
@@ -19,25 +19,29 @@ class PlanSync {
   final LocalStore _store;
   final SyncApi _api;
   final SyncEngine _sync;
-  final phase = ValueNotifier(PlanPhase.idle);
+  final _phases = {
+    for (final k in PlanKind.values) k: ValueNotifier(PlanPhase.idle),
+  };
+
+  ValueNotifier<PlanPhase> phaseOf(PlanKind kind) => _phases[kind]!;
 
   bool _busy = false;
   bool _stopped = false;
 
   /// Counts requests to plan again, to notice one made during another.
-  int _requests = 0;
+  final _requests = {for (final k in PlanKind.values) k: 0};
 
   /// When each week was last asked for, so a problem cannot cause a loop.
-  final _asked = <DateTime, DateTime>{};
+  final _asked = <(PlanKind, DateTime), DateTime>{};
 
   void _synced() {
     if (_sync.phase.value == SyncPhase.idle) unawaited(_check());
   }
 
   /// Plans the days ahead again, now or as soon as there is a connection.
-  Future<void> replan() async {
-    _requests++;
-    await _store.setReplan(true);
+  Future<void> replan(PlanKind kind) async {
+    _requests[kind] = _requests[kind]! + 1;
+    await _store.setReplan(kind, true);
     await retry();
   }
 
@@ -51,28 +55,49 @@ class PlanSync {
     if (_busy || _stopped) return;
     _busy = true;
     try {
-      final limits = await _store.watchLimits().first;
-      final profile = await _store.fieldsOf(profilesTable, _store.userId);
-      if (limits == null ||
-          profile.isEmpty ||
-          trainingSettingsOf(profile, null) == null) {
-        phase.value = PlanPhase.idle;
-        return;
-      }
       // The server plans from what it has, so unsent edits go first.
       final outbox = await _store.watchOutbox().first;
       if (outbox.any((e) => e.error == null)) return;
+      // Workouts first, because training days get more to eat.
+      var made = false;
+      for (final kind in PlanKind.values) {
+        if (await _plan(kind)) made = true;
+      }
+      if (made && !_stopped) unawaited(_sync.syncNow());
+    } catch (_) {
+      // The account was closed while this was running.
+    } finally {
+      _busy = false;
+    }
+  }
 
-      final replan = await _store.watchReplan().first;
-      final have = {
-        for (final p in await _store.watchPlans().first) p.weekStart,
+  /// Asks the server for the weeks that are missing. Returns whether it did.
+  Future<bool> _plan(PlanKind kind) async {
+    final phase = phaseOf(kind);
+    try {
+      final ask = await _requestFor(kind);
+      if (ask == null) {
+        phase.value = PlanPhase.idle;
+        return false;
+      }
+      final replan = await _store.watchReplan(kind).first;
+      final have = switch (kind) {
+        PlanKind.workouts => {
+          for (final p in await _store.watchPlans().first) p.weekStart,
+        },
+        PlanKind.meals => {
+          for (final p in await _store.watchMealPlans().first) p.weekStart,
+        },
       };
-      final request = _requests;
+      final request = _requests[kind];
       final now = _store.now();
       final wanted = [
         for (final week in weeksToPlan(now))
           if ((replan || !have.contains(formatDate(week))) &&
-              now.difference(_asked[week] ?? DateTime(2000)).inMinutes.abs() >=
+              now
+                      .difference(_asked[(kind, week)] ?? DateTime(2000))
+                      .inMinutes
+                      .abs() >=
                   1)
             week,
       ];
@@ -80,33 +105,65 @@ class PlanSync {
         if (!replan && phase.value != PlanPhase.failed) {
           phase.value = PlanPhase.idle;
         }
-        return;
+        return false;
       }
       phase.value = PlanPhase.building;
       for (final week in wanted) {
-        _asked[week] = now;
-        await _api.planWeek(
-          week: week,
-          today: now,
-          limits: limits,
-          rebuild: replan && have.contains(formatDate(week)),
-        );
+        _asked[(kind, week)] = now;
+        await ask(week, now, replan && have.contains(formatDate(week)));
       }
-      if (replan && request == _requests) await _store.setReplan(false);
+      if (replan && request == _requests[kind]) {
+        await _store.setReplan(kind, false);
+      }
       phase.value = PlanPhase.idle;
-      if (!_stopped) unawaited(_sync.syncNow());
+      return true;
     } on PlanRefused catch (e) {
       phase.value = e.needsSubscription
           ? PlanPhase.needsSubscription
           : PlanPhase.failed;
-    } on SyncFailure {
-      phase.value = PlanPhase.failed;
     } catch (_) {
-      // The account was closed while this was running, or something else
-      // unexpected. The next sync tries again.
+      // No connection, or something unexpected. The next sync tries again.
       phase.value = PlanPhase.failed;
-    } finally {
-      _busy = false;
+    }
+    return false;
+  }
+
+  /// How to ask for a week, or null while the person still has to answer
+  /// something first.
+  Future<Future<void> Function(DateTime week, DateTime today, bool rebuild)?>
+  _requestFor(PlanKind kind) async {
+    final profile = await _store.fieldsOf(profilesTable, _store.userId);
+    if (profile.isEmpty) return null;
+    final health = await _store.watchLimits().first;
+    switch (kind) {
+      case PlanKind.workouts:
+        if (health == null || trainingSettingsOf(profile, null) == null) {
+          return null;
+        }
+        return (week, today, rebuild) => _api.planWeek(
+          week: week,
+          today: today,
+          limits: health,
+          rebuild: rebuild,
+        );
+      case PlanKind.meals:
+        final food = await _store.watchFoodLimits().first;
+        final weighed = (await _store.watchMeasurements().first).any(
+          (m) => m.kind == MeasurementKind.weight.wire,
+        );
+        // Pregnancy changes what a safe plan is, so that answer comes first.
+        if (food == null ||
+            !weighed ||
+            (health == null && profile['sex'] == 'female')) {
+          return null;
+        }
+        return (week, today, rebuild) => _api.planMeals(
+          week: week,
+          today: today,
+          limits: food,
+          pregnant: health?.pregnant ?? false,
+          rebuild: rebuild,
+        );
     }
   }
 
