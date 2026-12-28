@@ -70,8 +70,10 @@ class TestBackend {
     final name = 'fitness_test_${pid}_${DateTime.now().microsecondsSinceEpoch}';
     const plain = ConnectionSettings(sslMode: SslMode.disable);
     final root = await Connection.open(admin, settings: plain);
+    // Roles belong to the whole server, so test files that start together
+    // would both try to create them. The lock ends with the connection.
+    await root.execute('select pg_advisory_lock(20261228)');
     await root.execute('create database $name');
-    await root.close();
     final endpoint = Endpoint(
       host: admin.host,
       port: admin.port,
@@ -82,6 +84,7 @@ class TestBackend {
     final db = await Connection.open(endpoint, settings: plain);
     await migrate(db, Directory(migrations));
     await db.close();
+    await root.close();
     final pool = Pool<void>.withEndpoints(
       [endpoint],
       settings: const PoolSettings(
