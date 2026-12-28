@@ -10,9 +10,12 @@ import 'health_form.dart';
 import 'home.dart';
 import 'labels.dart';
 import 'profile_forms.dart';
+import 'reminders_form.dart';
 import 'sign_in.dart';
+import 'subscription.dart';
 import 'today.dart';
 import 'widgets.dart';
+import 'your_data.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
@@ -23,7 +26,6 @@ class ProfileTab extends StatelessWidget {
     final theme = Theme.of(context);
     final profile = data.profile!;
     final refused = data.outbox.where((e) => e.error != null).length;
-    final trial = data.entitlement;
     ListTile item(
       IconData icon,
       String title,
@@ -120,12 +122,18 @@ class ProfileTab extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.mail_outline),
                 title: Text(data.account.email),
-                subtitle: trial == null || trial.status != 'trial'
-                    ? null
-                    : Text(
-                        'Free trial ends ${showDate(formatDate(DateTime.parse(trial.trialEndsAt).toLocal()))}, '
-                        '${trialDaysLeft(trial.trialEndsAt, data.store.now())} days left',
-                      ),
+              ),
+              item(
+                Icons.workspace_premium_outlined,
+                'Subscription',
+                subscriptionSummary(data),
+                () => openSubscription(context),
+              ),
+              item(
+                Icons.notifications_outlined,
+                'Reminders',
+                remindersSummary(data.reminders),
+                () => _open(context, const RemindersPage()),
               ),
               item(
                 Icons.privacy_tip_outlined,
@@ -144,6 +152,43 @@ class ProfileTab extends StatelessWidget {
                 ),
               ),
               item(
+                Icons.help_outline,
+                'Help',
+                null,
+                () => openPage(context, 'support'),
+              ),
+              item(
+                Icons.policy_outlined,
+                'Privacy policy',
+                null,
+                () => openPage(context, 'privacy'),
+              ),
+              item(
+                Icons.health_and_safety_outlined,
+                'Health data privacy policy',
+                null,
+                () => openPage(context, 'health-privacy'),
+              ),
+              item(
+                Icons.article_outlined,
+                'Terms of use',
+                null,
+                () => openPage(context, 'terms'),
+              ),
+            ],
+          ),
+        ),
+        Panel(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            children: [
+              item(
+                Icons.download_outlined,
+                'Export my data',
+                'PDF and spreadsheet files',
+                () => _open(context, const ExportPage()),
+              ),
+              item(
                 Icons.logout,
                 'Sign out',
                 null,
@@ -155,6 +200,12 @@ class ProfileTab extends StatelessWidget {
                 'Use this if you lost a device',
                 () => _signOut(context, data, everywhere: true),
               ),
+              item(
+                Icons.delete_forever_outlined,
+                'Delete my account',
+                'And everything in it',
+                () => _open(context, const DeleteAccountPage()),
+              ),
             ],
           ),
         ),
@@ -162,6 +213,9 @@ class ProfileTab extends StatelessWidget {
       ],
     );
   }
+
+  static void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   static String _healthSummary(HealthLimits? limits) {
     if (limits == null) return 'Not answered on this device';

@@ -372,20 +372,41 @@ const entitlementsTable = SyncTable('entitlements', [
     required: true,
     oneOf: ['trial', 'active', 'grace', 'none'],
   ),
+
+  /// When the paid period ends. After that it renews, if [will_renew] is 1.
   Field('renews_at', FieldType.instant),
   Field('source', FieldType.text, oneOf: ['apple', 'google', 'stripe']),
+  Field('will_renew', FieldType.integer, min: 0, max: 1),
+  Field('period', FieldType.text, oneOf: ['month', 'year']),
 ], serverOnly: true);
+
+/// How long a paid period counts after its end while nobody has said whether
+/// it renewed. News of a renewal can be late, or the device can be offline.
+const _renewalWait = Duration(days: 7);
+
+/// Stores keep trying a failed payment for up to 28 days.
+const _paymentWait = Duration(days: 30);
 
 /// Whether paid parts are open at [time]. [entitlement] is a record of
 /// [entitlementsTable].
 bool hasPaidAccess(Map<String, Object?> entitlement, DateTime time) =>
     switch (entitlement['status']) {
-      'active' || 'grace' => true,
+      'active' => _paidUntil(entitlement, _renewalWait, time),
+      'grace' => _paidUntil(entitlement, _paymentWait, time),
       'trial' => DateTime.parse(
         entitlement['trial_ends_at']! as String,
       ).isAfter(time),
       _ => false,
     };
+
+bool _paidUntil(
+  Map<String, Object?> entitlement,
+  Duration wait,
+  DateTime time,
+) {
+  final end = entitlement['renews_at'] as String?;
+  return end == null || DateTime.parse(end).add(wait).isAfter(time);
+}
 
 /// Whether a change made at [editedAt] was made while paid parts were open. It
 /// may arrive much later, from a device that was offline.

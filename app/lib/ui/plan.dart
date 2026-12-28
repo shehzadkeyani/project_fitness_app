@@ -18,6 +18,7 @@ import 'meals.dart';
 import 'my_plans.dart';
 import 'player.dart';
 import 'profile_forms.dart';
+import 'subscription.dart';
 import 'widgets.dart';
 
 const _dayNames = [
@@ -168,9 +169,9 @@ class PlanNotice extends StatelessWidget {
     }
     if (phase == PlanPhase.needsSubscription &&
         (plan == null || data.replanDue)) {
-      return const NoticePanel(
+      return const ClosedNotice(
         title: 'New plans have stopped',
-        text: 'Your free trial has ended. Everything you logged is still here.',
+        text: 'Everything you logged is still here.',
       );
     }
     if (plan == null) {

@@ -14,6 +14,7 @@ import 'src/settings.dart';
 export 'src/test_zip.dart';
 
 const contentOwner = 'owner@example.com';
+const testWebhookSecret = 'only-for-tests-webhook';
 const testSecret = 'only-for-tests-only-for-tests-only-for-tests';
 
 String testToken(
@@ -62,6 +63,8 @@ class TestBackend {
     DateTime Function()? now,
     int rateLimit = 1000000,
     String ffmpeg = 'ffmpeg',
+    Billing Function(SyncStore store)? billing,
+    SignInAdmin? signIn,
   }) async {
     final admin = endpointFrom(
       Platform.environment['TEST_DATABASE_URL'] ??
@@ -107,7 +110,12 @@ class TestBackend {
         page: Directory('web'),
         authUrl: 'http://auth.test',
       ),
+      pages: PublicPages(Directory('web')),
+      billing: billing?.call(store),
+      signIn: signIn,
+      webhookSecret: testWebhookSecret,
       limiter: RateLimiter(limit: rateLimit),
+      billingLimiter: RateLimiter(limit: rateLimit),
       searchLimiter: RateLimiter(limit: rateLimit),
       log: logs.add,
     );

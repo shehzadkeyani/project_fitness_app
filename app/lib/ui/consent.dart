@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../config.dart';
 import 'account_data.dart';
 import 'labels.dart';
+import 'subscription.dart';
 import 'widgets.dart';
 
 /// Asked on its own screen before any health information is collected.
@@ -73,13 +74,34 @@ class _ConsentScreenState extends State<ConsentScreen> {
           const Divider(),
           Text('Not medical advice', style: theme.textTheme.titleLarge),
           const Text(disclaimer),
+          Text('Your free month', style: theme.textTheme.titleLarge),
+          const Text(
+            'Everything is free for 30 days. You do not need a card, and nothing is charged when it ends. After that, '
+            r'new weekly plans, building your own plans and new predictions need a subscription, $9.99 a month or '
+            r'$59.99 a year. Logging, your progress and your data stay free.',
+          ),
+          Wrap(
+            children: [
+              for (final (label, page) in const [
+                ('Terms of use', 'terms'),
+                ('Privacy policy', 'privacy'),
+                ('Health data privacy policy', 'health-privacy'),
+              ])
+                TextButton(
+                  onPressed: () => openPage(context, page),
+                  child: Text(label),
+                ),
+            ],
+          ),
           CheckboxListTile(
             key: const Key('agree-terms'),
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             value: _terms,
             onChanged: (v) => setState(() => _terms = v!),
-            title: const Text('I have read this and I am 18 or older.'),
+            title: const Text(
+              'I agree to the terms of use, and I am 18 or older.',
+            ),
           ),
           FilledButton(
             onPressed: _health && _terms ? () => _agree(data) : null,

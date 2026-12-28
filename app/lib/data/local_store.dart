@@ -428,6 +428,28 @@ class LocalStore {
       ? _note(kind._key, '1')
       : (db.delete(db.syncState)..where((t) => t.key.equals(kind._key))).go();
 
+  /// Which reminders this device shows, or null when never set here.
+  Stream<String?> watchReminders() =>
+      (db.select(db.syncState)..where((t) => t.key.equals('reminders')))
+          .watchSingleOrNull()
+          .map((row) => row?.value);
+
+  Future<void> saveReminders(String settings) => _note('reminders', settings);
+
+  /// Every record of a kind, as it is stored, oldest change first.
+  Future<List<({String id, DateTime editedAt, Map<String, Object?> data})>> all(
+    SyncTable table,
+  ) async {
+    final ids = await db
+        .customSelect('SELECT id FROM ${table.name} ORDER BY edited_at, id')
+        .get();
+    return [
+      for (final row in ids)
+        if (await readRow(table, row.read<String>('id')) case final r?)
+          (id: row.read<String>('id'), editedAt: r.editedAt, data: r.data),
+    ];
+  }
+
   Future<void> _note(String key, String value) => db
       .into(db.syncState)
       .insertOnConflictUpdate(

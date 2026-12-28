@@ -8,10 +8,13 @@ import 'package:path/path.dart' as p;
 
 import 'auth/auth_service.dart';
 import 'auth/secret_store.dart';
+import 'billing/phone_shop.dart';
+import 'billing/shop.dart';
 import 'config.dart';
 import 'data/database.dart';
 import 'data/local_store.dart';
 import 'data/open_database.dart';
+import 'reminders/notifier.dart';
 import 'sync/content_sync.dart';
 import 'sync/plan_sync.dart';
 import 'sync/sync_api.dart';
@@ -27,6 +30,7 @@ class Account {
     required this.api,
     required this.content,
     required this.file,
+    required this.shop,
   });
   final String email;
   final LocalStore store;
@@ -35,6 +39,7 @@ class Account {
   final SyncApi api;
   final ContentSync content;
   final File file;
+  final Shop shop;
 }
 
 class AppState extends ChangeNotifier {
@@ -45,6 +50,8 @@ class AppState extends ChangeNotifier {
     http.Client? client,
     QueryExecutor Function(File file, String key) openDatabase = openEncrypted,
     this.now = DateTime.now,
+    this.notifier,
+    this._shopFor = shopForDevice,
   }) : _config = config,
        _secrets = secrets,
        _http = client ?? http.Client(),
@@ -63,6 +70,10 @@ class AppState extends ChangeNotifier {
   final http.Client _http;
   final QueryExecutor Function(File file, String key) _open;
   final DateTime Function() now;
+
+  /// Shows reminders. Null in tests that are not about them.
+  final Notifier? notifier;
+  final Shop Function(AppConfig config, SyncApi api) _shopFor;
   late final AuthService auth;
 
   bool loading = true;
@@ -129,6 +140,8 @@ class AppState extends ChangeNotifier {
     );
     await content.load();
     await sync.start();
+    final shop = _shopFor(_config, api);
+    unawaited(shop.open(session.userId));
     account = Account(
       email: session.email,
       store: store,
@@ -137,8 +150,12 @@ class AppState extends ChangeNotifier {
       api: api,
       content: content,
       file: file,
+      shop: shop,
     );
   }
+
+  /// A policy or help page.
+  Uri page(String name) => _config.page(name);
 
   String _keyName(String userId) => 'database_key_$userId';
 
@@ -148,10 +165,19 @@ class AppState extends ChangeNotifier {
     final old = account;
     await _closeAccount();
     if (old != null) {
+      // Best effort: a reminder must not keep anyone from signing out.
+      unawaited(notifier?.replaceAll(const []).catchError((_) {}));
       await deleteDatabaseFiles(old.file);
       await _secrets.delete(_keyName(old.store.userId));
     }
     notifyListeners();
+  }
+
+  /// Deletes the account and everything in it, everywhere we can reach.
+  Future<void> deleteAccount() async {
+    await account!.api.deleteAccount();
+    // The sign-in is gone too, so signing out only cleans up this device.
+    await signOut();
   }
 
   Future<void> _closeAccount() async {

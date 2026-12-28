@@ -15,6 +15,7 @@ import 'plan_data.dart';
 import 'prediction_chart.dart';
 import 'profile_forms.dart';
 import 'today.dart';
+import 'subscription.dart';
 import 'widgets.dart';
 
 void openPredictor(BuildContext context, {String? planId}) => Navigator.of(
@@ -116,9 +117,9 @@ class _PredictorPageState extends State<PredictorPage> {
         maxWidth: 800,
         children: [
           if (!data.canBuildPlans)
-            const NoticePanel(
+            const ClosedNotice(
               title: 'Predictions have stopped',
-              text: 'Your free trial has ended. Predictions you made before stay under My plans.',
+              text: 'Predictions you made before stay under My plans.',
             )
           else if (blocker != null)
             _blocked(context, blocker)

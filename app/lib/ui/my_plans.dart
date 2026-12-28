@@ -15,9 +15,9 @@ import 'exercise_picture.dart';
 import 'food_widgets.dart';
 import 'forecast.dart';
 import 'nutrition.dart';
-import 'plan.dart';
 import 'plan_data.dart';
 import 'predictor.dart';
+import 'subscription.dart';
 import 'widgets.dart';
 
 void _open(BuildContext context, Widget page) =>
@@ -55,9 +55,9 @@ class MyPlans extends StatelessWidget {
       children: [
         const ForecastPanel(),
         if (!open)
-          const NoticePanel(
+          const ClosedNotice(
             title: 'Building plans has stopped',
-            text: 'Your free trial has ended. You can still follow the plans you made and read your predictions.',
+            text: 'You can still follow the plans you made and read your predictions.',
           ),
         Panel(
           padding: const EdgeInsets.symmetric(vertical: 8),

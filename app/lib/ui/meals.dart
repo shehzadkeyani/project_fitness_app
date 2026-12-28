@@ -17,6 +17,7 @@ import 'nutrition.dart';
 import 'plan.dart';
 import 'profile_forms.dart';
 import 'today.dart';
+import 'subscription.dart';
 import 'widgets.dart';
 
 /// The planned meals of one week, a day at a time.
@@ -213,7 +214,9 @@ class MealNotice extends StatelessWidget {
         (plan == null || data.mealReplanDue)) {
       return say(
         'New meals have stopped',
-        'Your free trial has ended. You can still log what you eat.',
+        '${data.closedBecause} You can still log what you eat.',
+        action: 'See subscription',
+        onAction: () => openSubscription(context),
       );
     }
     if (plan == null) {
