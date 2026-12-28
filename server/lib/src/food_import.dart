@@ -230,7 +230,10 @@ class FoodImport {
       ));
     });
     for (final MapEntry(key: id, value: list) in found.entries) {
-      list.sort((a, b) => a.$1.compareTo(b.$1));
+      // A medium banana is a better first offer than a cup of mashed ones.
+      int rank((int, String, double) p) =>
+          p.$2.startsWith('1 medium') ? 0 : 1 + p.$1;
+      list.sort((a, b) => rank(a).compareTo(rank(b)));
       final labels = <String>{};
       for (final (_, label, grams) in list.take(12)) {
         if (labels.add(label)) foods[id]!.portions.add((label, grams));
@@ -381,6 +384,16 @@ Future<void> downloadTo(
     await part.rename(file.path);
   } finally {
     client.close(force: true);
+  }
+}
+
+/// Whether [file] is an archive with everything an import cannot do without.
+Future<bool> isFoodFile(File file) async {
+  try {
+    final zip = await ZipReader.open(file);
+    return zip.has('food.csv') && zip.has('food_nutrient.csv');
+  } on FormatException {
+    return false;
   }
 }
 

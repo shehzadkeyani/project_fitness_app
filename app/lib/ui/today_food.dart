@@ -112,11 +112,11 @@ class WaterCard extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             )
           else ...[
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text('Water', style: theme.textTheme.titleMedium),
-                ),
+                Text('Water', style: theme.textTheme.titleMedium),
                 Text('${amount(drunk)} of ${amount(target)} $unit'),
               ],
             ),

@@ -369,20 +369,17 @@ class _MealPageState extends State<MealPage> {
                     onSelectionChanged: (v) => setState(() => _whole = v.first),
                   ),
                 for (final i in recipe.ingredients)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 12,
-                    children: [
-                      Expanded(child: Text(i.name)),
-                      Text(
-                        describeAmount(
-                          i.amount * cook / recipe.servings,
-                          i.unit,
-                          i.grams * cook / recipe.servings,
-                          data.units,
-                        ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ValueLine(
+                      i.name,
+                      describeAmount(
+                        i.amount * cook / recipe.servings,
+                        i.unit,
+                        i.grams * cook / recipe.servings,
+                        data.units,
                       ),
-                    ],
+                    ),
                   ),
               ],
             ),

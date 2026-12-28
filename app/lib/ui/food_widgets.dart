@@ -100,6 +100,27 @@ class Meter extends StatelessWidget {
   }
 }
 
+/// A name with its value at the far side. With large text the value moves to
+/// the next line instead of off the screen.
+class ValueLine extends StatelessWidget {
+  const ValueLine(this.label, this.value, {super.key, this.color});
+  final String label;
+  final String value;
+
+  /// Of the value.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: 12,
+    children: [
+      Text(label),
+      Text(value, style: TextStyle(color: color)),
+    ],
+  );
+}
+
 class AmountRow extends StatelessWidget {
   const AmountRow({
     super.key,
@@ -118,13 +139,7 @@ class AmountRow extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 6,
     children: [
-      Row(
-        spacing: 12,
-        children: [
-          Expanded(child: Text(label)),
-          Flexible(child: Text(text, textAlign: TextAlign.end)),
-        ],
-      ),
+      ValueLine(label, text),
       Meter(share: share, over: over),
     ],
   );

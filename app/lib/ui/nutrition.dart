@@ -169,12 +169,7 @@ class NutrientRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final n = nutrient, t = target;
     if (unknown) {
-      return Row(
-        children: [
-          Expanded(child: Text(n.label)),
-          Text('Not known', style: TextStyle(color: scheme.onSurfaceVariant)),
-        ],
-      );
+      return ValueLine(n.label, 'Not known', color: scheme.onSurfaceVariant);
     }
     final aim = t?.goal ?? t?.stayUnder;
     // Going over a daily calorie, carb or fat target is not a health limit.
@@ -198,17 +193,11 @@ class NutrientRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Expanded(child: Text(n.label)),
-            Text(
-              aim == null
-                  ? '${formatNutrient(n, amount)} ${n.unit}'
-                  : '${formatNutrient(n, amount)} ${t!.goal == null ? 'of at most' : 'of'} ${formatNutrient(n, aim)} ${n.unit}',
-            ),
-          ],
+        ValueLine(
+          n.label,
+          aim == null
+              ? '${formatNutrient(n, amount)} ${n.unit}'
+              : '${formatNutrient(n, amount)} ${t!.goal == null ? 'of at most' : 'of'} ${formatNutrient(n, aim)} ${n.unit}',
         ),
         if (aim != null)
           Meter(share: amount / aim, over: level == IntakeLevel.over),

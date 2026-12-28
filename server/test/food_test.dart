@@ -7,8 +7,6 @@ import 'package:fitness_server/testing.dart';
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 
-import 'zip_file.dart';
-
 /// The layout of the USDA files, with made-up numbers.
 const _plain = {
   'food.csv':
@@ -99,7 +97,7 @@ void main() {
 
   test('plain foods come first, and half a word is enough', () async {
     final found = await search('oat');
-    expect(found.map((f) => f.ref), ['usda:3', 'usda:1', 'usda:11']);
+    expect(found.map((f) => f.ref), ['usda:1', 'usda:3', 'usda:11']);
     expect((await search('chick')).single.ref, 'usda:2');
     expect((await search('bars oat')).single.ref, 'usda:11');
     // Search words are words, never part of a query language.
@@ -169,6 +167,9 @@ void main() {
       );
       final text = File('${folder.path}/text.zip')..writeAsStringSync('no');
       await expectLater(load([text]), throwsFormatException);
+      expect(await isFoodFile(text), isFalse);
+      expect(await isFoodFile(zip({'measure_unit.csv': ''})), isFalse);
+      expect(await isFoodFile(zip(_plain)), isTrue);
       expect(await search('oat'), hasLength(3));
       expect(await load([zip(_plain)]), 3);
       expect(await search('bar'), isEmpty);

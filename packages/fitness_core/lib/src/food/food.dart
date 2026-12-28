@@ -129,3 +129,10 @@ String? expandUpcE(String code) {
   final full = '$system$body$check';
   return normalBarcode(full) == null ? null : full;
 }
+
+/// The barcode for digits that someone typed. Eight digits that start with 0
+/// or 1 are read as UPC-E first, which is what small US packages carry.
+String? typedBarcode(String digits) {
+  final clean = digits.replaceAll(RegExp(r'[\s-]'), '');
+  return normalBarcode(expandUpcE(clean) ?? clean);
+}

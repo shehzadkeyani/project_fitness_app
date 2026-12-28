@@ -47,7 +47,7 @@ legend { font-weight: 600; font-size: .92rem; padding: 0; margin-bottom: .4rem; 
 .chips label:has(input:focus-visible) { outline: 3px solid #69b596; }
 .chips label:has(input:disabled) { opacity: .55; cursor: default; }
 .form { display: grid; gap: 1.1rem; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; align-items: end; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: .85rem; color: var(--quiet); font-weight: 600; padding: .4rem .6rem; }
 td { padding: .55rem .6rem; border-top: 1px solid #dfe6e1; }

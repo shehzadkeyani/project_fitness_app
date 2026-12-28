@@ -11,6 +11,8 @@ import 'package:shelf/shelf_io.dart' as io;
 import 'fitness_server.dart';
 import 'src/settings.dart';
 
+export 'src/test_zip.dart';
+
 const contentOwner = 'owner@example.com';
 const testSecret = 'only-for-tests-only-for-tests-only-for-tests';
 

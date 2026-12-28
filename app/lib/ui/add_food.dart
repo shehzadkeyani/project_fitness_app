@@ -9,6 +9,7 @@ import '../data/database.dart';
 import '../logic/food.dart';
 import '../sync/sync_api.dart';
 import 'account_data.dart';
+import 'food_widgets.dart';
 import 'scan.dart';
 import 'widgets.dart';
 
@@ -137,7 +138,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
               .push(MaterialPageRoute<String>(builder: (_) => const ScanPage()))
         : await askBarcode(context);
     if (typed == null || !mounted) return;
-    final code = normalBarcode(typed);
+    final code = typedBarcode(typed);
     if (code == null) {
       showNotice(context, 'That is not a complete barcode. Please try again.');
       return;
@@ -334,7 +335,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
     return [
       if (own.isNotEmpty)
         _FoodList(
-          title: 'Yours and our recipes',
+          title: 'Your foods and our recipes',
           children: [
             for (final f in own.take(8)) _FoodTile(food: f, onTap: _choose),
           ],
@@ -394,7 +395,7 @@ class _FoodTile extends StatelessWidget {
           if (portion.share == 0.01)
             '${formatThousands(calories * 100)} kcal in 100 ${portion.label}'
           else
-            '${formatThousands(calories)} kcal in ${portion.label}',
+            '${formatThousands(calories)} kcal in ${RegExp(r'^\d').hasMatch(portion.label) ? '' : '1 '}${portion.label}',
         ].join(', '),
       ),
       trailing: const Icon(Icons.chevron_right),
@@ -522,12 +523,7 @@ class _AmountPageState extends State<AmountPage> {
                   Nutrient.saturatedFat,
                   Nutrient.sodium,
                 ])
-                  Row(
-                    children: [
-                      Expanded(child: Text(n.label)),
-                      Text(show(n)),
-                    ],
-                  ),
+                  ValueLine(n.label, show(n)),
               ],
             ),
           ),
@@ -569,7 +565,7 @@ class _BarcodeDialogState extends State<_BarcodeDialog> {
   }
 
   void _find() {
-    if (normalBarcode(_code.text) == null) {
+    if (typedBarcode(_code.text) == null) {
       setState(() => _error = 'Check the digits. All of them are needed.');
     } else {
       Navigator.pop(context, _code.text);

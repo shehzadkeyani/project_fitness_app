@@ -55,21 +55,8 @@ Future<void> main(List<String> args) async {
     folder.createSync();
     final file = File('${folder.path}/${url.pathSegments.last}');
     if (!file.existsSync()) {
-      stdout.writeln('Downloading ${url.pathSegments.last}');
-      var shown = 0;
       try {
-        await downloadTo(
-          url,
-          file,
-          onProgress: (received, total) {
-            if (received - shown < 25 * 1024 * 1024) return;
-            shown = received;
-            stdout.writeln(
-              '  ${describeBytes(received)}'
-              '${total == null ? '' : ' of ${describeBytes(total)}'}',
-            );
-          },
-        );
+        await _download(url, file);
       } on IOException catch (e) {
         stderr.writeln('$e\nRun this again to go on from where it stopped.');
         exit(1);
@@ -92,7 +79,9 @@ Future<void> main(List<String> args) async {
   try {
     count = await FoodImport(db, log: stdout.writeln).run(files);
   } on FormatException catch (e) {
-    stderr.writeln('${e.message}. If a download is damaged, delete $folder.');
+    stderr.writeln(
+      '${e.message}. If a download is damaged, delete the folder ${folder.path}.',
+    );
     exit(1);
   } finally {
     await db.close();
@@ -104,4 +93,33 @@ Future<void> main(List<String> args) async {
     if (folder.existsSync() && folder.listSync().isEmpty) folder.deleteSync();
   }
   stdout.writeln('$count foods are ready, after ${timer.elapsed.inSeconds} s');
+}
+
+/// USDA has more than one server, and in December 2026 one of them had a copy
+/// of the Foundation foods without the food list. Asking again helps.
+Future<void> _download(Uri url, File file) async {
+  final name = url.pathSegments.last;
+  for (var attempt = 1; ; attempt++) {
+    stdout.writeln('Downloading $name');
+    var shown = 0;
+    await downloadTo(
+      url,
+      file,
+      onProgress: (received, total) {
+        if (received - shown < 25 * 1024 * 1024) return;
+        shown = received;
+        stdout.writeln(
+          '  ${describeBytes(received)}'
+          '${total == null ? '' : ' of ${describeBytes(total)}'}',
+        );
+      },
+    );
+    if (await isFoodFile(file)) return;
+    file.deleteSync();
+    if (attempt == 10) {
+      throw HttpException('USDA sent an incomplete file', uri: url);
+    }
+    stdout.writeln('  That copy is incomplete. Trying again.');
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
 }

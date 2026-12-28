@@ -344,8 +344,8 @@ class _EditLogState extends State<_EditLog> {
               onChanged: (v) => setState(() => _slot = v),
             ),
             FilledButton(onPressed: _save, child: const Text('Save')),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 TextButton(
                   onPressed: () async {

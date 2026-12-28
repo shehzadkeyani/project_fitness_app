@@ -64,7 +64,7 @@ String describeItem(FoodItem item) {
       ? unit
       : RegExp(r'^\d').hasMatch(unit)
       ? '$count × $unit'
-      : '$count $unit';
+      : '$count $unit${unit == 'serving' && amount != 1 ? 's' : ''}';
 }
 
 /// Up to two decimals, so a quarter shows as 0.25.
