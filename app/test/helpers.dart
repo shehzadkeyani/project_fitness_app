@@ -1,0 +1,133 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:drift/native.dart';
+import 'package:fitness_app/data/database.dart';
+import 'package:fitness_app/data/local_store.dart';
+import 'package:fitness_app/data/open_database.dart';
+import 'package:fitness_app/logic/insights.dart';
+import 'package:fitness_app/sync/sync_api.dart';
+import 'package:fitness_app/sync/sync_engine.dart';
+import 'package:fitness_core/fitness_core.dart';
+import 'package:fitness_server/testing.dart';
+import 'package:http/http.dart' as http;
+
+/// A connection that can be switched off or made to break at random points.
+class FlakyClient extends http.BaseClient {
+  FlakyClient({Random? random}) : _random = random ?? Random();
+  final _inner = http.Client();
+  final Random _random;
+  bool online = true;
+
+  /// The chance that any one request is cut off.
+  double cutChance = 0;
+  int cuts = 0;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (!online) throw const SocketException('airplane mode');
+    if (_random.nextDouble() >= cutChance) return _inner.send(request);
+    cuts++;
+    switch (_random.nextInt(3)) {
+      case 0: // Never reached the server.
+        throw const SocketException('cut before sending');
+      case 1: // The server did the work, but the answer was lost.
+        await (await _inner.send(request)).stream.drain<void>();
+        throw const SocketException('cut before the answer');
+      default: // The answer was cut in half.
+        final response = await _inner.send(request);
+        final bytes = await response.stream.toBytes();
+        return http.StreamedResponse(
+          Stream.value(bytes.sublist(0, _random.nextInt(bytes.length))),
+          response.statusCode,
+          headers: {'content-type': 'application/json'},
+        );
+    }
+  }
+}
+
+const testKey =
+    '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+
+/// One phone or computer: its own database, connection and clock.
+class Device {
+  Device._(this.db, this.client, this.store, this.engine);
+
+  factory Device(
+    TestBackend backend,
+    String userId, {
+    File? file,
+    AppDatabase? db,
+    DateTime Function()? now,
+    Random? random,
+  }) {
+    final database =
+        db ??
+        AppDatabase(
+          file == null ? NativeDatabase.memory() : openEncrypted(file, testKey),
+        );
+    final client = FlakyClient(random: random);
+    final store = LocalStore(database, userId: userId, now: now);
+    final api = SyncApi(
+      baseUrl: backend.url,
+      client: client,
+      token: ({refused}) async => testToken(userId),
+    );
+    return Device._(database, client, store, SyncEngine(store, api));
+  }
+
+  final AppDatabase db;
+  final FlakyClient client;
+  final LocalStore store;
+  final SyncEngine engine;
+
+  Future<String> weigh(double kg, {String? id}) {
+    final now = store.now();
+    return store.save(measurementsTable, {
+      'kind': 'weight',
+      'value': kg,
+      'measured_on': formatDate(now),
+      'measured_at': formatInstant(now),
+    }, id: id);
+  }
+
+  Future<String> aim(
+    String kind,
+    double start,
+    double target, {
+    String? label,
+    String? id,
+  }) => store.save(targetsTable, {
+    'kind': kind,
+    'label': label,
+    'start_value': start,
+    'target_value': target,
+    'set_at': formatInstant(store.now()),
+  }, id: id);
+
+  Future<Map<SeriesKey, Target>> targets() async =>
+      currentTargets(await store.watchTargets().first);
+
+  Future<int> waiting() async => (await db.select(db.outbox).get()).length;
+
+  /// Everything this device holds, for comparing devices.
+  Future<Map<String, String>> contents() async => {
+    for (final table in syncTables.values)
+      for (final row
+          in await db.customSelect('SELECT id FROM ${table.name}').get())
+        '${table.name}/${row.read<String>('id')}': await _describe(
+          table,
+          row.read<String>('id'),
+        ),
+  };
+
+  Future<String> _describe(SyncTable table, String id) async {
+    final row = (await store.readRow(table, id))!;
+    return '${row.rev} ${formatInstant(row.editedAt)} ${row.data}';
+  }
+
+  Future<void> close() async {
+    await engine.stop();
+    await db.close();
+  }
+}

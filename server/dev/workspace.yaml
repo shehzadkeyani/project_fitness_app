@@ -1,0 +1,10 @@
+# Stands in for the root pubspec.yaml inside the server image.
+name: fitness_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/fitness_core
+  - server

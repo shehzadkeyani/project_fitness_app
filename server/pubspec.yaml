@@ -1,0 +1,21 @@
+name: fitness_server
+description: Sync API for the fitness app.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  dart_jsonwebtoken: ^3.4.2
+  fitness_core:
+    path: ../packages/fitness_core
+  http: ^1.7.0
+  postgres: ^3.8.0
+  shelf: ^1.4.3
+  shelf_router: ^1.1.5
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

@@ -1,0 +1,20 @@
+# Pub workspace: one dependency lock for the app, the server and shared code.
+name: fitness_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - app
+  - packages/fitness_core
+  - server
+
+dev_dependencies:
+  lints: ^6.0.0
+
+# Bundle SQLite3MultipleCiphers so the on-device database is encrypted.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
