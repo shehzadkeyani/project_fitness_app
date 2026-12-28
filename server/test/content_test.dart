@@ -285,6 +285,33 @@ void main() {
     }
   });
 
+  test('too much data is refused and leaves the upload usable', () async {
+    final id = (await ok(
+      'POST',
+      '/v1/manage/videos',
+      body: {'name': 'a.mp4', 'bytes': 100},
+    ))['id'];
+    final data = '/v1/manage/videos/$id/data';
+    await ok('PUT', '$data?offset=0', bytes: List.filled(40, 1));
+    final (status, _) = await call(
+      'PUT',
+      '$data?offset=40',
+      bytes: List.filled(3 * 1024 * 1024, 1),
+    );
+    expect(status, 413);
+    expect((await ok('GET', '/v1/manage/videos/$id'))['received'], 40);
+    // Refused before anything is read.
+    expect(
+      (await call(
+        'PUT',
+        '$data?offset=40',
+        as: null,
+        bytes: List.filled(3 * 1024 * 1024, 1),
+      )).$1,
+      401,
+    );
+  });
+
   test('something that is not a video is refused', () async {
     // A playlist could make a careless server open other files.
     final bytes = utf8.encode(

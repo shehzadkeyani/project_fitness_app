@@ -26,7 +26,8 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 
 | `CONTENT_OWNER` | for the content manager | The email address that is always its owner |
 | `CONTENT_DIR` | no | Where videos are kept, `content-files` by default. On Cloud Run, mount a storage bucket here |
-| `CONTENT_SECOND_STEP` | no | `off` skips the authenticator app. Only for local use |
+| `CONTENT_SECOND_STEP` | no | `off` skips the authenticator app. Only for local use, and refused unless `HOST` is `127.0.0.1` |
+| `HOST` | no | The address to listen on, all of them by default |
 | `AUTH_PUBLIC_KEY` | on Supabase | The publishable key, for signing in on the page |
 
 `bin/migrate.dart` updates the database and must run before a new server version starts.

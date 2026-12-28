@@ -138,6 +138,7 @@ Handler buildApi({
       response = await router.call(request);
     } on ApiError catch (e) {
       code = e.code;
+      await discardBody(request);
       response = jsonResponse(e.status, {
         'code': e.code,
         'message': e.message,

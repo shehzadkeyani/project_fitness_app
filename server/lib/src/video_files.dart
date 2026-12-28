@@ -5,6 +5,7 @@ import 'package:shelf/shelf.dart';
 
 import 'api_error.dart';
 import 'content_store.dart';
+import 'http_helpers.dart';
 
 const maxVideoBytes = 500 * 1024 * 1024;
 const maxChunkBytes = 8 * 1024 * 1024;
@@ -62,13 +63,18 @@ class VideoFiles {
       try {
         await for (final chunk in body) {
           size += chunk.length;
-          if (size > maxChunkBytes || before + size > total) {
-            throw const ApiError(413, 'invalid_request', 'Too much data');
-          }
-          sink.add(chunk);
+          if (size > maxDiscardBytes) break;
+          if (size <= maxChunkBytes && before + size <= total) sink.add(chunk);
         }
       } finally {
         await sink.close();
+      }
+      if (size > maxChunkBytes || before + size > total) {
+        // Drops what was kept of it, so the sender can send it again.
+        final file = await part.open(mode: FileMode.append);
+        await file.truncate(before);
+        await file.close();
+        throw const ApiError(413, 'invalid_request', 'Too much data');
       }
       if (before + size == total) {
         await _store.videoStatus(id, 'processing');

@@ -17,6 +17,17 @@ Future<void> main() async {
     ),
   );
 
+  final host = env['HOST'] ?? '0.0.0.0';
+  final secondStep = env['CONTENT_SECOND_STEP'] != 'off';
+  // Without a second step, only this computer may reach the content manager.
+  // A container cannot tell, so docker-compose.yml vouches for its own port.
+  final onlyHere =
+      InternetAddress.tryParse(host)?.isLoopback ?? host == 'localhost';
+  if (!secondStep && !onlyHere && env['PORT_IS_LOCAL'] != 'yes') {
+    stderr.writeln('CONTENT_SECOND_STEP=off needs HOST=127.0.0.1');
+    exit(64);
+  }
+
   // AUTH_URL is https://<project>.supabase.co/auth/v1 in production. Tokens
   // must name it as their issuer.
   final authUrl = requireEnv('AUTH_URL');
@@ -39,12 +50,12 @@ Future<void> main() async {
         page: Directory.fromUri(Platform.script.resolve('../web/')),
         authUrl: authUrl,
         authKey: env['AUTH_PUBLIC_KEY'] ?? '',
-        needSecondStep: env['CONTENT_SECOND_STEP'] != 'off',
+        needSecondStep: secondStep,
       ),
       minimumAppBuild: int.parse(env['MINIMUM_APP_BUILD'] ?? '1'),
       log: stdout.writeln,
     ),
-    InternetAddress.anyIPv4,
+    host,
     int.parse(env['PORT'] ?? '8080'),
   );
   server.autoCompress = true;

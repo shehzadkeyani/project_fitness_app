@@ -6,6 +6,22 @@ import 'api_error.dart';
 
 const _maxBodyBytes = 1024 * 1024;
 
+/// How much of a refused request is read before giving up on the sender.
+const maxDiscardBytes = 16 * 1024 * 1024;
+
+/// Reads a body that nothing has looked at, so that a refusal arrives.
+Future<void> discardBody(Request request) async {
+  try {
+    var size = 0;
+    await for (final chunk in request.read()) {
+      size += chunk.length;
+      if (size > maxDiscardBytes) break;
+    }
+  } catch (_) {
+    // Already read, or the sender has gone.
+  }
+}
+
 Response jsonResponse(
   int status,
   Object? body, [
@@ -27,11 +43,16 @@ String? bearer(Request request) {
 
 Future<Map<String, Object?>> readJson(Request request) async {
   final bytes = <int>[];
+  var size = 0;
   await for (final chunk in request.read()) {
-    bytes.addAll(chunk);
-    if (bytes.length > _maxBodyBytes) {
-      throw const ApiError(413, 'invalid_request', 'The request is too large');
-    }
+    size += chunk.length;
+    // The rest is still read, up to a point. Answering and closing while the
+    // sender is busy makes Windows drop the answer.
+    if (size > maxDiscardBytes) break;
+    if (size <= _maxBodyBytes) bytes.addAll(chunk);
+  }
+  if (size > _maxBodyBytes) {
+    throw const ApiError(413, 'invalid_request', 'The request is too large');
   }
   try {
     final body = jsonDecode(utf8.decode(bytes));
