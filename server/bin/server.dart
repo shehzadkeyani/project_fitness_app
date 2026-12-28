@@ -35,7 +35,12 @@ Future<void> main() async {
   server.autoCompress = true;
   stdout.writeln('Listening on ${server.port}');
 
-  await ProcessSignal.sigterm.watch().first;
+  // Cloud Run stops a server with SIGTERM, which Windows cannot listen for.
+  // Ctrl+C works everywhere.
+  await Future.any([
+    ProcessSignal.sigint.watch().first,
+    if (!Platform.isWindows) ProcessSignal.sigterm.watch().first,
+  ]);
   await server.close();
   await pool.close();
   exit(0);
