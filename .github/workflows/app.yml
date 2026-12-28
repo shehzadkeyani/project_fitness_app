@@ -64,10 +64,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: Android, os: ubuntu-latest, command: apk --debug }
-          - { target: iPhone, os: macos-latest, command: ios --release --no-codesign }
-          - { target: Mac, os: macos-latest, command: macos --release }
-          - { target: Windows, os: windows-latest, command: windows --release }
+          - { target: Android, os: ubuntu-latest, command: flutter build apk --debug }
+          # One machine for both, because GitHub often has few Macs free.
+          - target: iPhone and Mac
+            os: macos-latest
+            command: |
+              flutter build ios --release --no-codesign
+              flutter build macos --release
+          - { target: Windows, os: windows-latest, command: flutter build windows --release }
     steps:
       - uses: actions/checkout@v7
       - if: matrix.target == 'Android'
@@ -77,5 +81,5 @@ jobs:
           java-version: 17
       - *flutter
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build ${{ matrix.command }}
+      - run: ${{ matrix.command }}
         working-directory: app
