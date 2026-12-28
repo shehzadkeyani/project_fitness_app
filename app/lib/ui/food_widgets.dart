@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/custom_plans.dart';
 import '../logic/food.dart';
 import '../logic/insights.dart';
 import 'account_data.dart';
@@ -24,22 +26,17 @@ extension FoodTargets on AccountData {
   );
   bool get _pregnant => limits?.pregnant ?? false;
 
-  /// From the week's meal plan, or worked out here when there is none. Null
-  /// until there is a weight.
-  DayTargets? targetsOn(String day) {
-    final training = sessions.any((s) => s.day == day);
-    if (mealPlanFor(day) case final plan?) {
-      return (
-        calories: training ? plan.trainingCalories : plan.restCalories,
-        protein: plan.proteinG,
-        training: training,
-      );
-    }
+  /// What the goal asks for in the week of [day], worked out here. Null until
+  /// there is a weight.
+  DietTargets? goalTargetsFor(String day) {
     final weight = latestOf(measurements, MeasurementKind.weight)?.value;
     if (weight == null) return null;
     final monday = formatDate(weekStart(DateTime.parse(day)));
     final sunday = nextDay(monday, 6);
-    final targets = dietTargets(
+    final own = ownPlan == null
+        ? const <String, String?>{}
+        : {for (final w in workoutsOf(ownPlan!.id)) w.title: w.effort};
+    return dietTargets(
       female: profile!.sex == 'female',
       age: _age,
       heightCm: profile!.heightCm,
@@ -50,9 +47,59 @@ extension FoodTargets on AccountData {
       workoutCalories: [
         for (final s in sessions)
           if (s.day.compareTo(monday) >= 0 && s.day.compareTo(sunday) <= 0)
-            sessionCalories(TrainingKind.fromWire(s.kind)!, s.minutes, weight),
+            WeeklyWorkout(
+                  kind: TrainingKind.fromWire(s.kind)!,
+                  minutes: s.minutes,
+                  timesAWeek: 1,
+                  effort: ownWorkoutsOn(s.day) ? own[s.title] : null,
+                ).perKg *
+                weight,
       ],
     );
+  }
+
+  DietTargets? get goalTargets => goalTargetsFor(formatDate(store.now()));
+
+  /// What the person's own plan says to eat on [day].
+  List<CustomPlanFood> ownFoodsOn(String day) => ownFoodOn(day)
+      ? foodsOn(weekdayOf(DateTime.parse(day)), foodsOf(ownPlan!.id))
+      : const [];
+
+  /// Everything planned for [day], ticked or not.
+  NutritionTotal plannedOn(String day) => NutritionTotal([
+    for (final m in this.planMeals)
+      if (m.day == day)
+        if (recipeOf(m) case final r?) scaled(r.perServing, m.servings),
+    for (final f in ownFoodsOn(day)) f.nutrients,
+  ]);
+
+  /// From the person's own plan or the week's meal plan, or worked out here
+  /// when there is neither. Null until there is a weight.
+  DayTargets? targetsOn(String day) {
+    final training = sessions.any((s) => s.day == day);
+    final own = ownFoodsOn(day);
+    if (own.isNotEmpty) {
+      return (
+        calories: max(
+          1,
+          NutritionTotal(own.map((f) => f.nutrients))
+              .of(Nutrient.calories)
+              .round(),
+        ),
+        protein:
+            goalTargetsFor(day)?.proteinG ?? mealPlanFor(day)?.proteinG ?? 1,
+        training: training,
+      );
+    }
+    if (mealPlanFor(day) case final plan?) {
+      return (
+        calories: training ? plan.trainingCalories : plan.restCalories,
+        protein: plan.proteinG,
+        training: training,
+      );
+    }
+    final targets = goalTargetsFor(day);
+    if (targets == null) return null;
     return (
       calories: targets.on(training: training),
       protein: targets.proteinG,
@@ -231,6 +278,47 @@ class MealTile extends StatelessWidget {
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
+    );
+  }
+}
+
+/// A food of the person's own plan, with a box to tick when it is eaten.
+class PlannedFoodTile extends StatelessWidget {
+  const PlannedFoodTile({super.key, required this.food, required this.day});
+  final CustomPlanFood food;
+  final String day;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = AccountScope.of(context);
+    final id = plannedFoodId(food, day);
+    final log = data.foodLogs.where((l) => l.planMealId == id).firstOrNull;
+    final ahead = day.compareTo(formatDate(data.store.now())) > 0;
+    final item = itemOfPlanFood(food);
+    return CheckboxListTile(
+      controlAffinity: ListTileControlAffinity.leading,
+      value: log != null,
+      onChanged: ahead && log == null
+          ? null
+          : (_) => unawaited(
+              log == null
+                  ? logFood(
+                      data.store,
+                      item,
+                      day: day,
+                      slot: MealSlot.fromWire(food.slot)!,
+                      planMealId: id,
+                    )
+                  : data.store.delete(foodLogsTable, log.id),
+            ),
+      title: Text(food.name),
+      subtitle: Text(
+        [
+          MealSlot.fromWire(food.slot)!.label,
+          describeItem(item),
+          '${formatThousands(caloriesOf(item))} kcal',
+        ].join(', '),
+      ),
     );
   }
 }

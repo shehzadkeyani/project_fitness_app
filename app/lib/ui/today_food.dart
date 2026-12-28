@@ -42,11 +42,13 @@ class TodayFood extends StatelessWidget {
               ],
             ),
           ),
-          if (meals.isNotEmpty)
+          if (meals.isNotEmpty || data.ownFoodOn(today))
             Column(
               children: [
                 for (final m in meals)
                   MealTile(meal: m, onTap: () => openMeal(context, m.id)),
+                for (final f in data.ownFoodsOn(today))
+                  PlannedFoodTile(food: f, day: today),
               ],
             )
           else

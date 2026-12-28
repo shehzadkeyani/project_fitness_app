@@ -64,6 +64,20 @@ cooking and simple portions. They work without a connection and before the serve
 Allergies and foods to leave out are kept like the health answers above: on the device only, and sent
 with a request for a plan.
 
+## Own plans and predictions
+
+People can keep up to 3 plans of their own, built from the exercises and foods in the app or from other
+activities. The plan they follow replaces the suggested workouts, the suggested meals or both, and its
+sessions are worked out on the device from the weekdays (`lib/logic/custom_plans.dart`).
+
+The predictor is in `packages/fitness_core/lib/src/predict` and runs on the device. It follows the model
+of Hall and others (The Lancet, 2011) day by day, for 2 weeks to 5 years. Muscle gain, belly, waist and
+the correction from weigh-ins every 2 weeks are our own additions. `test/prediction/reference.py` there is
+a separate version in Python. After a change to the model, change both, raise `predictionEngineVersion`
+and write the test cases again with `python3 test/prediction/reference.py`.
+
+Building and predicting need a trial or subscription. Following and reading what was made before do not.
+
 ## Changing what is stored
 
 1. Change the table in `packages/fitness_core/lib/src/schema.dart` and `lib/data/database.dart`.
@@ -77,4 +91,5 @@ with a request for a plan.
 `postgres://postgres:postgres@127.0.0.1:5432/postgres` if that is not set, and creates and removes
 its own databases. `test/sync_test.dart` runs the real app code against the real server, and
 `test/training_test.dart` trains a full week in airplane mode. `test/food_test.dart` compares a known
-day of food with totals that were added up by hand.
+day of food with totals that were added up by hand. `test/custom_plan_journey_test.dart` builds, predicts
+and follows a plan through the screens.

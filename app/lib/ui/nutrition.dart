@@ -33,7 +33,7 @@ class _NutritionPageState extends State<NutritionPage> {
   @override
   Widget build(BuildContext context) {
     final data = AccountScope.of(context);
-    final planned = data.planMeals.where((m) => m.day == widget.day).toList();
+    final planned = data.plannedOn(widget.day);
     _logs ??= data.store.watchFoodLogs(nextDay(widget.day, -6), widget.day);
     return Scaffold(
       appBar: AppBar(title: const Text('Vitamins and minerals')),
@@ -44,7 +44,7 @@ class _NutritionPageState extends State<NutritionPage> {
           final (:total, :days) = switch (_of) {
             _Of.day => logsTotal(week.where((l) => l.eatenOn == widget.day)),
             _Of.week => logsTotal(week),
-            _Of.plan => (total: plannedTotal(planned), days: 1),
+            _Of.plan => (total: planned, days: 1),
           };
           return PageBody(
             children: [
@@ -53,7 +53,7 @@ class _NutritionPageState extends State<NutritionPage> {
                 segments: [
                   const ButtonSegment(value: _Of.day, label: Text('Eaten')),
                   const ButtonSegment(value: _Of.week, label: Text('7 days')),
-                  if (planned.isNotEmpty)
+                  if (planned.count > 0)
                     const ButtonSegment(
                       value: _Of.plan,
                       label: Text('Planned'),
@@ -67,7 +67,7 @@ class _NutritionPageState extends State<NutritionPage> {
                 _Of.week =>
                   'Average of the $days ${days == 1 ? 'day' : 'days'} you logged in the 7 days up to ${showDate(widget.day)}. '
                       'Vitamins and minerals even out over a week, so this matters more than one day.',
-                _Of.plan => 'The meals planned for ${showDate(widget.day)}.',
+                _Of.plan => 'The food planned for ${showDate(widget.day)}.',
               }),
               if (total.count == 0)
                 const Text('Nothing is logged here yet.')
@@ -86,7 +86,6 @@ class _NutritionPageState extends State<NutritionPage> {
     NutritionTotal total,
     int days,
   ) {
-    final theme = Theme.of(context);
     final dayTargets = data.targetsOn(widget.day);
     final targets = dayTargets == null
         ? const <Nutrient, DailyTarget>{}
@@ -100,40 +99,73 @@ class _NutritionPageState extends State<NutritionPage> {
     return [
       if (dayTargets == null)
         const Text('Add your weight to see your daily targets.'),
-      for (final group in NutrientGroup.values)
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 18,
-            children: [
-              Text(_groupNames[group]!, style: theme.textTheme.titleMedium),
-              for (final n in Nutrient.values)
-                if (n.group == group)
-                  NutrientRow(
-                    nutrient: n,
-                    amount: amount(n),
-                    target: targets[n],
-                    unknown: total.isUnknown(n),
-                    missing: total.missing(n),
-                    foods: total.count,
-                    tips: enough
-                        ? foodsRichIn(
-                            n,
-                            dietType: data.profile?.dietType,
-                            limits: data.foodLimits ?? const FoodLimits(),
-                          )
-                        : const [],
-                  ),
-            ],
-          ),
-        ),
-      Text(
-        'Targets: Dietary Reference Intakes from the National Academies, for your age and sex. '
-        'Food data: US Department of Agriculture, FoodData Central. Food labels leave out many vitamins, '
-        'so the real amount can be higher. This is not a test for a deficiency. Ask a doctor before taking supplements.',
-        style: theme.textTheme.bodySmall,
+      NutrientPanels(
+        total: total,
+        days: days,
+        targets: targets,
+        showTips: enough,
       ),
     ];
+  }
+}
+
+/// Every nutrient of [total], averaged over [days], by group.
+class NutrientPanels extends StatelessWidget {
+  const NutrientPanels({
+    super.key,
+    required this.total,
+    required this.days,
+    required this.targets,
+    required this.showTips,
+  });
+  final NutritionTotal total;
+  final int days;
+  final Map<Nutrient, DailyTarget> targets;
+  final bool showTips;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = AccountScope.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        for (final group in NutrientGroup.values)
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 18,
+              children: [
+                Text(_groupNames[group]!, style: theme.textTheme.titleMedium),
+                for (final n in Nutrient.values)
+                  if (n.group == group)
+                    NutrientRow(
+                      nutrient: n,
+                      amount: total.of(n) / days,
+                      target: targets[n],
+                      unknown: total.isUnknown(n),
+                      missing: total.missing(n),
+                      foods: total.count,
+                      tips: showTips
+                          ? foodsRichIn(
+                              n,
+                              dietType: data.profile?.dietType,
+                              limits: data.foodLimits ?? const FoodLimits(),
+                            )
+                          : const [],
+                    ),
+              ],
+            ),
+          ),
+        Text(
+          'Targets: Dietary Reference Intakes from the National Academies, for your age and sex. '
+          'Food data: US Department of Agriculture, FoodData Central. Food labels leave out many vitamins, '
+          'so the real amount can be higher. This is not a test for a deficiency. Ask a doctor before taking supplements.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
   }
 }
 

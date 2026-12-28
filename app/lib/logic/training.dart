@@ -99,6 +99,21 @@ Future<String> startWorkout(LocalStore store, PlanSession session) {
   });
 }
 
+/// Logs a planned activity that has no exercises to go through as done today.
+Future<void> logActivity(LocalStore store, PlanSession session) {
+  final now = store.now();
+  return store.save(workoutLogsTable, {
+    'plan_session_id': session.id,
+    'kind': session.kind,
+    'title': session.title,
+    'performed_on': formatDate(now),
+    'started_at': formatInstant(
+      now.subtract(Duration(minutes: session.minutes)),
+    ),
+    'ended_at': formatInstant(now),
+  });
+}
+
 /// The next set, from what was done before today's workout.
 Suggestion suggestionFor(
   PlanItem item, {

@@ -39,6 +39,16 @@ class AmountsConverter extends TypeConverter<Amounts, String> {
   String toSql(Amounts value) => jsonEncode(value);
 }
 
+class NumbersConverter extends TypeConverter<List<double>, String> {
+  const NumbersConverter();
+  @override
+  List<double> fromSql(String fromDb) => [
+    for (final n in jsonDecode(fromDb) as List) (n as num).toDouble(),
+  ];
+  @override
+  String toSql(List<double> value) => jsonEncode(value);
+}
+
 class Profiles extends Table with SyncColumns {
   TextColumn get name => text()();
   IntColumn get birthYear => integer()();
@@ -215,6 +225,71 @@ class PlanMeals extends Table with SyncColumns {
   TextColumn get swappedFrom => text().nullable()();
 }
 
+class CustomPlans extends Table with SyncColumns {
+  TextColumn get name => text()();
+  TextColumn get createdAt => text()();
+}
+
+@DataClassName('CustomWorkout')
+class CustomPlanWorkouts extends Table with SyncColumns {
+  TextColumn get customPlanId => text()();
+  IntColumn get position => integer()();
+  TextColumn get title => text()();
+  TextColumn get kind => text()();
+  TextColumn get days => text().map(const StringListConverter())();
+  IntColumn get minutes => integer()();
+  TextColumn get effort => text().nullable()();
+  IntColumn get warmUp => integer()();
+}
+
+@DataClassName('CustomExercise')
+class CustomPlanExercises extends Table with SyncColumns {
+  TextColumn get customWorkoutId => text()();
+  IntColumn get position => integer()();
+  TextColumn get exerciseId => text()();
+  IntColumn get sets => integer()();
+  IntColumn get reps => integer().nullable()();
+  IntColumn get seconds => integer().nullable()();
+  IntColumn get restSeconds => integer()();
+}
+
+class CustomPlanFoods extends Table with SyncColumns, FoodColumns {
+  TextColumn get customPlanId => text()();
+  TextColumn get days => text().map(const StringListConverter())();
+  TextColumn get slot => text()();
+  IntColumn get position => integer()();
+}
+
+class PlanChoices extends Table with SyncColumns {
+  TextColumn get customPlanId => text().nullable()();
+  TextColumn get startedOn => text()();
+  TextColumn get chosenAt => text()();
+}
+
+@DataClassName('SavedPrediction')
+class Predictions extends Table with SyncColumns {
+  TextColumn get customPlanId => text().nullable()();
+  TextColumn get planName => text()();
+  TextColumn get startsOn => text()();
+  IntColumn get days => integer()();
+  TextColumn get madeAt => text()();
+  IntColumn get engineVersion => integer()();
+  IntColumn get female => integer()();
+  IntColumn get age => integer()();
+  RealColumn get heightCm => real()();
+  RealColumn get weightKg => real()();
+  RealColumn get fatPercent => real().nullable()();
+  RealColumn get activity => real()();
+  RealColumn get intakeChange => real()();
+  RealColumn get activityChange => real()();
+  RealColumn get musclePerDay => real()();
+  RealColumn get carbShare => real()();
+  RealColumn get correction => real()();
+  TextColumn get low => text().map(const NumbersConverter())();
+  TextColumn get middle => text().map(const NumbersConverter())();
+  TextColumn get high => text().map(const NumbersConverter())();
+}
+
 /// Edits the server has not confirmed yet: at most one per record, because a
 /// newer edit replaces an unsent older one. The fields stay in the record.
 @DataClassName('OutboxEntry')
@@ -263,6 +338,12 @@ class SyncState extends Table {
     WaterLogs,
     MealPlans,
     PlanMeals,
+    CustomPlans,
+    CustomPlanWorkouts,
+    CustomPlanExercises,
+    CustomPlanFoods,
+    PlanChoices,
+    Predictions,
     Outbox,
     SyncState,
   ],
@@ -273,7 +354,7 @@ class AppDatabase extends _$AppDatabase {
   /// Raise this with every change to the tables, and only ever add columns or
   /// tables in the upgrade, so unsent edits survive an app update.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -309,6 +390,18 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(foodByDay);
         await m.createIndex(waterByDay);
         await m.createIndex(mealsByDay);
+      }
+      if (from < 5) {
+        for (final table in <TableInfo>[
+          customPlans,
+          customPlanWorkouts,
+          customPlanExercises,
+          customPlanFoods,
+          planChoices,
+          predictions,
+        ]) {
+          await m.createTable(table);
+        }
       }
       // The earlier version skipped the new kinds of record when newer devices
       // sent them, so read everything from the server again.

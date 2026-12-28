@@ -60,14 +60,7 @@ void checkPlanDates({
 /// Refuses new plans once the trial or subscription is over.
 Future<void> checkPlanAccess(RecordWriter records) async {
   final access = (await records.read(entitlementsTable)).single.data;
-  final allowed = switch (access['status']) {
-    'active' || 'grace' => true,
-    'trial' => DateTime.parse(
-      access['trial_ends_at']! as String,
-    ).isAfter(records.now),
-    _ => false,
-  };
-  if (!allowed) {
+  if (!hasPaidAccess(access, records.now)) {
     throw const ApiError(
       402,
       'subscription_required',

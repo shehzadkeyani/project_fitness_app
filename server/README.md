@@ -4,7 +4,7 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 
 | Call | What it does |
 |---|---|
-| `POST /v1/sync/push` | Takes up to 200 changes from a device |
+| `POST /v1/sync/push` | Takes up to 200 changes from a device. Own plans and predictions need a trial or subscription when they were made |
 | `GET /v1/sync/pull?since=N` | Returns everything changed after `N`, up to 500 records at a time |
 | `POST /v1/plans/weekly` | Builds the training week, or plans its remaining days again. Needs a trial or subscription |
 | `POST /v1/plans/meals` | The same for the week's meals |

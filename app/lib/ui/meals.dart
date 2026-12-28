@@ -46,14 +46,15 @@ class _MealWeekState extends State<MealWeek> {
         : days.first;
     final plan = data.mealPlanFor(day);
     final meals = data.planMeals.where((m) => m.day == day).toList();
-    final total = plannedTotal(meals);
+    final own = data.ownFoodsOn(day);
+    final total = data.plannedOn(day);
     final targets = data.targetsOn(day);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        const MealNotice(),
-        if (plan != null) ...[
+        if (!data.ownFoodOn(day)) const MealNotice(),
+        if (plan != null || data.ownFoodOn(days.last)) ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -83,12 +84,13 @@ class _MealWeekState extends State<MealWeek> {
                     children: [
                       Text(dayName(day), style: theme.textTheme.titleMedium),
                       Text(
-                        meals.isEmpty
+                        meals.isEmpty && own.isEmpty
                             ? 'Nothing was planned for this day.'
                             : '${formatThousands(total.of(Nutrient.calories))} kcal and '
                                   '${total.of(Nutrient.protein).round()} g protein planned',
                       ),
-                      if (targets != null)
+                      // One's own food is its own calorie target.
+                      if (targets != null && own.isEmpty)
                         Text(
                           'Target ${formatThousands(targets.calories)} kcal and ${targets.protein} g'
                           '${targets.training ? ' on a training day' : ''}',
@@ -101,7 +103,8 @@ class _MealWeekState extends State<MealWeek> {
                 ),
                 for (final m in meals)
                   MealTile(meal: m, onTap: () => openMeal(context, m.id)),
-                if (meals.isNotEmpty)
+                for (final f in own) PlannedFoodTile(food: f, day: day),
+                if (meals.isNotEmpty || own.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Wrap(
@@ -111,21 +114,22 @@ class _MealWeekState extends State<MealWeek> {
                               openNutrition(context, day, planned: true),
                           child: const Text('Vitamins and minerals'),
                         ),
-                        TextButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => GroceryPage(week: widget.week),
+                        if (meals.isNotEmpty)
+                          TextButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => GroceryPage(week: widget.week),
+                              ),
                             ),
+                            child: const Text('Grocery list'),
                           ),
-                          child: const Text('Grocery list'),
-                        ),
                       ],
                     ),
                   ),
               ],
             ),
           ),
-          if (plan.raised == 1)
+          if (plan?.raised == 1 && own.isEmpty)
             const Text(
               'Your goal would need fewer calories than is safe to plan, so this week stays at the lowest safe amount.',
             ),
