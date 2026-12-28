@@ -111,7 +111,8 @@ void main() {
       List<Uri> opened,
       Future<void> Function() settle,
       Future<void> Function(Finder) tap,
-      Future<void> Function(bool Function() done) until,
+      Future<void> Function(FutureOr<bool> Function() done) until,
+      Future<void> Function(Finder) see,
       Future<void> Function(String action) atPaymentPage,
       Future<void> Function() end,
     })
@@ -149,34 +150,65 @@ void main() {
           ),
     );
 
-    /// Lets real network, file and database work finish, then redraws.
+    /// Lets real network, file and database work go on, then redraws.
+    Future<void> step(int milliseconds) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(Duration(milliseconds: milliseconds));
+    }
+
+    /// Lets animations finish.
     Future<void> settle() async {
-      for (var i = 0; i < 40; i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 10; i++) {
+        await step(100);
       }
     }
 
-    /// For work that takes a moment on the real clock.
-    Future<void> until(bool Function() done) async {
-      for (var i = 0; i < 50 && !done(); i++) {
-        await settle();
+    /// Waits for a result, however slow the computer is. The app's clock moves
+    /// slowly meanwhile, so that short notices are not missed.
+    Future<void> until(FutureOr<bool> Function() done) async {
+      final waited = Stopwatch()..start();
+      while (true) {
+        bool? answer;
+        // Not awaited, because it may need a redraw to move on.
+        unawaited(Future.sync(done).then((value) => answer = value));
+        do {
+          await step(20);
+          if (waited.elapsed > const Duration(seconds: 30)) {
+            fail('Took too long');
+          }
+        } while (answer == null);
+        if (answer!) return;
       }
-      expect(done(), isTrue, reason: 'took too long');
+    }
+
+    Future<void> see(Finder finder) async {
+      try {
+        await until(() => finder.evaluate().isNotEmpty);
+      } on TestFailure {
+        // Says what was looked for.
+        expect(finder, findsOneWidget);
+      }
+      expect(finder, findsOneWidget);
     }
 
     Future<void> tap(Finder finder) async {
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.ensureVisible(finder);
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(finder);
+      await until(() => finder.evaluate().isNotEmpty);
       await settle();
+      // Data that arrives meanwhile can move it out of view again.
+      await until(() async {
+        await tester.ensureVisible(finder);
+        await tester.pump();
+        return finder.hitTestable().evaluate().isNotEmpty;
+      });
+      await tester.tap(finder);
+      await step(100);
     }
 
     /// Presses a button on the payment page that the app opened.
     Future<void> atPaymentPage(String action) async {
+      await until(() => opened.isNotEmpty);
       final page = backend.url.resolve('${opened.last.path}/$action');
       final answer = await tester.runAsync(() => http.post(page));
       expect(answer!.statusCode, 200);
@@ -229,8 +261,7 @@ void main() {
       });
       await store.saveLimits(const HealthLimits());
     });
-    await settle();
-    expect(find.text('Hello, Sam'), findsOneWidget);
+    await see(find.text('Hello, Sam'));
     return (
       app: app,
       client: client,
@@ -239,6 +270,7 @@ void main() {
       settle: settle,
       tap: tap,
       until: until,
+      see: see,
       atPaymentPage: atPaymentPage,
       end: end,
     );
@@ -249,31 +281,28 @@ void main() {
   ) async {
     final t = await start(tester);
     await t.tap(find.text('Profile'));
-    expect(find.textContaining('Free month, 30 days left'), findsOneWidget);
+    await t.see(find.textContaining('Free month, 30 days left'));
     await t.tap(find.text('Subscription'));
-    expect(find.text('Keep everything after your free month'), findsOneWidget);
-    expect(find.text('Costs 50% less than paying monthly'), findsOneWidget);
-    expect(find.textContaining('You still have 30 free days'), findsOneWidget);
+    await t.see(find.text('Keep everything after your free month'));
+    await t.see(find.text('Costs 50% less than paying monthly'));
+    await t.see(find.textContaining('You still have 30 free days'));
 
     await t.tap(find.text(r'$9.99 a month'));
     await t.tap(find.text(r'Subscribe for $9.99 a month'));
+    await t.until(() => t.opened.isNotEmpty);
     expect(t.opened.single.path, startsWith('/practice/'));
-    expect(
-      find.textContaining('Finish paying in your browser'),
-      findsOneWidget,
-    );
+    await t.see(find.textContaining('Finish paying in your browser'));
 
     await t.atPaymentPage('month');
     // The page asks every 10 seconds.
     await tester.pump(const Duration(seconds: 10));
-    await t.settle();
-    expect(find.text('You are subscribed'), findsOneWidget);
-    expect(find.text('Renews on Feb 3, 2027'), findsOneWidget);
-    expect(find.text('Paid by card, every month'), findsOneWidget);
+    await t.see(find.text('You are subscribed'));
+    await t.see(find.text('Renews on Feb 3, 2027'));
+    await t.see(find.text('Paid by card, every month'));
 
     await t.atPaymentPage('cancel');
     await t.tap(find.text('Check again'));
-    expect(find.text('Cancelled, open until Feb 3, 2027'), findsOneWidget);
+    await t.see(find.text('Cancelled, open until Feb 3, 2027'));
     await t.end();
   });
 
@@ -281,33 +310,32 @@ void main() {
     tester,
   ) async {
     final t = await start(tester);
+    final db = t.app.account!.store.db;
+    Future<bool> planned(String month) async {
+      final sessions = await db.select(db.planSessions).get();
+      return sessions.any((s) => s.day.startsWith(month));
+    }
+
+    // The free month starts when the server first hears of the person.
+    await t.until(() => planned('2027-01-'));
     now = DateTime(2027, 2, 8, 12, 30);
-    await tester.runAsync(() => t.app.account!.sync.syncNow());
-    await t.settle();
+    await t.until(() => t.app.account!.sync.syncNow().then((_) => true));
     await t.tap(find.text('Plan'));
-    expect(find.byType(ClosedNotice), findsOneWidget);
-    expect(find.textContaining('Your free month has ended.'), findsOneWidget);
+    await t.see(find.byType(ClosedNotice));
+    await t.see(find.textContaining('Your free month has ended.'));
 
     await t.tap(find.text('See subscription'));
-    expect(find.text('Your free month has ended.'), findsOneWidget);
-    expect(find.textContaining('you keep all your data'), findsOneWidget);
+    await t.see(find.text('Your free month has ended.'));
+    await t.see(find.textContaining('you keep all your data'));
     await t.tap(find.text(r'Subscribe for $59.99 a year'));
     await t.atPaymentPage('year');
     await tester.pump(const Duration(seconds: 10));
-    await t.settle();
-    expect(find.text('You are subscribed'), findsOneWidget);
+    await t.see(find.text('You are subscribed'));
 
     // The week that could not be planned is planned without another tap.
     await t.tap(find.byTooltip('Back'));
-    expect(find.byType(ClosedNotice), findsNothing);
-    expect(
-      await tester.runAsync(
-        () => t.app.account!.store.db
-            .select(t.app.account!.store.db.planSessions)
-            .get(),
-      ),
-      contains(predicate<Object>((s) => '$s'.contains('2027-02-'))),
-    );
+    await t.until(() => find.byType(ClosedNotice).evaluate().isEmpty);
+    await t.until(() => planned('2027-02-'));
     await t.end();
   });
 
@@ -318,14 +346,11 @@ void main() {
     final t = await start(tester, shop: shop);
     await t.tap(find.text('Profile'));
     await t.tap(find.text('Subscription'));
-    expect(find.text('Not open yet'), findsOneWidget);
+    await t.see(find.text('Not open yet'));
     expect(find.textContaining('Subscribe for'), findsNothing);
     await t.tap(find.text('Restore purchases'));
-    expect(shop.restored, 1);
-    expect(
-      find.text('We found no open subscription for this account.'),
-      findsOneWidget,
-    );
+    await t.until(() => shop.restored == 1);
+    await t.see(find.text('We found no open subscription for this account.'));
     await t.end();
   });
 
@@ -338,8 +363,8 @@ void main() {
     );
     await t.tap(find.text('Profile'));
     await t.tap(find.text('Subscription'));
-    expect(find.text('No connection.'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    await t.see(find.text('No connection.'));
+    await t.see(find.text('Try again'));
     await t.end();
   });
 
@@ -350,12 +375,12 @@ void main() {
     await t.tap(find.text('Profile'));
     await t.tap(find.text('Reminders'));
     await t.tap(find.text('Food log'));
-    expect(find.textContaining('Allow notifications'), findsOneWidget);
+    await t.see(find.textContaining('Allow notifications'));
     expect(find.text('8:00 PM'), findsNothing);
 
     t.notifier.allowed = true;
     await t.tap(find.text('Food log'));
-    expect(find.text('8:00 PM'), findsOneWidget);
+    await t.see(find.text('8:00 PM'));
     await t.until(() => t.notifier.shown.isNotEmpty);
     expect(t.notifier.shown.first, (
       kind: ReminderKind.food,
@@ -371,6 +396,7 @@ void main() {
     final t = await start(tester);
     await t.tap(find.text('Profile'));
     await t.tap(find.text('Export my data'));
+    await t.see(find.byType(ExportPage));
     final page = tester.widget<ExportPage>(find.byType(ExportPage));
     expect(page.save, saveOrShare);
     // The same screen with a stand-in for the system's save window.
@@ -410,13 +436,13 @@ void main() {
     await tester.pump();
     t.client.online = false;
     await t.tap(find.text('Delete everything'));
-    expect(find.textContaining('nothing was deleted'), findsOneWidget);
+    await t.see(find.textContaining('nothing was deleted'));
     expect(t.app.account, isNotNull);
 
     t.client.online = true;
     await t.tap(find.text('Delete everything'));
+    await t.until(() => t.app.account == null);
     await t.settle();
-    expect(t.app.account, isNull);
     expect(find.text('Hello, Sam'), findsNothing);
     final left = await tester.runAsync(() async {
       final db = await backend.connect();

@@ -26,6 +26,9 @@ class PlanSync {
   ValueNotifier<PlanPhase> phaseOf(PlanKind kind) => _phases[kind]!;
 
   bool _busy = false;
+
+  /// A sync finished during a check, so there may be more to plan.
+  bool _again = false;
   bool _stopped = false;
 
   /// Counts requests to plan again, to notice one made during another.
@@ -52,8 +55,13 @@ class PlanSync {
   }
 
   Future<void> _check() async {
-    if (_busy || _stopped) return;
+    if (_stopped) return;
+    if (_busy) {
+      _again = true;
+      return;
+    }
     _busy = true;
+    _again = false;
     try {
       // The server plans from what it has, so unsent edits go first.
       final outbox = await _store.watchOutbox().first;
@@ -68,6 +76,7 @@ class PlanSync {
       // The account was closed while this was running.
     } finally {
       _busy = false;
+      if (_again) unawaited(_check());
     }
   }
 
