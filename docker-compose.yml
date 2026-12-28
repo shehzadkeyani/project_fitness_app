@@ -70,6 +70,13 @@ services:
       CONTENT_SECOND_STEP: "off"
       PORT_IS_LOCAL: "yes"
       CONTENT_DIR: /content
+      # Subscribing opens a practice page. Nothing is paid.
+      BILLING: practice
+      PUBLIC_URL: http://localhost:8080
+      # Signed with the local key above. It lets a deleted account leave the
+      # sign-in service too.
+      AUTH_ADMIN_URL: http://auth:9999
+      AUTH_ADMIN_KEY: eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImxvY2FsLWRldiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiYXVkIjoiYXV0aGVudGljYXRlZCIsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6OTk5OSIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjoyMDgyNzU4NDAwfQ.1tL3DVRwzimwhgXoJMEdPVMwgHanKXs75zvfQZ4IMWNql0N8dYfqRFJ34b6Le19638gk4d2FgUOJGQgXQDTMag
     volumes: ["content:/content"]
 
 volumes:

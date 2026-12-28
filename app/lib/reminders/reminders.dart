@@ -41,7 +41,7 @@ enum ReminderKind {
     'On Sundays',
     (18, 0),
     'See your next week',
-    'A look at Sunday evening makes Monday easier.',
+    'A look on Sunday evening makes Monday easier.',
   );
 
   const ReminderKind(this.label, this.when, this.usual, this.title, this.body);

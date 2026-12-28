@@ -78,6 +78,28 @@ and write the test cases again with `python3 test/prediction/reference.py`.
 
 Building and predicting need a trial or subscription. Following and reading what was made before do not.
 
+## Subscriptions
+
+iPhones and Android phones buy in their store through RevenueCat (`lib/billing/phone_shop.dart`). Computers open
+a payment page in the browser (`lib/billing/shop.dart`). In every case the server decides what is open, and
+the app only reads the `entitlements` record. The phone builds need `REVENUECAT_APPLE_KEY` and
+`REVENUECAT_GOOGLE_KEY`, RevenueCat's public keys. Without them the app says that nothing is sold yet.
+
+With `docker compose up`, a computer opens a practice page where nothing is paid. It can also end the free
+month at once, to see what closes, and start a new one.
+
+## Reminders, export and deleting the account
+
+Reminders are set on the device and say nothing about the person. They are worked out again after every
+change (`lib/reminders`).
+The export is made on the device from everything in its database (`lib/logic/export.dart`).
+
+## Releases
+
+Android: put `key.properties` in `android/` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+Without it, release builds are signed with the debug key and Google Play refuses them. Never commit the file
+or the key. Raise `appBuild` in `lib/config.dart` together with the version in `pubspec.yaml`.
+
 ## Changing what is stored
 
 1. Change the table in `packages/fitness_core/lib/src/schema.dart` and `lib/data/database.dart`.
@@ -92,4 +114,5 @@ Building and predicting need a trial or subscription. Following and reading what
 its own databases. `test/sync_test.dart` runs the real app code against the real server, and
 `test/training_test.dart` trains a full week in airplane mode. `test/food_test.dart` compares a known
 day of food with totals that were added up by hand. `test/custom_plan_journey_test.dart` builds, predicts
-and follows a plan through the screens.
+and follows a plan through the screens. `test/subscription_journey_test.dart` pays, cancels, exports and
+deletes the same way, with practice payments.

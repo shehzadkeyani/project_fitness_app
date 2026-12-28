@@ -93,9 +93,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       _waiting = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) showNotice(context, 'You are subscribed. Thank you!');
+        // The weeks that could not be planned are planned now.
+        unawaited(data.account.plans.retry());
       });
-      // The weeks that could not be planned are planned now.
-      unawaited(data.account.plans.retry());
     }
   }
 
@@ -220,7 +220,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ..._subscribed(data, theme)
           else ...[
             Text(
-              (data.freeDaysLeft ?? 0) > 0
+              data.entitlement == null || (data.freeDaysLeft ?? 0) > 0
                   ? 'Keep everything after your free month'
                   : data.closedBecause,
               style: theme.textTheme.headlineSmall,

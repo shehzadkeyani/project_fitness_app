@@ -32,7 +32,10 @@ class FitnessApp extends StatefulWidget {
 class _FitnessAppState extends State<FitnessApp> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<void>? _connection;
-  final _navigator = GlobalKey<NavigatorState>();
+
+  /// A new one for each account. Pages left open by the previous one go away
+  /// at once, because they cannot be drawn without it.
+  var _navigator = GlobalKey<NavigatorState>();
   Account? _account;
   AccountData? _data;
   ReminderKeeper? _reminders;
@@ -60,14 +63,13 @@ class _FitnessAppState extends State<FitnessApp> {
     _reminders?.stop();
     setState(() {
       _account = widget.app.account;
+      _navigator = GlobalKey<NavigatorState>();
       _data = _account == null ? null : AccountData(_account!);
       _reminders = switch ((_data, widget.app.notifier)) {
         (final data?, final notifier?) => ReminderKeeper(data, notifier),
         _ => null,
       };
     });
-    // Close anything left open from the previous account.
-    _navigator.currentState?.popUntil((route) => route.isFirst);
     if (old != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     }
