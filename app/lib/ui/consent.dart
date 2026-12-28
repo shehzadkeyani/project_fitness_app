@@ -50,6 +50,10 @@ class _ConsentScreenState extends State<ConsentScreen> {
             'preferences. We use it to show your progress and to build your exercise and diet plans.',
           ),
           const Text(
+            'If you tell us about injuries, a doctor’s limits or pregnancy, we use it only to choose safe exercises. '
+            'Your answers stay on this device. They are sent when a plan is made, and our servers do not keep them.',
+          ),
+          const Text(
             'It is encrypted on this device and on its way to our servers. We never sell it or use it for ads. '
             'You can withdraw this consent in Profile.',
           ),

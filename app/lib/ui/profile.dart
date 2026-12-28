@@ -5,6 +5,8 @@ import '../auth/auth_service.dart';
 import '../logic/insights.dart';
 import '../sync/sync_engine.dart';
 import 'account_data.dart';
+import 'exercise_picture.dart';
+import 'health_form.dart';
 import 'home.dart';
 import 'labels.dart';
 import 'profile_forms.dart';
@@ -87,6 +89,12 @@ class ProfileTab extends StatelessWidget {
                 ),
               ),
               item(
+                Icons.healing_outlined,
+                'Health check',
+                _healthSummary(data.limits),
+                () => openHealthCheck(context),
+              ),
+              item(
                 Icons.restaurant,
                 'Food',
                 dietLabels[profile.dietType] ?? 'Not set yet',
@@ -126,6 +134,16 @@ class ProfileTab extends StatelessWidget {
                 () => _consent(context, data),
               ),
               item(
+                Icons.image_outlined,
+                'Picture credits',
+                null,
+                () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PictureCredits(),
+                  ),
+                ),
+              ),
+              item(
                 Icons.logout,
                 'Sign out',
                 null,
@@ -145,6 +163,16 @@ class ProfileTab extends StatelessWidget {
     );
   }
 
+  static String _healthSummary(HealthLimits? limits) {
+    if (limits == null) return 'Not answered on this device';
+    final parts = [
+      for (final a in limits.areas) areaLabels[a] ?? a,
+      if (limits.takeItEasy) 'gentle exercise only',
+      if (limits.pregnant) 'pregnancy',
+    ];
+    return parts.isEmpty ? 'Nothing to work around' : parts.join(', ');
+  }
+
   static String _goalSummary(AccountData data) {
     final goal = goalLabels[data.goal?.type] ?? 'No goal yet';
     final count = data.targets.length;
@@ -155,6 +183,10 @@ class ProfileTab extends StatelessWidget {
 
   static String _recordName(AccountData data, String table, String id) {
     if (table == targetsTable.name) return 'Target';
+    if (table == planItemsTable.name) return 'Swapped exercise';
+    if (table == workoutLogsTable.name || table == workoutSetsTable.name) {
+      return 'Workout';
+    }
     if (table != measurementsTable.name) {
       return table == 'goals' ? 'Goal' : 'Profile';
     }

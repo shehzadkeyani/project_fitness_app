@@ -32,6 +32,19 @@ For a real server, copy `config/dev.json`, change the three values and pass the 
 Shared rules (record fields, limits, units, who wins a conflict) are in `packages/fitness_core`, so
 the app and the server cannot disagree.
 
+## Exercises and plans
+
+The exercises, their instructions and the rules that build a week are in
+`packages/fitness_core/lib/src/training`. The server builds each week, and the app keeps it with
+everything needed to train without a connection. Weights are suggested on the device from logged sets.
+
+An exercise `id` never changes, because plans and logs refer to it. To add a picture, put three
+drawings in `assets/exercises` as `<name>-1.webp` to `-3.webp`, white on transparent, and set
+`picture`. The pictures have their own license, see `assets/exercises/CREDITS.md`.
+
+Injuries, doctor's limits and pregnancy are kept in the device database only. They are sent with a
+request for a plan, and the server does not store them.
+
 ## Changing what is stored
 
 1. Change the table in `packages/fitness_core/lib/src/schema.dart` and `lib/data/database.dart`.
@@ -43,4 +56,5 @@ the app and the server cannot disagree.
 
 `flutter test` needs PostgreSQL. It uses `TEST_DATABASE_URL`, or
 `postgres://postgres:postgres@127.0.0.1:5432/postgres` if that is not set, and creates and removes
-its own databases. `test/sync_test.dart` runs the real app code against the real server.
+its own databases. `test/sync_test.dart` runs the real app code against the real server, and
+`test/training_test.dart` trains a full week in airplane mode.

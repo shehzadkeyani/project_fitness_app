@@ -8,7 +8,7 @@ import 'goal_form.dart';
 import 'home.dart';
 import 'labels.dart';
 import 'measure_form.dart';
-import 'profile_forms.dart';
+import 'training_panels.dart';
 import 'widgets.dart';
 
 void openMeasure(BuildContext context) => openForm(
@@ -49,6 +49,7 @@ class TodayTab extends StatelessWidget {
           'Hello, ${profile.name.split(' ').first}',
           style: theme.textTheme.headlineMedium,
         ),
+        const TodayWorkout(),
         GoalCard(onTap: onShowProgress),
         WeighInCard(key: ValueKey(weight?.id)),
         if (isDue(tape, tapeEveryDays, now))
@@ -66,27 +67,6 @@ class TodayTab extends StatelessWidget {
                 FilledButton.tonal(
                   onPressed: () => openMeasure(context),
                   child: const Text('Add measurements'),
-                ),
-              ],
-            ),
-          ),
-        if (profile.styles == null)
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Text('Finish your setup', style: theme.textTheme.titleMedium),
-                const Text(
-                  'Tell us how you like to train, so your plan fits you.',
-                ),
-                FilledButton.tonal(
-                  onPressed: () => openForm(
-                    context,
-                    'Your training',
-                    (close) => TrainingForm(onSaved: close),
-                  ),
-                  child: const Text('Add training details'),
                 ),
               ],
             ),

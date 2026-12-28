@@ -216,6 +216,101 @@ class LocalStore {
           ]))
           .watch();
 
+  Stream<List<Plan>> watchPlans() => (db.select(
+    db.plans,
+  )..orderBy([(t) => OrderingTerm.asc(t.weekStart)])).watch();
+
+  /// Sessions planned on [from] or later, in order.
+  Stream<List<PlanSession>> watchSessions(String from) =>
+      (db.select(db.planSessions)
+            ..where((t) => t.day.isBiggerOrEqualValue(from))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.day),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+          .watch();
+
+  /// The exercises of [watchSessions], in the order they are done.
+  Stream<List<PlanItem>> watchPlanItems(String from) {
+    final query =
+        db.select(db.planSessionItems).join([
+            innerJoin(
+              db.planSessions,
+              db.planSessions.id.equalsExp(db.planSessionItems.planSessionId),
+              useColumns: false,
+            ),
+          ])
+          ..where(db.planSessions.day.isBiggerOrEqualValue(from))
+          ..orderBy([OrderingTerm.asc(db.planSessionItems.position)]);
+    return query.watch().map(
+      (rows) => [for (final r in rows) r.readTable(db.planSessionItems)],
+    );
+  }
+
+  /// Newest first, including one still under way.
+  Stream<List<WorkoutLog>> watchWorkouts() =>
+      (db.select(db.workoutLogs)..orderBy([
+            (t) => OrderingTerm.desc(t.startedAt),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+          .watch();
+
+  /// Sets done since [from], a UTC time, oldest first.
+  Stream<List<WorkoutSet>> watchSets(String from) =>
+      (db.select(db.workoutSets)
+            ..where((t) => t.doneAt.isBiggerOrEqualValue(from))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.doneAt),
+              (t) => OrderingTerm.asc(t.id),
+            ]))
+          .watch();
+
+  /// Every set of one workout, however long ago.
+  Future<List<WorkoutSet>> setsOf(String workoutId) =>
+      (db.select(db.workoutSets)
+            ..where((t) => t.workoutLogId.equals(workoutId))
+            ..orderBy([(t) => OrderingTerm.asc(t.doneAt)]))
+          .get();
+
+  Future<void> deleteWorkout(String id) => db.transaction(() async {
+    for (final s in await setsOf(id)) {
+      await delete(workoutSetsTable, s.id);
+    }
+    await delete(workoutLogsTable, id);
+  });
+
+  // Kept on this device only.
+
+  static const _limitsKey = 'health_limits', _replanKey = 'replan';
+
+  /// What plans must work around, or null when it was never answered here.
+  Stream<HealthLimits?> watchLimits() =>
+      (db.select(
+        db.syncState,
+      )..where((t) => t.key.equals(_limitsKey))).watchSingleOrNull().map(
+        (row) =>
+            row == null ? null : HealthLimits.fromJson(jsonDecode(row.value)),
+      );
+
+  Future<void> saveLimits(HealthLimits limits) =>
+      _note(_limitsKey, jsonEncode(limits.toJson()));
+
+  /// Whether the days ahead must be planned again once there is a connection.
+  Stream<bool> watchReplan() =>
+      (db.select(db.syncState)..where((t) => t.key.equals(_replanKey)))
+          .watchSingleOrNull()
+          .map((row) => row != null);
+
+  Future<void> setReplan(bool due) => due
+      ? _note(_replanKey, '1')
+      : (db.delete(db.syncState)..where((t) => t.key.equals(_replanKey))).go();
+
+  Future<void> _note(String key, String value) => db
+      .into(db.syncState)
+      .insertOnConflictUpdate(
+        SyncStateCompanion.insert(key: key, value: value),
+      );
+
   Stream<List<Consent>> watchConsents() => db.select(db.consents).watch();
 
   Stream<Entitlement?> watchEntitlement() =>

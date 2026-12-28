@@ -18,10 +18,12 @@ import 'auth_test.dart' show MemorySecrets;
 /// Goes through the app as a person would, with a stand-in server.
 void main() {
   final user = newId();
-  final now = DateTime(2026, 12, 28, 9);
+  late DateTime now;
   late Directory folder;
   late AppState app;
   late List<Map<String, Object?>> pushed;
+  late List<RemoteRecord> plan;
+  late List<Object?> planRequests;
   var online = true;
 
   http.Response json(Object body, [int status = 200]) => http.Response(
@@ -29,6 +31,60 @@ void main() {
     status,
     headers: {'content-type': 'application/json'},
   );
+
+  /// The week as the real server would send it.
+  List<RemoteRecord> planRecords(DateTime week, HealthLimits limits) {
+    RemoteRecord record(SyncTable table, Map<String, Object?> data) =>
+        RemoteRecord(
+          table: table.name,
+          id: newId(),
+          rev: 5,
+          editedAt: now.toUtc(),
+          deleted: false,
+          data: data,
+        );
+    final settings = TrainingSettings(
+      goal: 'build_muscle',
+      styles: ['gym', 'yoga', 'tai_chi'],
+      days: 5,
+      minutes: 45,
+      level: 2,
+      gear: ['full_gym'],
+    );
+    final head = record(plansTable, {
+      'source': 'suggested',
+      'week_start': formatDate(week),
+      'settings': settings.fingerprint,
+      'rules_version': planRulesVersion,
+    });
+    final records = [head];
+    for (final s in planWeek(week: week, settings: settings, limits: limits)) {
+      final session = record(planSessionsTable, {
+        'plan_id': head.id,
+        'day': formatDate(s.day),
+        'kind': s.kind.wire,
+        'title': s.title,
+        'minutes': s.minutes,
+      });
+      records.add(session);
+      for (final (n, i) in s.items.indexed) {
+        records.add(
+          record(planItemsTable, {
+            'plan_session_id': session.id,
+            'block': i.block,
+            'position': n,
+            'exercise_id': i.exercise.id,
+            'sets': i.sets,
+            'reps': i.reps,
+            'seconds': i.seconds,
+            'rest_seconds': i.rest,
+            'swapped_from': i.swappedFrom,
+          }),
+        );
+      }
+    }
+    return records;
+  }
 
   Future<http.Response> server(http.Request request) async {
     if (!online) throw const SocketException('offline');
@@ -52,11 +108,19 @@ void main() {
         });
       case '/v1/sync/pull':
         return json({
-          'records': <Object>[],
+          'records': [for (final r in plan) r.toJson()],
           'next_since': 9,
           'more': false,
           'reset': false,
         });
+      case '/v1/plans/weekly':
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        planRequests.add(body['limits']);
+        plan = planRecords(
+          DateTime.parse('${body['week_start']}T00:00:00Z'),
+          HealthLimits.fromJson(body['limits'])!,
+        );
+        return json({'plan_id': plan.first.id, 'created': true});
       default:
         return json({});
     }
@@ -66,6 +130,9 @@ void main() {
   setUp(() {
     online = true;
     pushed = [];
+    plan = [];
+    planRequests = [];
+    now = DateTime(2026, 12, 28, 9);
     folder = Directory.systemTemp.createTempSync('fitness');
     app = AppState(
       config: const AppConfig(
@@ -230,6 +297,154 @@ void main() {
     expect(find.text('Up to date'), findsOneWidget);
     await finish(tester);
     expect(find.text('Email me a code'), findsNothing);
+  });
+
+  testWidgets('get a plan, then train without a connection', (tester) async {
+    await signIn(tester);
+    await agree(tester);
+    await basics(tester);
+    for (final answer in ['Gym', 'Yoga', 'Tai Chi or Qigong']) {
+      await tap(tester, find.text(answer));
+    }
+    await tap(tester, find.text('5').last);
+    await tap(tester, find.text('45'));
+    await tap(tester, find.text('Intermediate'));
+    await tap(tester, find.text('Full gym'));
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Build muscle'));
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Skip'));
+
+    // The health check comes before any plan.
+    expect(planRequests, isEmpty);
+    await tap(tester, find.text('Answer now'));
+    await tap(tester, find.text('Save'));
+    expect(find.text('Choose one'), findsOneWidget);
+    await tap(tester, find.text('Knees'));
+    await tap(tester, find.text('No'));
+    await tap(tester, find.text('Save'));
+    await settle(tester);
+    expect(planRequests, [
+      {
+        'areas': ['knees'],
+        'easy': false,
+        'pregnant': false,
+      },
+    ]);
+    expect(jsonEncode(pushed), isNot(contains('knees')));
+    online = false;
+    expect(find.text('Start workout'), findsOneWidget);
+
+    await tap(tester, find.text('Plan'));
+    expect(find.textContaining('Monday, today'), findsOneWidget);
+    expect(find.text('Rest'), findsNWidgets(2));
+    await tap(tester, find.textContaining('Monday, today'));
+    expect(find.text('Warm-up'), findsOneWidget);
+    expect(find.text('Cool-down'), findsOneWidget);
+
+    // Look at the first lift and swap it.
+    final data = await tester.runAsync(
+      () => app.account!.store.watchPlanItems('2026-12-28').first,
+    );
+    final monday = plan
+        .firstWhere(
+          (r) => r.table == 'plan_sessions' && r.data['day'] == '2026-12-28',
+        )
+        .id;
+    final first = data!.firstWhere(
+      (i) => i.planSessionId == monday && i.block == 'main',
+    );
+    await tap(tester, find.text(exerciseLibrary[first.exerciseId]!.name));
+    await tap(tester, find.text('Swap for another exercise'));
+    final other = alternativesTo(
+      exerciseLibrary[first.exerciseId]!,
+      const Suitability(
+        level: 2,
+        gear: {'full_gym'},
+        limits: HealthLimits(areas: {'knees'}),
+      ),
+    ).first;
+    await tap(tester, find.text(other.name));
+    expect(find.text(other.name), findsWidgets);
+    await tester.pageBack();
+    await settle(tester);
+
+    await tap(tester, find.text('Start workout'));
+    await tap(tester, find.widgetWithText(FilledButton, 'Start'));
+    expect(find.text('Get ready'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Get ready'), findsNothing);
+    await tap(tester, find.widgetWithText(FilledButton, 'Done'));
+    await tap(tester, find.text('Skip warm-up'));
+
+    // One set with a weight, taken back and entered again.
+    expect(find.text(other.name), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('set-weight')), '95');
+    await tap(tester, find.byTooltip('More weight'));
+    await tap(tester, find.byTooltip('More reps'));
+    await tap(tester, find.text('Set 1 done'));
+    expect(find.text('Rest'), findsOneWidget);
+    expect(find.textContaining('Set 1: 100 lb'), findsOneWidget);
+    // On a wide window the exercises to come stay in view.
+    tester.view.physicalSize = const Size(1280, 800);
+    await settle(tester);
+    expect(find.text('Cool-down'), findsNothing);
+    expect(find.text('Warm-up'), findsOneWidget);
+    expect(find.byTooltip('All exercises'), findsNothing);
+    tester.view.physicalSize = const Size(390, 844);
+    await settle(tester);
+    await tap(tester, find.text('Undo'));
+    expect(find.text('Set 1 done'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('set-weight')), '100');
+    await tap(tester, find.text('Set 1 done'));
+    await tap(tester, find.text('Skip rest'));
+
+    // Leave, look around and come back to the same set.
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.text('Continue later'));
+    await tester.pageBack();
+    await settle(tester);
+    await tap(tester, find.text('Today'));
+    await tap(tester, find.text('Continue workout'));
+    expect(find.text('Set 2 done'), findsOneWidget);
+
+    now = now.add(const Duration(minutes: 40));
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.text('Finish now'));
+    expect(find.text('Well done'), findsOneWidget);
+    await tap(tester, find.text('About right'));
+    await tap(tester, find.text('Save workout'));
+    expect(find.text('Workout done'), findsOneWidget);
+
+    await tap(tester, find.text('Progress'));
+    expect(find.text('1 done this week, 5 planned'), findsOneWidget);
+    await tap(tester, find.textContaining('40 min'));
+    expect(find.textContaining('100 lb'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+
+    // Everything arrives once the connection is back.
+    pushed.clear();
+    online = true;
+    await tap(tester, find.text('Profile'));
+    await tap(tester, find.byTooltip('Sync now'));
+    await settle(tester);
+    expect(find.text('Up to date'), findsOneWidget);
+    Iterable<Map<String, Object?>> sent(SyncTable table) =>
+        pushed.where((c) => c['table'] == table.name && c['op'] == 'upsert');
+    expect(sent(workoutLogsTable).length, 1);
+    expect(sent(workoutSetsTable).length, 2);
+    final log = sent(workoutLogsTable).single['data']! as Map;
+    expect(log['rating'], 'right');
+    final swap = sent(planItemsTable).single['data']! as Map;
+    expect(swap['swapped_from'], first.exerciseId);
+
+    expect(find.text('Knees'), findsOneWidget);
+    await tap(tester, find.text('Picture credits'));
+    expect(find.textContaining('Bryl Lim'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await finish(tester);
   });
 
   testWidgets('someone under 18 cannot continue', (tester) async {

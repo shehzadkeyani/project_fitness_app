@@ -6,6 +6,7 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 |---|---|
 | `POST /v1/sync/push` | Takes up to 200 changes from a device |
 | `GET /v1/sync/pull?since=N` | Returns everything changed after `N`, up to 500 records at a time |
+| `POST /v1/plans/weekly` | Builds the training week, or plans its remaining days again. Needs a trial or subscription |
 | `GET /v1/me/entitlement` | Trial and subscription status. The 30 days start at first use |
 | `GET /v1/config` | Oldest supported app build |
 | `GET /healthz` | Whether the server is running |
