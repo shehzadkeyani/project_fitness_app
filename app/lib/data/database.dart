@@ -107,6 +107,8 @@ class Entitlements extends Table with SyncColumns {
   TextColumn get status => text()();
   TextColumn get renewsAt => text().nullable()();
   TextColumn get source => text().nullable()();
+  IntColumn get willRenew => integer().nullable()();
+  TextColumn get period => text().nullable()();
 }
 
 class Plans extends Table with SyncColumns {
@@ -354,7 +356,7 @@ class AppDatabase extends _$AppDatabase {
   /// Raise this with every change to the tables, and only ever add columns or
   /// tables in the upgrade, so unsent edits survive an app update.
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -402,6 +404,10 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.createTable(table);
         }
+      }
+      if (from < 6) {
+        await m.addColumn(entitlements, entitlements.willRenew);
+        await m.addColumn(entitlements, entitlements.period);
       }
       // The earlier version skipped the new kinds of record when newer devices
       // sent them, so read everything from the server again.

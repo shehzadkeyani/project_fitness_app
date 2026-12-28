@@ -1,6 +1,9 @@
 import 'package:fitness_core/fitness_core.dart';
 import 'package:postgres/postgres.dart';
 
+import 'api_error.dart';
+import 'billing.dart';
+
 const trialDays = 30;
 
 /// Reads and writes synced records. Every call acts for one user, and the
@@ -38,6 +41,17 @@ class SyncStore {
       parameters: {'user': userId},
     );
     if (created.isNotEmpty) {
+      // Another device can hold a valid sign-in for up to an hour after the
+      // account was deleted. It must not start a new one.
+      final gone = await tx.execute(
+        Sql.named(
+          'select 1 from app.deleted_accounts where user_id = @user::uuid',
+        ),
+        parameters: {'user': userId},
+      );
+      if (gone.isNotEmpty) {
+        throw const ApiError(401, 'signed_out', 'This account was deleted');
+      }
       final now = _serverTime();
       await _write(
         tx,
@@ -280,6 +294,81 @@ class SyncStore {
         await _lockRev(tx, userId);
         return _entitlement(tx, userId);
       });
+
+  /// Records what the stores say about this person's subscription, and returns
+  /// the entitlement. [bought] is null when they never bought one.
+  Future<Map<String, Object?>> setSubscription(
+    String userId,
+    Subscription? bought,
+  ) => asWriter(userId, (records) async {
+    final old = (await records.read(entitlementsTable)).single.data;
+    final data = entitlementAfter(old, bought, records.now);
+    if (data.entries.any((e) => e.value != old[e.key])) {
+      await records.save(entitlementsTable, data, id: userId);
+    }
+    return data;
+  });
+
+  /// Only for the practice payment page, to try what happens at the end.
+  Future<void> moveTrialEnd(String userId, DateTime end) =>
+      asWriter(userId, (records) async {
+        final old = (await records.read(entitlementsTable)).single.data;
+        await records.save(entitlementsTable, {
+          ...old,
+          'trial_ends_at': formatInstant(end),
+        }, id: userId);
+      });
+
+  /// Whether this person has an account here.
+  Future<bool> knows(String userId) async => (await _pool.execute(
+    Sql.named('select 1 from app.user_state where user_id = @user::uuid'),
+    parameters: {'user': userId},
+  )).isNotEmpty;
+
+  /// People whose paid period has ended without news from the store.
+  Future<List<String>> overdueSubscriptions() async => [
+    for (final row in await _pool.execute(
+      Sql.named(
+        "select user_id::text from app.entitlements where status in ('active', 'grace') "
+        'and renews_at < @now::timestamptz',
+      ),
+      parameters: {'now': formatInstant(_serverTime())},
+    ))
+      row[0]! as String,
+  ];
+
+  /// Removes everything this person has here, at once and for good.
+  Future<void> deleteAccount(String userId) => _pool.runTx((tx) async {
+    final parameters = {'user': userId, 'now': formatInstant(_serverTime())};
+    await tx.execute(
+      Sql.named(
+        'insert into app.deleted_accounts (user_id, deleted_at) '
+        'values (@user::uuid, @now::timestamptz) on conflict do nothing',
+      ),
+      parameters: parameters,
+    );
+    // Every other table follows this one.
+    await tx.execute(
+      Sql.named('delete from app.user_state where user_id = @user::uuid'),
+      parameters: {'user': userId},
+    );
+  });
+
+  /// Deleted accounts that the sign-in service or the stores may still have.
+  Future<List<String>> unfinishedDeletions() async => [
+    for (final row in await _pool.execute(
+      'select user_id::text from app.deleted_accounts where finished_at is null',
+    ))
+      row[0]! as String,
+  ];
+
+  Future<void> deletionFinished(String userId) => _pool.execute(
+    Sql.named(
+      'update app.deleted_accounts set finished_at = @now::timestamptz '
+      'where user_id = @user::uuid',
+    ),
+    parameters: {'user': userId, 'now': formatInstant(_serverTime())},
+  );
 
   Future<Map<String, Object?>> _entitlement(TxSession tx, String userId) async {
     final rows = await tx.execute(

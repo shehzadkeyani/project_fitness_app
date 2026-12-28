@@ -10,6 +10,7 @@ import 'labels.dart';
 import 'measure_form.dart';
 import 'today_food.dart';
 import 'training_panels.dart';
+import 'subscription.dart';
 import 'widgets.dart';
 
 void openMeasure(BuildContext context) => openForm(
@@ -40,10 +41,7 @@ class TodayTab extends StatelessWidget {
     final profile = data.profile!;
     final weight = latestOf(data.measurements, MeasurementKind.weight);
     final tape = latestTape(data.measurements);
-    final trial = data.entitlement;
-    final days = trial == null || trial.status != 'trial'
-        ? null
-        : trialDaysLeft(trial.trialEndsAt, now);
+    final days = data.freeDaysLeft;
     return PageBody(
       children: [
         Text(
@@ -74,12 +72,22 @@ class TodayTab extends StatelessWidget {
               ],
             ),
           ),
-        if (days != null)
-          Text(
-            days == 0
-                ? 'Your free trial has ended.'
-                : '$days ${days == 1 ? 'day' : 'days'} left in your free trial.',
-            style: theme.textTheme.bodySmall,
+        if (!data.canBuildPlans)
+          const ClosedNotice(
+            title: 'Subscribe for new plans',
+            text: 'You can keep logging, and all your data stays.',
+          )
+        else if (days != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              '$days ${days == 1 ? 'day' : 'days'} left in your free month',
+            ),
+            subtitle: const Text('Nothing is charged when it ends.'),
+            trailing: TextButton(
+              onPressed: () => openSubscription(context),
+              child: const Text('See prices'),
+            ),
           ),
       ],
     );

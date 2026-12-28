@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../reminders/reminder_keeper.dart';
 import '../sync/sync_engine.dart';
 import 'account_data.dart';
 import 'consent.dart';
@@ -31,9 +32,13 @@ class FitnessApp extends StatefulWidget {
 class _FitnessAppState extends State<FitnessApp> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<void>? _connection;
-  final _navigator = GlobalKey<NavigatorState>();
+
+  /// A new one for each account. Pages left open by the previous one go away
+  /// at once, because they cannot be drawn without it.
+  var _navigator = GlobalKey<NavigatorState>();
   Account? _account;
   AccountData? _data;
+  ReminderKeeper? _reminders;
 
   @override
   void initState() {
@@ -55,12 +60,16 @@ class _FitnessAppState extends State<FitnessApp> {
   void _accountChanged() {
     if (widget.app.account == _account) return;
     final old = _data;
+    _reminders?.stop();
     setState(() {
       _account = widget.app.account;
+      _navigator = GlobalKey<NavigatorState>();
       _data = _account == null ? null : AccountData(_account!);
+      _reminders = switch ((_data, widget.app.notifier)) {
+        (final data?, final notifier?) => ReminderKeeper(data, notifier),
+        _ => null,
+      };
     });
-    // Close anything left open from the previous account.
-    _navigator.currentState?.popUntil((route) => route.isFirst);
     if (old != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
     }
@@ -71,6 +80,7 @@ class _FitnessAppState extends State<FitnessApp> {
     _lifecycle.dispose();
     unawaited(_connection?.cancel());
     widget.app.removeListener(_accountChanged);
+    _reminders?.stop();
     _data?.dispose();
     super.dispose();
   }

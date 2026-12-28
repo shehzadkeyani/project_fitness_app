@@ -3,14 +3,18 @@ import 'package:postgres/postgres.dart' show PgException;
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
+import 'account_removal.dart';
 import 'api_error.dart';
 import 'auth.dart';
+import 'billing.dart';
 import 'content_api.dart';
 import 'content_store.dart';
 import 'food_store.dart';
 import 'http_helpers.dart';
 import 'meal_plan_service.dart';
 import 'plan_service.dart';
+import 'practice_billing.dart';
+import 'public_pages.dart';
 import 'rate_limiter.dart';
 import 'sync_store.dart';
 import 'video_files.dart';
@@ -24,14 +28,22 @@ Handler buildApi({
   required FoodStore foods,
   required VideoFiles videos,
   required ContentSettings contentSettings,
+  required PublicPages pages,
+  Billing? billing,
+  SignInAdmin? signIn,
+  String? webhookSecret,
   RateLimiter? limiter,
   RateLimiter? searchLimiter,
+  RateLimiter? billingLimiter,
   int minimumAppBuild = 1,
   void Function(String line)? log,
 }) {
   final limit = limiter ?? RateLimiter();
   // Searching costs the database more than anything else here.
   final searchLimit = searchLimiter ?? RateLimiter(limit: 60);
+  // Each of these asks an outside service.
+  final billingLimit = billingLimiter ?? RateLimiter(limit: 10);
+  final removal = AccountRemoval(store, billing: billing, signIn: signIn);
 
   Handler signedIn(
     Future<Object?> Function(Request request, String userId) body, {
@@ -174,7 +186,89 @@ Handler buildApi({
         ..get(
           '/v1/me/entitlement',
           signedIn((request, userId) => store.entitlement(userId)),
+        )
+        ..post(
+          '/v1/me/entitlement/refresh',
+          signedIn(
+            (request, userId) async => billing == null
+                ? store.entitlement(userId)
+                : store.setSubscription(userId, await billing.find(userId)),
+            also: billingLimit,
+          ),
+        )
+        ..post(
+          '/v1/billing/checkout',
+          signedIn((request, userId) async {
+            final period = BillingPeriod.parse(
+              (await readJson(request))['period'],
+            );
+            // Asked afresh, so that nobody pays twice for the same thing.
+            final now = billing == null
+                ? await store.entitlement(userId)
+                : await store.setSubscription(
+                    userId,
+                    await billing.find(userId),
+                  );
+            if (now['status'] == 'active' || now['status'] == 'grace') {
+              throw const ApiError(
+                409,
+                'already_subscribed',
+                'You already have a subscription',
+              );
+            }
+            final page = billing?.checkout(
+              userId,
+              email: (await verifier.identify(bearer(request)!))?.email,
+              period: period,
+            );
+            if (page == null) {
+              throw const ApiError(
+                409,
+                'billing_closed',
+                'Subscriptions are not open yet',
+              );
+            }
+            return {'url': '$page'};
+          }, also: billingLimit),
+        )
+        ..get(
+          '/v1/billing/manage',
+          signedIn(
+            (request, userId) async => {
+              'url': (await billing?.find(userId))?.manageUrl?.toString(),
+            },
+            also: billingLimit,
+          ),
+        )
+        ..post('/v1/webhooks/revenuecat', (Request request) async {
+          if (billing == null ||
+              webhookSecret == null ||
+              !sameText(request.headers['authorization'], webhookSecret)) {
+            throw const ApiError(401, 'signed_out', 'Not allowed');
+          }
+          // The message only says whose subscription changed. What it is now
+          // always comes from asking, so a false or late one does no harm.
+          final event = (await readJson(request))['event'];
+          for (final user in peopleIn(event)) {
+            if (await store.knows(user)) {
+              await store.setSubscription(user, await billing.find(user));
+            }
+          }
+          return jsonResponse(200, {'ok': true});
+        })
+        ..delete(
+          '/v1/me',
+          signedIn((request, userId) async {
+            await removal.remove(userId);
+            // Kept 30 days in the logs, longer than any backup, to delete the
+            // account again after a restore. See server/README.md.
+            log?.call('account deleted $userId');
+            return {'deleted': true};
+          }),
         );
+
+  if (billing is PracticeBilling) billing.addRoutes(router, store);
+  pages.addRoutes(router);
 
   addContentRoutes(
     router,
@@ -198,6 +292,12 @@ Handler buildApi({
         'code': e.code,
         'message': e.message,
       }, e.headers);
+    } on BillingUnavailable {
+      code = 'billing_unavailable';
+      response = jsonResponse(503, {
+        'code': 'try_later',
+        'message': 'Please try again shortly',
+      });
     } on KeysUnavailable {
       code = 'keys_unavailable';
       response = jsonResponse(503, {
@@ -215,8 +315,9 @@ Handler buildApi({
       });
     }
     log?.call(
-      // The path never holds what someone searched for.
-      '${request.method} /${request.url.path} ${response.statusCode} ${timer.elapsedMilliseconds}ms $code',
+      // The path never holds what someone searched for. A practice page's
+      // address works like a password.
+      '${request.method} /${request.url.path.replaceFirst(RegExp('^practice/[^/]+'), 'practice/_')} ${response.statusCode} ${timer.elapsedMilliseconds}ms $code',
     );
     return response;
   };

@@ -74,3 +74,13 @@ String text(Map<String, Object?> body, String field) => body[field] is String
 int number(Map<String, Object?> body, String field) => body[field] is int
     ? body[field]! as int
     : throw ApiError(400, 'invalid_request', '$field is needed');
+
+/// Compares a secret without showing, by how long it takes, where it differs.
+bool sameText(String? given, String expected) {
+  final a = utf8.encode(given ?? ''), b = utf8.encode(expected);
+  var difference = a.length ^ b.length;
+  for (var i = 0; i < b.length; i++) {
+    difference |= b[i] ^ (i < a.length ? a[i] : 0);
+  }
+  return difference == 0;
+}

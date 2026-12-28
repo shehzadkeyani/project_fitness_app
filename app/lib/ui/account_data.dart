@@ -10,6 +10,7 @@ import '../data/local_store.dart';
 import '../logic/custom_plans.dart';
 import '../logic/insights.dart';
 import '../logic/training.dart';
+import '../reminders/reminders.dart';
 import '../sync/sync_engine.dart';
 
 /// The signed-in person's records, kept up to date for every screen.
@@ -54,6 +55,10 @@ class AccountData extends ChangeNotifier {
     follow(store.watchSets(halfYear), (v) => sets = v);
     follow(store.watchLimits(), (v) => limits = v);
     follow(store.watchFoodLimits(), (v) => foodLimits = v);
+    follow(
+      store.watchReminders(),
+      (v) => reminders = ReminderSettings.parse(v),
+    );
     follow(store.watchReplan(PlanKind.workouts), (v) => replanDue = v);
     follow(store.watchReplan(PlanKind.meals), (v) => mealReplanDue = v);
     follow(store.watchMealPlans(), (v) => mealPlans = v);
@@ -200,8 +205,27 @@ class AccountData extends ChangeNotifier {
     final e => hasPaidAccess({
       'status': e.status,
       'trial_ends_at': e.trialEndsAt,
+      'renews_at': e.renewsAt,
     }, store.now()),
   };
+
+  /// Whether they pay now, or were given a subscription.
+  bool get isSubscribed =>
+      const {'active', 'grace'}.contains(entitlement?.status) && canBuildPlans;
+
+  /// Null when they subscribed at some time, so days left mean nothing.
+  int? get freeDaysLeft => switch (entitlement) {
+    final e? when e.status == 'trial' => trialDaysLeft(
+      e.trialEndsAt,
+      store.now(),
+    ),
+    _ => null,
+  };
+
+  /// Why the paid parts are closed.
+  String get closedBecause => entitlement?.status == 'trial'
+      ? 'Your free month has ended.'
+      : 'Your subscription has ended.';
 
   /// Newest first.
   List<WorkoutLog> workouts = const [];
@@ -211,6 +235,7 @@ class AccountData extends ChangeNotifier {
 
   /// Null until answered on this device.
   HealthLimits? limits;
+  ReminderSettings reminders = const ReminderSettings({});
   bool replanDue = false;
 
   /// Null until answered on this device.

@@ -3220,6 +3220,26 @@ class $EntitlementsTable extends Entitlements
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _willRenewMeta = const VerificationMeta(
+    'willRenew',
+  );
+  @override
+  late final GeneratedColumn<int> willRenew = GeneratedColumn<int>(
+    'will_renew',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<String> period = GeneratedColumn<String>(
+    'period',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3229,6 +3249,8 @@ class $EntitlementsTable extends Entitlements
     status,
     renewsAt,
     source,
+    willRenew,
+    period,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3292,6 +3314,18 @@ class $EntitlementsTable extends Entitlements
         source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
+    if (data.containsKey('will_renew')) {
+      context.handle(
+        _willRenewMeta,
+        willRenew.isAcceptableOrUnknown(data['will_renew']!, _willRenewMeta),
+      );
+    }
+    if (data.containsKey('period')) {
+      context.handle(
+        _periodMeta,
+        period.isAcceptableOrUnknown(data['period']!, _periodMeta),
+      );
+    }
     return context;
   }
 
@@ -3329,6 +3363,14 @@ class $EntitlementsTable extends Entitlements
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       ),
+      willRenew: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}will_renew'],
+      ),
+      period: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period'],
+      ),
     );
   }
 
@@ -3348,6 +3390,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
   final String status;
   final String? renewsAt;
   final String? source;
+  final int? willRenew;
+  final String? period;
   const Entitlement({
     required this.id,
     required this.editedAt,
@@ -3356,6 +3400,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
     required this.status,
     this.renewsAt,
     this.source,
+    this.willRenew,
+    this.period,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3370,6 +3416,12 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
     }
     if (!nullToAbsent || source != null) {
       map['source'] = Variable<String>(source);
+    }
+    if (!nullToAbsent || willRenew != null) {
+      map['will_renew'] = Variable<int>(willRenew);
+    }
+    if (!nullToAbsent || period != null) {
+      map['period'] = Variable<String>(period);
     }
     return map;
   }
@@ -3387,6 +3439,12 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
       source: source == null && nullToAbsent
           ? const Value.absent()
           : Value(source),
+      willRenew: willRenew == null && nullToAbsent
+          ? const Value.absent()
+          : Value(willRenew),
+      period: period == null && nullToAbsent
+          ? const Value.absent()
+          : Value(period),
     );
   }
 
@@ -3403,6 +3461,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
       status: serializer.fromJson<String>(json['status']),
       renewsAt: serializer.fromJson<String?>(json['renewsAt']),
       source: serializer.fromJson<String?>(json['source']),
+      willRenew: serializer.fromJson<int?>(json['willRenew']),
+      period: serializer.fromJson<String?>(json['period']),
     );
   }
   @override
@@ -3416,6 +3476,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
       'status': serializer.toJson<String>(status),
       'renewsAt': serializer.toJson<String?>(renewsAt),
       'source': serializer.toJson<String?>(source),
+      'willRenew': serializer.toJson<int?>(willRenew),
+      'period': serializer.toJson<String?>(period),
     };
   }
 
@@ -3427,6 +3489,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
     String? status,
     Value<String?> renewsAt = const Value.absent(),
     Value<String?> source = const Value.absent(),
+    Value<int?> willRenew = const Value.absent(),
+    Value<String?> period = const Value.absent(),
   }) => Entitlement(
     id: id ?? this.id,
     editedAt: editedAt ?? this.editedAt,
@@ -3435,6 +3499,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
     status: status ?? this.status,
     renewsAt: renewsAt.present ? renewsAt.value : this.renewsAt,
     source: source.present ? source.value : this.source,
+    willRenew: willRenew.present ? willRenew.value : this.willRenew,
+    period: period.present ? period.value : this.period,
   );
   Entitlement copyWithCompanion(EntitlementsCompanion data) {
     return Entitlement(
@@ -3447,6 +3513,8 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
       status: data.status.present ? data.status.value : this.status,
       renewsAt: data.renewsAt.present ? data.renewsAt.value : this.renewsAt,
       source: data.source.present ? data.source.value : this.source,
+      willRenew: data.willRenew.present ? data.willRenew.value : this.willRenew,
+      period: data.period.present ? data.period.value : this.period,
     );
   }
 
@@ -3459,14 +3527,25 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
           ..write('trialEndsAt: $trialEndsAt, ')
           ..write('status: $status, ')
           ..write('renewsAt: $renewsAt, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('willRenew: $willRenew, ')
+          ..write('period: $period')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, editedAt, rev, trialEndsAt, status, renewsAt, source);
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    trialEndsAt,
+    status,
+    renewsAt,
+    source,
+    willRenew,
+    period,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3477,7 +3556,9 @@ class Entitlement extends DataClass implements Insertable<Entitlement> {
           other.trialEndsAt == this.trialEndsAt &&
           other.status == this.status &&
           other.renewsAt == this.renewsAt &&
-          other.source == this.source);
+          other.source == this.source &&
+          other.willRenew == this.willRenew &&
+          other.period == this.period);
 }
 
 class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
@@ -3488,6 +3569,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
   final Value<String> status;
   final Value<String?> renewsAt;
   final Value<String?> source;
+  final Value<int?> willRenew;
+  final Value<String?> period;
   final Value<int> rowid;
   const EntitlementsCompanion({
     this.id = const Value.absent(),
@@ -3497,6 +3580,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
     this.status = const Value.absent(),
     this.renewsAt = const Value.absent(),
     this.source = const Value.absent(),
+    this.willRenew = const Value.absent(),
+    this.period = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EntitlementsCompanion.insert({
@@ -3507,6 +3592,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
     required String status,
     this.renewsAt = const Value.absent(),
     this.source = const Value.absent(),
+    this.willRenew = const Value.absent(),
+    this.period = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        editedAt = Value(editedAt),
@@ -3520,6 +3607,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
     Expression<String>? status,
     Expression<String>? renewsAt,
     Expression<String>? source,
+    Expression<int>? willRenew,
+    Expression<String>? period,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3530,6 +3619,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
       if (status != null) 'status': status,
       if (renewsAt != null) 'renews_at': renewsAt,
       if (source != null) 'source': source,
+      if (willRenew != null) 'will_renew': willRenew,
+      if (period != null) 'period': period,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3542,6 +3633,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
     Value<String>? status,
     Value<String?>? renewsAt,
     Value<String?>? source,
+    Value<int?>? willRenew,
+    Value<String?>? period,
     Value<int>? rowid,
   }) {
     return EntitlementsCompanion(
@@ -3552,6 +3645,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
       status: status ?? this.status,
       renewsAt: renewsAt ?? this.renewsAt,
       source: source ?? this.source,
+      willRenew: willRenew ?? this.willRenew,
+      period: period ?? this.period,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3580,6 +3675,12 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (willRenew.present) {
+      map['will_renew'] = Variable<int>(willRenew.value);
+    }
+    if (period.present) {
+      map['period'] = Variable<String>(period.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3596,6 +3697,8 @@ class EntitlementsCompanion extends UpdateCompanion<Entitlement> {
           ..write('status: $status, ')
           ..write('renewsAt: $renewsAt, ')
           ..write('source: $source, ')
+          ..write('willRenew: $willRenew, ')
+          ..write('period: $period, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

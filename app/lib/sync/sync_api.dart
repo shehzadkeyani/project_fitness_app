@@ -34,6 +34,12 @@ class FoodNotFound extends SyncFailure {}
 /// The server has no packaged foods yet.
 class FoodsNotLoaded extends SyncFailure {}
 
+/// Why a subscription cannot be bought right now.
+class CheckoutRefused extends SyncFailure {
+  CheckoutRefused({required this.alreadySubscribed});
+  final bool alreadySubscribed;
+}
+
 /// Hands out sign-in tokens. [refused] is a token the server turned down.
 typedef TokenSource = Future<String> Function({String? refused});
 
@@ -122,6 +128,28 @@ class SyncApi {
   Future<Food> foodByBarcode(String code) async =>
       Food.fromJson(await _call('GET', '/v1/foods/barcode/$code'));
 
+  /// Has the server ask the stores now. The answer arrives with the next pull.
+  Future<void> refreshEntitlement() =>
+      _call('POST', '/v1/me/entitlement/refresh');
+
+  /// The page where this person can pay. [period] is `month` or `year`.
+  Future<Uri> checkout(String period) async => Uri.parse(
+    (await _call(
+          'POST',
+          '/v1/billing/checkout',
+          body: {'period': period},
+        ))['url']!
+        as String,
+  );
+
+  /// Where a card subscription can be changed or cancelled.
+  Future<Uri?> manageSubscription() async {
+    final url = (await _call('GET', '/v1/billing/manage'))['url'];
+    return url is String ? Uri.tryParse(url) : null;
+  }
+
+  Future<void> deleteAccount() => _call('DELETE', '/v1/me');
+
   Future<Map<String, Object?>> _call(
     String method,
     String path, {
@@ -168,6 +196,10 @@ class SyncApi {
           throw PlanRefused(needsSubscription: true);
         case 400 || 409 when path.startsWith('/v1/plans/'):
           throw PlanRefused(needsSubscription: false);
+        case 409 when path == '/v1/billing/checkout':
+          throw CheckoutRefused(
+            alreadySubscribed: response.body.contains('already_subscribed'),
+          );
         case 404 when path.startsWith('/v1/foods/barcode/'):
           throw response.body.contains('foods_not_loaded')
               ? FoodsNotLoaded()

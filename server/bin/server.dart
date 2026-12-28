@@ -22,8 +22,9 @@ Future<void> main() async {
   // Without a second step, only this computer may reach the content manager.
   // A container cannot tell, so docker-compose.yml vouches for its own port.
   final onlyHere =
-      InternetAddress.tryParse(host)?.isLoopback ?? host == 'localhost';
-  if (!secondStep && !onlyHere && env['PORT_IS_LOCAL'] != 'yes') {
+      (InternetAddress.tryParse(host)?.isLoopback ?? host == 'localhost') ||
+      env['PORT_IS_LOCAL'] == 'yes';
+  if (!secondStep && !onlyHere) {
     stderr.writeln('CONTENT_SECOND_STEP=off needs HOST=127.0.0.1');
     exit(64);
   }
@@ -32,6 +33,15 @@ Future<void> main() async {
   // must name it as their issuer.
   final authUrl = requireEnv('AUTH_URL');
   final jwks = env['AUTH_JWKS_URL'] ?? '$authUrl/.well-known/jwks.json';
+
+  final signIn = signInAdminFrom(env);
+  if (signIn == null) {
+    stderr.writeln(
+      'AUTH_ADMIN_KEY is not set, so deleted accounts keep their email '
+      'address in the sign-in service',
+    );
+  }
+  final web = Directory.fromUri(Platform.script.resolve('../web/'));
 
   final content = ContentStore(pool, owner: env['CONTENT_OWNER']);
   final videos = VideoFiles(
@@ -48,11 +58,21 @@ Future<void> main() async {
       foods: FoodStore(pool),
       videos: videos,
       contentSettings: ContentSettings(
-        page: Directory.fromUri(Platform.script.resolve('../web/')),
+        page: web,
         authUrl: authUrl,
         authKey: env['AUTH_PUBLIC_KEY'] ?? '',
         needSecondStep: secondStep,
       ),
+      pages: PublicPages(
+        web,
+        company: env['COMPANY_NAME'],
+        address: env['COMPANY_ADDRESS'],
+        email: env['SUPPORT_EMAIL'],
+        isFinal: env['LEGAL_PAGES'] == 'final',
+      ),
+      billing: billingFrom(env, onlyHere: onlyHere),
+      signIn: signIn,
+      webhookSecret: env['REVENUECAT_WEBHOOK_SECRET'],
       minimumAppBuild: int.parse(env['MINIMUM_APP_BUILD'] ?? '1'),
       log: stdout.writeln,
     ),
