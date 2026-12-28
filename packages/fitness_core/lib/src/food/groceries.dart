@@ -72,6 +72,8 @@ String formatFoodWeight(double grams, UnitSystem units) {
   return oz < 16 ? '${formatNumber(oz)} oz' : '${formatNumber(oz / 16)} lb';
 }
 
+const _plural = {'cup', 'clove', 'slice', 'stalk', 'can'};
+
 /// Such as "1/2 cup (45 g)", "2 (3.5 oz)" or "6 oz".
 String describeAmount(
   double amount,
@@ -81,7 +83,13 @@ String describeAmount(
 ) {
   // Weights are shown in the person's own units.
   if (unit == 'g' || unit == 'oz') return formatFoodWeight(grams, units);
-  final count = [formatAmount(amount), if (unit.isNotEmpty) unit].join(' ');
+  final shown = formatAmount(amount);
+  // "2 cups" and "1 1/2 cups", but "1/2 cup". Tablespoons stay "tbsp".
+  final many = amount > 1 && shown != '1' && _plural.contains(unit);
+  final count = [
+    shown,
+    if (unit.isNotEmpty) many ? '${unit}s' : unit,
+  ].join(' ');
   // A pinch or a teaspoon needs no scale.
   return grams < 15 ? count : '$count (${formatFoodWeight(grams, units)})';
 }

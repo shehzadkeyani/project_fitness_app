@@ -191,7 +191,9 @@ class FoodImport {
         final household = short('household_serving_fulltext', 60);
         final weight = '${formatNumber(size)} ${food.liquid ? 'ml' : 'g'}';
         food.portions.add((
-          household == null ? weight : '${household.toLowerCase()} ($weight)',
+          household == null
+              ? weight
+              : '${household.toLowerCase().replaceFirst('onz', 'oz')} ($weight)',
           size,
         ));
       }

@@ -102,7 +102,10 @@ class PlanSync {
             week,
       ];
       if (wanted.isEmpty) {
-        if (!replan && phase.value != PlanPhase.failed) {
+        // Asked a moment ago and refused: that answer still stands.
+        final done = weeksToPlan(now)
+            .every((w) => have.contains(formatDate(w)));
+        if (!replan && done) {
           phase.value = PlanPhase.idle;
         }
         return false;

@@ -86,10 +86,11 @@ const _tips = <Nutrient, List<_Tip>>{
     _Tip('mushrooms'),
   ],
   Nutrient.b6: [
-    _Tip('chickpeas'),
-    _Tip('bananas'),
+    _Tip.meat('chicken or turkey'),
     _Tip('potatoes'),
-    _Tip.fish('tuna or salmon'),
+    _Tip.fish('salmon'),
+    _Tip('bananas'),
+    _Tip('chickpeas'),
   ],
   Nutrient.b12: [
     _Tip.fish('salmon or tuna'),

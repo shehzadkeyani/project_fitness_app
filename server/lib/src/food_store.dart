@@ -14,6 +14,9 @@ class FoodStore {
   Future<List<Food>> _foods(String sql, Map<String, Object?> values) =>
       _pool.runTx((tx) async {
         await tx.execute('set local role fitness_api');
+        // The word index is always better here. Reading the whole table means
+        // splitting every name into words again.
+        await tx.execute('set local enable_seqscan = off');
         final rows = await tx.execute(Sql.named(sql), parameters: values);
         return [for (final r in rows) _food(r.toColumnMap())];
       });
@@ -28,26 +31,38 @@ class FoodStore {
     if (words.isEmpty || words.join().length < 2) return const [];
     final query = [for (final w in words) w == words.last ? '$w:*' : w]
         .join(' & ');
-    final first = words.first.length > 3 && words.first.endsWith('s')
-        ? words.first.substring(0, words.first.length - 1)
-        : words.first;
-    final values = {'q': query, 'first': '$first%', 'n': limit ~/ 2};
-    // Names that start with what was typed, then plain preparations, then the
-    // shortest names, which are the most general foods.
+    // "chicken breasts" also starts "Chicken, breast, raw".
+    final phrase = [
+      for (final w in words)
+        w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w,
+    ].join('(e?s)?,? ');
+    final values = {
+      'q': query,
+      'head': '^$phrase(e?s)?(,|\$)',
+      'start': '^$phrase',
+      'n': limit ~/ 2,
+    };
+    // The food itself before dishes with it in the name, its plain form before
+    // others, and short names, which are the most general foods, before long.
     final common = _foods(
       'select $_columns from food.foods '
       "where source <> 'branded' "
       "and to_tsvector('english', name) @@ to_tsquery('english', @q) "
-      'order by (name ilike @first) desc, '
+      'order by (name ~* @head) desc, (name ~* @start) desc, '
+      "(name ~* '\\m(raw|nfs|plain|cooked|boiled|brewed|whole)\\M') desc, "
       "(source = 'sr_legacy')::int, length(name), id limit @n",
       values,
     );
+    // A word such as "chocolate" is in tens of thousands of products, so only
+    // the first few thousand found are put in order.
     final brands = _foods(
-      'select $_columns from food.foods '
+      'with found as (select * from food.foods '
       "where source = 'branded' "
       "and to_tsvector('english', name || ' ' || coalesce(brand, '')) "
-      "@@ to_tsquery('english', @q) "
-      'order by (name ilike @first) desc, length(name), id desc limit @n',
+      "@@ to_tsquery('english', @q) limit 3000) "
+      'select $_columns from found '
+      'order by (name ~* @head) desc, (name ~* @start) desc, '
+      'length(name), id desc limit @n',
       values,
     );
     return [...await common, ...await brands];
