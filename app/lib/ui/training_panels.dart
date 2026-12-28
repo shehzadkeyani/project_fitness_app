@@ -19,7 +19,9 @@ class TodayWorkout extends StatelessWidget {
     final now = data.store.now();
     final today = formatDate(now);
     final plan = planFor(data, weekStart(now));
-    if (plan == null || data.limits == null || data.training == null) {
+    if (plan == null ||
+        (!data.ownWorkoutsOn(today) &&
+            (data.limits == null || data.training == null))) {
       return const PlanNotice();
     }
     bool started(PlanSession s) => workoutFor(s, data.workouts) != null;
@@ -105,7 +107,10 @@ class _SessionCard extends StatelessWidget {
                     Text('Today’s workout', style: theme.textTheme.bodySmall),
                     Text(session.title, style: theme.textTheme.titleLarge),
                     Text(
-                      'About ${session.minutes} min with warm-up and cool-down',
+                      data.items[session.id]?.any((i) => i.block != 'main') ??
+                              false
+                          ? 'About ${session.minutes} min with warm-up and cool-down'
+                          : 'About ${session.minutes} min',
                     ),
                   ],
                 ),
@@ -119,10 +124,11 @@ class _SessionCard extends StatelessWidget {
             ],
           ),
           WorkoutButton(session: session),
-          TextButton(
-            onPressed: () => openSession(context, session.id),
-            child: const Text('See the exercises'),
-          ),
+          if (data.items[session.id]?.isNotEmpty ?? false)
+            TextButton(
+              onPressed: () => openSession(context, session.id),
+              child: const Text('See the exercises'),
+            ),
         ],
       ),
     );

@@ -383,6 +383,33 @@ class _Draft {
   );
 }
 
+/// Puts a warm-up before [main] and a cool-down after it, chosen for the
+/// muscles it uses. Yoga and Tai Chi warm up by themselves.
+List<PlannedItem> aroundWorkout(
+  List<PlannedItem> main, {
+  required int level,
+  HealthLimits limits = const HealthLimits(),
+}) {
+  const own = {TrainingKind.yoga, TrainingKind.taiChi, TrainingKind.mobility};
+  if (main.isEmpty || main.every((i) => own.contains(i.exercise.kind))) {
+    return main;
+  }
+  final builder = _SessionBuilder(
+    DateTime.utc(2024),
+    TrainingSettings(
+      goal: 'stay_fit',
+      styles: const [],
+      days: 1,
+      minutes: minutesOf(main) + 10,
+      level: level,
+      gear: const [],
+    ),
+    limits,
+    const History(),
+  );
+  return builder._wrap(main, _SessionBuilder._musclesOf(main));
+}
+
 /// How long [items] take, with time to change from one to the next.
 int minutesOf(List<PlannedItem> items) {
   var seconds = 0;

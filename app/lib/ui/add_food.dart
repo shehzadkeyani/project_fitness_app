@@ -22,9 +22,22 @@ void openAddFood(BuildContext context, {required String day, MealSlot? slot}) =>
 
 /// Finds a food and logs it. What was eaten lately and favorites take one tap.
 class AddFoodPage extends StatefulWidget {
-  const AddFoodPage({super.key, required this.day, this.slot});
+  const AddFoodPage({
+    super.key,
+    required this.day,
+    this.slot,
+    this.title = 'Add food',
+    this.table,
+    this.add,
+  });
   final String day;
   final MealSlot? slot;
+  final String title;
+
+  /// Where foods go when it is not the log, and how. [add] returns the id of
+  /// the new record in [table].
+  final SyncTable? table;
+  final Future<String> Function(FoodItem item, MealSlot slot)? add;
   @override
   State<AddFoodPage> createState() => _AddFoodPageState();
 }
@@ -81,9 +94,13 @@ class _AddFoodPageState extends State<AddFoodPage> {
     }
   }
 
+  Future<String> _save(AccountData data, FoodItem item) =>
+      widget.add?.call(item, _slot) ??
+      logFood(data.store, item, day: widget.day, slot: _slot);
+
   Future<void> _log(FoodItem item) async {
     final data = AccountScope.of(context);
-    final id = await logFood(data.store, item, day: widget.day, slot: _slot);
+    final id = await _save(data, item);
     if (!mounted) return;
     _confirm('${item['name']} added', [id]);
   }
@@ -101,7 +118,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
             label: 'Undo',
             onPressed: () async {
               for (final id in ids) {
-                await store.delete(foodLogsTable, id);
+                await store.delete(widget.table ?? foodLogsTable, id);
               }
             },
           ),
@@ -111,15 +128,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
 
   Future<void> _logSet(List<Favorite> set) async {
     final data = AccountScope.of(context);
-    final ids = [
-      for (final f in set)
-        await logFood(
-          data.store,
-          itemOfFavorite(f),
-          day: widget.day,
-          slot: _slot,
-        ),
-    ];
+    final ids = [for (final f in set) await _save(data, itemOfFavorite(f))];
     if (mounted) _confirm('${set.first.setName} added', ids);
   }
 
@@ -224,7 +233,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
   Widget build(BuildContext context) {
     final data = AccountScope.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Add food')),
+      appBar: AppBar(title: Text(widget.title)),
       body: PageBody(
         children: [
           Wrap(

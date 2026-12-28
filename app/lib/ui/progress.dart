@@ -290,6 +290,13 @@ class HowWeCalculate extends StatelessWidget {
             'or with the waist and hips for women. It can be several points off for one person, so watch the trend. '
             'If you enter body fat yourself, we show your number instead.',
           ),
+          Text('Predicted results', style: heading),
+          const Text(
+            'A published model of how the body uses energy (Hall and others, The Lancet, 2011), worked out day by day. '
+            'As you lose weight you burn less, so the loss slows down, as it does in real life. We add an estimate of '
+            'muscle gain for people who lift and eat enough protein, and change belly and waist with your fat, using '
+            'your own past measurements when there are enough. Every 2 weeks your weigh-ins correct the prediction.',
+          ),
           const Text(disclaimer),
         ],
       ),

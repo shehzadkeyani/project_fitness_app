@@ -122,6 +122,10 @@ class LocalStore {
             (FieldType.amounts, final v) => amountsFrom(
               jsonDecode(v! as String),
             ),
+            (FieldType.numbers, final v) => [
+              for (final n in jsonDecode(v! as String) as List)
+                (n as num).toDouble(),
+            ],
             (FieldType.real, final v) => (v! as num).toDouble(),
             (_, final v) => v,
           },
@@ -142,7 +146,11 @@ class LocalStore {
       'rev': rev,
       for (final f in table.fields)
         f.name: switch ((f.type, data[f.name])) {
-          (FieldType.textList || FieldType.amounts, final v?) => jsonEncode(v),
+          (
+            FieldType.textList || FieldType.amounts || FieldType.numbers,
+            final v?,
+          ) =>
+            jsonEncode(v),
           (_, final v) => v,
         },
     };
@@ -333,6 +341,53 @@ class LocalStore {
       (db.select(db.waterLogs)
             ..where((t) => t.drunkOn.isBiggerOrEqualValue(from))
             ..orderBy([(t) => OrderingTerm.asc(t.loggedAt)]))
+          .watch();
+
+  /// In the order they were made.
+  Stream<List<CustomPlan>> watchCustomPlans() =>
+      (db.select(db.customPlans)..orderBy([
+            (t) => OrderingTerm.asc(t.createdAt),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+          .watch();
+
+  Stream<List<CustomWorkout>> watchCustomWorkouts() =>
+      (db.select(db.customPlanWorkouts)..orderBy([
+            (t) => OrderingTerm.asc(t.position),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+          .watch();
+
+  Stream<List<CustomExercise>> watchCustomExercises() =>
+      (db.select(db.customPlanExercises)..orderBy([
+            (t) => OrderingTerm.asc(t.position),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+          .watch();
+
+  Stream<List<CustomPlanFood>> watchCustomPlanFoods() =>
+      (db.select(db.customPlanFoods)..orderBy([
+            (t) => OrderingTerm.asc(t.position),
+            (t) => OrderingTerm.asc(t.id),
+          ]))
+          .watch();
+
+  /// The plan chosen most recently is the one in use.
+  Stream<PlanChoice?> watchPlanChoice() =>
+      (db.select(db.planChoices)
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.chosenAt),
+              (t) => OrderingTerm.desc(t.id),
+            ])
+            ..limit(1))
+          .watchSingleOrNull();
+
+  /// Newest first.
+  Stream<List<SavedPrediction>> watchPredictions() =>
+      (db.select(db.predictions)..orderBy([
+            (t) => OrderingTerm.desc(t.madeAt),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
           .watch();
 
   // Kept on this device only.

@@ -97,13 +97,19 @@ class MealPlanService {
 
     final last = week.add(const Duration(days: 6));
     final workouts = <DateTime, double>{};
+    final own = await _ownWorkouts(records);
+    for (var i = 0; own != null && i < 7; i++) {
+      final day = week.add(Duration(days: i));
+      final perKg = own[weekdayOf(day)] ?? 0;
+      if (perKg > 0) workouts[day] = perKg * weight;
+    }
     for (final s in await records.read(
       planSessionsTable,
       where: 'day >= @value::date',
       value: formatDate(week),
     )) {
       final day = parseDate(s.data['day'])!;
-      if (day.isAfter(last)) continue;
+      if (own != null || day.isAfter(last)) continue;
       workouts[day] =
           (workouts[day] ?? 0) +
           sessionCalories(
@@ -195,6 +201,46 @@ class MealPlanService {
     }
     return {'plan_id': planId, 'created': true, 'meals': meals.length};
   });
+
+  /// What each weekday burns for each kg when the person follows a plan of
+  /// their own that has workouts. Null when they follow the suggested one.
+  Future<Map<String, double>?> _ownWorkouts(RecordWriter records) async {
+    final choices = await records.read(planChoicesTable);
+    if (choices.isEmpty) return null;
+    choices.sort(
+      (a, b) => (b.data['chosen_at']! as String).compareTo(
+        a.data['chosen_at']! as String,
+      ),
+    );
+    final planId = choices.first.data['custom_plan_id'] as String?;
+    if (planId == null) return null;
+    if ((await records.read(
+      customPlansTable,
+      where: 'id = @value::uuid',
+      value: planId,
+    )).isEmpty) {
+      return null;
+    }
+    final own = await records.read(
+      customWorkoutsTable,
+      where: 'custom_plan_id = @value::uuid',
+      value: planId,
+    );
+    if (own.isEmpty) return null;
+    final perDay = <String, double>{};
+    for (final w in own) {
+      final perKg = WeeklyWorkout(
+        kind: TrainingKind.fromWire(w.data['kind'])!,
+        minutes: w.data['minutes']! as int,
+        effort: w.data['effort'] as String?,
+        timesAWeek: 1,
+      ).perKg;
+      for (final day in w.data['days']! as List<String>) {
+        perDay[day] = (perDay[day] ?? 0) + perKg;
+      }
+    }
+    return perDay;
+  }
 
   /// The same number for the same text on every machine.
   static int _seed(String text) =>
