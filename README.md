@@ -6,7 +6,7 @@
 
 ---
 
-# Personal Care app
+# Fit Persona app
 
 The new fitness app for iPhone, Android, Windows and Mac is built next to the older React demo above.
 

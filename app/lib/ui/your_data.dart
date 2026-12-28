@@ -94,7 +94,7 @@ class _ExportPageState extends State<ExportPage> {
         data.store,
         email: data.account.email,
       );
-      final name = 'personal-care-${formatDate(data.store.now())}.zip';
+      final name = 'fit-persona-${formatDate(data.store.now())}.zip';
       if (await widget.save(name, bytes, from)) notice = 'Your data was saved.';
     } on Exception {
       notice = 'The file could not be saved. Try another place.';

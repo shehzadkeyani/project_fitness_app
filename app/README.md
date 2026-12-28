@@ -94,6 +94,15 @@ Reminders are set on the device and say nothing about the person. They are worke
 change (`lib/reminders`).
 The export is made on the device from everything in its database (`lib/logic/export.dart`).
 
+## Name and icon
+
+The name people see is `appName` in `lib/config.dart`, and again in the Android manifest, the two
+`Info.plist` files, `windows/runner/main.cpp` and `Runner.rc`. Do not change `ProductName` or `CompanyName`
+in `Runner.rc`: Windows names the app's data folder after them, so people would lose their data and sign-in.
+
+`assets/brand/icon.svg` is the drawing behind every icon. After a change to it, export the icon files in
+`android`, `ios`, `macos` and `windows` again, at the sizes they have now.
+
 ## Releases
 
 Android: put `key.properties` in `android/` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.

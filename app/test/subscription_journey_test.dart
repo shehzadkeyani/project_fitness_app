@@ -416,7 +416,7 @@ void main() {
     await t.settle();
     await t.tap(find.text('Export').last);
     await t.until(() => saved != null);
-    expect(saved!.name, 'personal-care-2027-01-04.zip');
+    expect(saved!.name, 'fit-persona-2027-01-04.zip');
     final files = ZipDecoder().decodeBytes(saved!.bytes);
     expect(files.map((f) => f.name), contains('measurements.csv'));
     await t.end();
