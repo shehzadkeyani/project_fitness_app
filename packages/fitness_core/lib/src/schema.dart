@@ -1,10 +1,24 @@
 import 'body.dart';
+import 'food/food.dart';
+import 'food/nutrients.dart';
 import 'ids.dart';
 import 'measurement_kinds.dart';
+import 'predict/custom_plan.dart';
+import 'predict/prediction.dart';
 import 'time.dart';
 import 'training/exercise.dart';
 
-enum FieldType { text, integer, real, date, instant, textList, uuid }
+enum FieldType {
+  text,
+  integer,
+  real,
+  date,
+  instant,
+  textList,
+  uuid,
+  amounts,
+  numbers,
+}
 
 /// One field of a synced record, with the rules both sides check.
 class Field {
@@ -66,6 +80,20 @@ class Field {
       case FieldType.uuid:
         if (!isUuid(value)) throw InvalidRecord(name, 'must be a record id');
         return value;
+      case FieldType.amounts:
+        return amountsFrom(value) ??
+            (throw InvalidRecord(name, 'must be nutrient amounts'));
+      case FieldType.numbers:
+        if (value is! List || value.isEmpty || value.length > 300) {
+          throw InvalidRecord(name, 'must be a list of up to 300 numbers');
+        }
+        return [
+          for (final v in value)
+            if (v is num && v.isFinite && v >= 0 && v <= 10000)
+              tidy(v.toDouble())
+            else
+              throw InvalidRecord(name, 'must be a list of numbers'),
+        ];
     }
   }
 
@@ -106,6 +134,7 @@ class SyncTable {
     this.fields, {
     this.serverOnly = false,
     this.editOnly = false,
+    this.paid = false,
     this.check,
   });
 
@@ -117,6 +146,9 @@ class SyncTable {
 
   /// Made and removed by the server. Devices may change them.
   final bool editOnly;
+
+  /// Needs a trial or subscription to add or change. Removing never does.
+  final bool paid;
 
   /// Rules that involve more than one field, run after each field passed.
   final void Function(
@@ -344,6 +376,28 @@ const entitlementsTable = SyncTable('entitlements', [
   Field('source', FieldType.text, oneOf: ['apple', 'google', 'stripe']),
 ], serverOnly: true);
 
+/// Whether paid parts are open at [time]. [entitlement] is a record of
+/// [entitlementsTable].
+bool hasPaidAccess(Map<String, Object?> entitlement, DateTime time) =>
+    switch (entitlement['status']) {
+      'active' || 'grace' => true,
+      'trial' => DateTime.parse(
+        entitlement['trial_ends_at']! as String,
+      ).isAfter(time),
+      _ => false,
+    };
+
+/// Whether a change made at [editedAt] was made while paid parts were open. It
+/// may arrive much later, from a device that was offline.
+bool wasPaidFor(Map<String, Object?> entitlement, DateTime editedAt) {
+  final ended = [
+    entitlement['trial_ends_at']! as String,
+    ?entitlement['renews_at'] as String?,
+  ].map(DateTime.parse);
+  return hasPaidAccess(entitlement, editedAt) ||
+      ended.any((e) => editedAt.isBefore(e));
+}
+
 final _kindOfTraining = Field(
   'kind',
   FieldType.text,
@@ -417,6 +471,259 @@ const workoutSetsTable = SyncTable('workout_sets', [
   Field('done_at', FieldType.instant, required: true),
 ]);
 
+/// What was eaten, or can be logged again with one tap. It holds its own copy
+/// of the nutrients for the whole amount, so a later change to the food data
+/// never changes a past day.
+final _foodItem = [
+  Field('food_ref', FieldType.text, maxLength: 80),
+  const Field('name', FieldType.text, required: true, maxLength: 200),
+  const Field('brand', FieldType.text, maxLength: 120),
+  const Field('amount', FieldType.real, required: true, min: 0.01, max: 10000),
+  const Field('unit', FieldType.text, required: true, maxLength: 120),
+  const Field('grams', FieldType.real, min: 0, max: 100000),
+  const Field('nutrients', FieldType.amounts, required: true),
+];
+
+void _checkFoodItem(
+  String id,
+  String userId,
+  Map<String, Object?> data,
+  DateTime now,
+) {
+  final ref = data['food_ref'] as String?;
+  if (ref != null && !isFoodRef(ref)) {
+    throw const InvalidRecord('food_ref', 'is not a food');
+  }
+}
+
+final _mealSlot = Field(
+  'slot',
+  FieldType.text,
+  required: true,
+  oneOf: [for (final s in MealSlot.values) s.wire],
+);
+
+final foodLogsTable = SyncTable('food_logs', [
+  const Field('eaten_on', FieldType.date, required: true),
+  _mealSlot,
+
+  /// Set when a planned meal was ticked off.
+  const Field('plan_meal_id', FieldType.uuid),
+  const Field('logged_at', FieldType.instant, required: true),
+  ..._foodItem,
+], check: _checkFoodItem);
+
+/// Foods saved to log again. Those with the same `set_id` belong together,
+/// such as everything in a usual breakfast.
+final favoritesTable = SyncTable('favorites', [
+  const Field('set_id', FieldType.uuid, required: true),
+  const Field('set_name', FieldType.text, required: true, maxLength: 200),
+  const Field('position', FieldType.integer, required: true, min: 0, max: 100),
+  ..._foodItem,
+], check: _checkFoodItem);
+
+/// A food someone added by hand, for one serving. Only they can see it.
+final customFoodsTable = SyncTable(
+  'custom_foods',
+  const [
+    Field('name', FieldType.text, required: true, maxLength: 200),
+    Field('brand', FieldType.text, maxLength: 120),
+    Field('barcode', FieldType.text, maxLength: 14),
+    Field('serving', FieldType.text, required: true, maxLength: 60),
+    Field('serving_grams', FieldType.real, min: 0.1, max: 10000),
+    Field('nutrients', FieldType.amounts, required: true),
+  ],
+  check: (id, userId, data, now) {
+    final code = data['barcode'] as String?;
+    if (code != null && normalBarcode(code) != code) {
+      throw const InvalidRecord('barcode', 'must be a 14-digit barcode');
+    }
+    final amounts = data['nutrients']! as Amounts;
+    if (amounts[Nutrient.calories.key] == null) {
+      throw const InvalidRecord('nutrients', 'must include calories');
+    }
+  },
+);
+
+const waterLogsTable = SyncTable('water_logs', [
+  Field('drunk_on', FieldType.date, required: true),
+  Field('ml', FieldType.real, required: true, min: 1, max: 5000),
+  Field('logged_at', FieldType.instant, required: true),
+]);
+
+/// One week of meals. Its id follows from the person and the week.
+const mealPlansTable = SyncTable('meal_plans', [
+  Field('week_start', FieldType.date, required: true),
+
+  /// Which answers it was built from. See mealSettingsOf.
+  Field('settings', FieldType.text, required: true, maxLength: 300),
+  Field('rules_version', FieldType.integer, required: true),
+  Field('maintenance', FieldType.integer, required: true),
+  Field('rest_calories', FieldType.integer, required: true),
+  Field('training_calories', FieldType.integer, required: true),
+  Field('average_calories', FieldType.integer, required: true),
+  Field('protein_g', FieldType.integer, required: true),
+
+  /// 1 when the goal asked for less than is safe to plan.
+  Field('raised', FieldType.integer, required: true, min: 0, max: 1),
+], serverOnly: true);
+
+/// Editable so that a person can swap a meal, also without a connection.
+final planMealsTable = SyncTable('plan_meals', [
+  const Field('meal_plan_id', FieldType.uuid, required: true),
+  const Field('day', FieldType.date, required: true),
+  _mealSlot,
+  const Field('position', FieldType.integer, required: true, min: 0, max: 20),
+  const Field('recipe_id', FieldType.text, required: true, maxLength: 60),
+  const Field('servings', FieldType.real, required: true, min: 0.25, max: 10),
+  const Field('swapped_from', FieldType.text, maxLength: 60),
+], editOnly: true);
+
+/// A plan that a person puts together. Its workouts and foods are records of
+/// their own, so two devices can work on it.
+const customPlansTable = SyncTable('custom_plans', [
+  Field('name', FieldType.text, required: true, maxLength: 60),
+  Field('created_at', FieldType.instant, required: true),
+], paid: true);
+
+final _weekdaysField = Field(
+  'days',
+  FieldType.textList,
+  required: true,
+  oneOf: weekdays.keys.toList(),
+);
+
+/// A workout on some days of every week. It holds exercises from the library,
+/// or, with an `effort`, stands for an activity the person named.
+final customWorkoutsTable = SyncTable(
+  'custom_plan_workouts',
+  [
+    const Field('custom_plan_id', FieldType.uuid, required: true),
+    const Field('position', FieldType.integer, required: true, min: 0, max: 50),
+    const Field('title', FieldType.text, required: true, maxLength: 60),
+    _kindOfTraining,
+    _weekdaysField,
+    const Field('minutes', FieldType.integer, required: true, min: 1, max: 600),
+    Field('effort', FieldType.text, oneOf: effortLevels.keys.toList()),
+
+    /// 1 adds a warm-up and cool-down by itself.
+    const Field('warm_up', FieldType.integer, required: true, min: 0, max: 1),
+  ],
+  paid: true,
+  check: _checkDays,
+);
+
+const customExercisesTable = SyncTable(
+  'custom_plan_exercises',
+  [
+    Field('custom_workout_id', FieldType.uuid, required: true),
+    Field('position', FieldType.integer, required: true, min: 0, max: 100),
+    _exerciseId,
+    Field('sets', FieldType.integer, required: true, min: 1, max: 20),
+    Field('reps', FieldType.integer, min: 1, max: 200),
+    Field('seconds', FieldType.integer, min: 1, max: 14400),
+    Field('rest_seconds', FieldType.integer, required: true, min: 0, max: 900),
+  ],
+  paid: true,
+  check: _checkDose,
+);
+
+final customPlanFoodsTable = SyncTable(
+  'custom_plan_foods',
+  [
+    const Field('custom_plan_id', FieldType.uuid, required: true),
+    _weekdaysField,
+    _mealSlot,
+    const Field(
+      'position',
+      FieldType.integer,
+      required: true,
+      min: 0,
+      max: 1000,
+    ),
+    ..._foodItem,
+  ],
+  paid: true,
+  check: (id, userId, data, now) {
+    _checkDays(id, userId, data, now);
+    _checkFoodItem(id, userId, data, now);
+  },
+);
+
+void _checkDays(
+  String id,
+  String userId,
+  Map<String, Object?> data,
+  DateTime now,
+) {
+  if ((data['days']! as List).isEmpty) {
+    throw const InvalidRecord('days', 'needs at least one day');
+  }
+}
+
+void _checkDose(
+  String id,
+  String userId,
+  Map<String, Object?> data,
+  DateTime now,
+) {
+  if ((data['reps'] == null) == (data['seconds'] == null)) {
+    throw const InvalidRecord('reps', 'or seconds is needed, not both');
+  }
+}
+
+/// Which plan a person follows. The latest `chosen_at` counts, and no plan id
+/// means the suggested one. Choosing stays free, so a saved plan can still be
+/// followed after the trial.
+const planChoicesTable = SyncTable('plan_choices', [
+  Field('custom_plan_id', FieldType.uuid),
+  Field('started_on', FieldType.date, required: true),
+  Field('chosen_at', FieldType.instant, required: true),
+]);
+
+/// A prediction as it was shown, one value a week, with what it was made from
+/// so that it can be explained and compared with what really happened.
+final predictionsTable = SyncTable(
+  'predictions',
+  const [
+    /// Empty for the suggested plan.
+    Field('custom_plan_id', FieldType.uuid),
+    Field('plan_name', FieldType.text, required: true, maxLength: 60),
+    Field('starts_on', FieldType.date, required: true),
+    Field(
+      'days',
+      FieldType.integer,
+      required: true,
+      min: shortestPrediction,
+      max: longestPrediction,
+    ),
+    Field('made_at', FieldType.instant, required: true),
+    Field('engine_version', FieldType.integer, required: true),
+    Field('female', FieldType.integer, required: true, min: 0, max: 1),
+    Field('age', FieldType.integer, required: true, min: 18, max: 130),
+    Field('height_cm', FieldType.real, required: true),
+    Field('weight_kg', FieldType.real, required: true),
+    Field('fat_percent', FieldType.real),
+    Field('activity', FieldType.real, required: true),
+    Field('intake_change', FieldType.real, required: true),
+    Field('activity_change', FieldType.real, required: true),
+    Field('muscle_per_day', FieldType.real, required: true),
+    Field('carb_share', FieldType.real, required: true),
+    Field('correction', FieldType.real, required: true),
+    Field('low', FieldType.numbers, required: true),
+    Field('middle', FieldType.numbers, required: true),
+    Field('high', FieldType.numbers, required: true),
+  ],
+  paid: true,
+  check: (id, userId, data, now) {
+    final count = (data['middle']! as List).length;
+    if ((data['low']! as List).length != count ||
+        (data['high']! as List).length != count) {
+      throw const InvalidRecord('middle', 'must be as long as low and high');
+    }
+  },
+);
+
 /// Every synced table. Names here are the only ones ever put into SQL.
 final syncTables = <String, SyncTable>{
   for (final t in [
@@ -431,6 +738,18 @@ final syncTables = <String, SyncTable>{
     planItemsTable,
     workoutLogsTable,
     workoutSetsTable,
+    foodLogsTable,
+    favoritesTable,
+    customFoodsTable,
+    waterLogsTable,
+    mealPlansTable,
+    planMealsTable,
+    customPlansTable,
+    customWorkoutsTable,
+    customExercisesTable,
+    customPlanFoodsTable,
+    planChoicesTable,
+    predictionsTable,
   ])
     t.name: t,
 };

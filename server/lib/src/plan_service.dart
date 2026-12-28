@@ -40,6 +40,47 @@ class PlanRequest {
   final bool rebuild;
 }
 
+/// Refuses any week other than the ones that are planned on [today].
+void checkPlanDates({
+  required DateTime week,
+  required DateTime today,
+  required DateTime now,
+}) {
+  final serverDay = DateTime.utc(now.year, now.month, now.day);
+  if (today.difference(serverDay).inDays.abs() > 1 ||
+      !weeksToPlan(today).contains(week)) {
+    throw const ApiError(
+      400,
+      'invalid_request',
+      'Plans are made for this week, and from Friday for the next',
+    );
+  }
+}
+
+/// Refuses new plans once the trial or subscription is over.
+Future<void> checkPlanAccess(RecordWriter records) async {
+  final access = (await records.read(entitlementsTable)).single.data;
+  if (!hasPaidAccess(access, records.now)) {
+    throw const ApiError(
+      402,
+      'subscription_required',
+      'New weekly plans need a subscription',
+    );
+  }
+}
+
+/// The type of the goal in use, the one chosen last.
+Future<String?> currentGoal(RecordWriter records) async {
+  final goals = await records.read(goalsTable);
+  goals.sort((a, b) {
+    final byTime = (b.data['activated_at']! as String).compareTo(
+      a.data['activated_at']! as String,
+    );
+    return byTime != 0 ? byTime : b.id.compareTo(a.id);
+  });
+  return goals.firstOrNull?.data['type'] as String?;
+}
+
 /// How many past weeks count toward progress.
 const _weeksBack = 26;
 
@@ -55,19 +96,7 @@ class PlanService {
     PlanRequest request,
   ) => _store.asWriter(userId, (records) async {
     final week = request.week, today = request.today;
-    final serverDay = DateTime.utc(
-      records.now.year,
-      records.now.month,
-      records.now.day,
-    );
-    if (today.difference(serverDay).inDays.abs() > 1 ||
-        !weeksToPlan(today).contains(week)) {
-      throw const ApiError(
-        400,
-        'invalid_request',
-        'Plans are made for this week, and from Friday for the next',
-      );
-    }
+    checkPlanDates(week: week, today: today, now: records.now);
     final planId = derivedId(userId, 'plan/${formatDate(week)}');
     final existing = await records.read(
       plansTable,
@@ -77,7 +106,7 @@ class PlanService {
     if (existing.isNotEmpty && !request.rebuild) {
       return {'plan_id': planId, 'created': false};
     }
-    await _checkAccess(records);
+    await checkPlanAccess(records);
     final settings = await _settings(records);
     final started = await records.read(
       workoutLogsTable,
@@ -146,37 +175,9 @@ class PlanService {
     return {'plan_id': planId, 'created': true};
   });
 
-  Future<void> _checkAccess(RecordWriter records) async {
-    final access = (await records.read(entitlementsTable)).single.data;
-    final allowed = switch (access['status']) {
-      'active' || 'grace' => true,
-      'trial' => DateTime.parse(
-        access['trial_ends_at']! as String,
-      ).isAfter(records.now),
-      _ => false,
-    };
-    if (!allowed) {
-      throw const ApiError(
-        402,
-        'subscription_required',
-        'New weekly plans need a subscription',
-      );
-    }
-  }
-
   Future<TrainingSettings> _settings(RecordWriter records) async {
     final profile = (await records.read(profilesTable)).firstOrNull?.data;
-    final goals = await records.read(goalsTable);
-    goals.sort((a, b) {
-      final byTime = (b.data['activated_at']! as String).compareTo(
-        a.data['activated_at']! as String,
-      );
-      return byTime != 0 ? byTime : b.id.compareTo(a.id);
-    });
-    final settings = trainingSettingsOf(
-      profile,
-      goals.firstOrNull?.data['type'] as String?,
-    );
+    final settings = trainingSettingsOf(profile, await currentGoal(records));
     if (settings == null) {
       throw const ApiError(
         409,

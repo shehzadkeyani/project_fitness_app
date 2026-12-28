@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/local_store.dart';
 import 'account_data.dart';
 import 'home.dart';
 import 'widgets.dart';
@@ -77,9 +78,13 @@ class _HealthCheckFormState extends State<HealthCheckForm> {
       final plans = data.account.plans;
       unawaited(
         before != null || data.plans.isNotEmpty
-            ? plans.replan()
+            ? plans.replan(PlanKind.workouts)
             : plans.retry(),
       );
+      // Pregnancy changes how much to eat.
+      if (before != null && before.pregnant != limits.pregnant) {
+        unawaited(plans.replan(PlanKind.meals));
+      }
       widget.onSaved();
     }
 

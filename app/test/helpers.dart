@@ -146,6 +146,18 @@ Future<void> backToVersion(AppDatabase db, int version) async {
     (3, 'plan_session_items'),
     (3, 'workout_logs'),
     (3, 'workout_sets'),
+    (4, 'food_logs'),
+    (4, 'favorites'),
+    (4, 'custom_foods'),
+    (4, 'water_logs'),
+    (4, 'meal_plans'),
+    (4, 'plan_meals'),
+    (5, 'custom_plans'),
+    (5, 'custom_plan_workouts'),
+    (5, 'custom_plan_exercises'),
+    (5, 'custom_plan_foods'),
+    (5, 'plan_choices'),
+    (5, 'predictions'),
   ]) {
     if (added > version) await db.customStatement('DROP TABLE $table');
   }

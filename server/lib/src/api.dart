@@ -7,7 +7,9 @@ import 'api_error.dart';
 import 'auth.dart';
 import 'content_api.dart';
 import 'content_store.dart';
+import 'food_store.dart';
 import 'http_helpers.dart';
+import 'meal_plan_service.dart';
 import 'plan_service.dart';
 import 'rate_limiter.dart';
 import 'sync_store.dart';
@@ -19,17 +21,22 @@ Handler buildApi({
   required SyncStore store,
   required TokenVerifier verifier,
   required ContentStore content,
+  required FoodStore foods,
   required VideoFiles videos,
   required ContentSettings contentSettings,
   RateLimiter? limiter,
+  RateLimiter? searchLimiter,
   int minimumAppBuild = 1,
   void Function(String line)? log,
 }) {
   final limit = limiter ?? RateLimiter();
+  // Searching costs the database more than anything else here.
+  final searchLimit = searchLimiter ?? RateLimiter(limit: 60);
 
   Handler signedIn(
-    Future<Object?> Function(Request request, String userId) body,
-  ) => (request) async {
+    Future<Object?> Function(Request request, String userId) body, {
+    RateLimiter? also,
+  }) => (request) async {
     final build = int.tryParse(request.headers['x-app-build'] ?? '');
     if (build != null && build < minimumAppBuild) {
       throw const ApiError(
@@ -43,7 +50,7 @@ Handler buildApi({
     if (userId == null) {
       throw const ApiError(401, 'signed_out', 'Please sign in again');
     }
-    final wait = limit.check(userId);
+    final wait = limit.check(userId) ?? also?.check(userId);
     if (wait != null) {
       throw ApiError(
         429,
@@ -117,6 +124,53 @@ Handler buildApi({
             return PlanService(store).weekly(userId, wanted);
           }),
         )
+        ..post(
+          '/v1/plans/meals',
+          signedIn((request, userId) async {
+            final wanted = MealPlanRequest.fromJson(await readJson(request));
+            await content.refreshLibrary();
+            return MealPlanService(store).weekly(userId, wanted);
+          }),
+        )
+        ..get(
+          '/v1/foods/search',
+          signedIn((request, _) async {
+            final text = request.url.queryParameters['q'] ?? '';
+            if (text.length > 100) {
+              throw const ApiError(
+                400,
+                'invalid_request',
+                'The search is too long',
+              );
+            }
+            return {
+              'foods': [for (final f in await foods.search(text)) f.toJson()],
+              'list': (await foods.state()).wire,
+            };
+          }, also: searchLimit),
+        )
+        ..get(
+          '/v1/foods/barcode/<code>',
+          signedIn((request, _) async {
+            final code = normalBarcode(request.params['code']!);
+            final food = code == null ? null : await foods.byBarcode(code);
+            if (food == null) {
+              if (await foods.state() != FoodListState.all) {
+                throw const ApiError(
+                  404,
+                  'foods_not_loaded',
+                  'The packaged foods are not loaded yet',
+                );
+              }
+              throw const ApiError(
+                404,
+                'food_not_found',
+                'This product is not in the food data',
+              );
+            }
+            return food.toJson();
+          }, also: searchLimit),
+        )
         ..get(
           '/v1/me/entitlement',
           signedIn((request, userId) => store.entitlement(userId)),
@@ -125,6 +179,7 @@ Handler buildApi({
   addContentRoutes(
     router,
     store: content,
+    foods: foods,
     videos: videos,
     verifier: verifier,
     settings: contentSettings,
@@ -160,6 +215,7 @@ Handler buildApi({
       });
     }
     log?.call(
+      // The path never holds what someone searched for.
       '${request.method} /${request.url.path} ${response.statusCode} ${timer.elapsedMilliseconds}ms $code',
     );
     return response;

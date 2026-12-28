@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/local_store.dart';
 import 'account_data.dart';
 import 'labels.dart';
 import 'widgets.dart';
@@ -403,15 +406,53 @@ class FoodForm extends StatefulWidget {
 }
 
 class _FoodFormState extends State<FoodForm> {
-  late String? _diet = AccountScope.of(context).profile?.dietType;
-  late String? _meals = AccountScope.of(context).profile?.mealsPerDay
-      ?.toString();
+  String? _diet;
+  String? _meals;
+  Set<String> _allergies = {};
+  final _avoid = TextEditingController();
+  bool _loaded = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loaded) return;
+    _loaded = true;
+    final data = AccountScope.of(context);
+    _diet = data.profile?.dietType;
+    _meals = data.profile?.mealsPerDay?.toString();
+    _allergies = {...?data.foodLimits?.allergies};
+    _avoid.text = data.foodLimits?.avoid.join(', ') ?? '';
+  }
+
+  @override
+  void dispose() {
+    _avoid.dispose();
+    super.dispose();
+  }
 
   Future<void> _save() async {
-    await updateProfile(AccountScope.of(context), {
-      'diet_type': _diet,
-      'meals_per_day': _meals == null ? null : int.parse(_meals!),
-    });
+    final data = AccountScope.of(context);
+    final before = data.foodLimits;
+    final limits = FoodLimits(
+      allergies: _allergies,
+      avoid: FoodLimits.parseAvoid(_avoid.text),
+    );
+    final meals = _meals == null ? null : int.parse(_meals!);
+    final changed =
+        '${before?.toJson()}' != '${limits.toJson()}' ||
+        _diet != data.profile?.dietType ||
+        meals != data.profile?.mealsPerDay;
+    await updateProfile(data, {'diet_type': _diet, 'meals_per_day': meals});
+    await data.store.saveFoodLimits(limits);
+    // An allergy has to leave the plan at once, so this does not ask first.
+    if (changed) {
+      final plans = data.account.plans;
+      unawaited(
+        data.mealPlans.isNotEmpty
+            ? plans.replan(PlanKind.meals)
+            : plans.retry(),
+      );
+    }
     widget.onSaved();
   }
 
@@ -426,11 +467,32 @@ class _FoodFormState extends State<FoodForm> {
         value: _diet,
         onChanged: (v) => setState(() => _diet = v),
       ),
+      MultiChoiceField(
+        title: 'Any allergies? Leave empty if not.',
+        options: allergens,
+        values: _allergies,
+        onChanged: (v) => setState(() => _allergies = v),
+      ),
+      TextField(
+        key: const Key('avoid'),
+        controller: _avoid,
+        maxLength: 300,
+        maxLines: null,
+        decoration: const InputDecoration(
+          labelText: 'Other foods to leave out',
+          hintText: 'Mushrooms, olives',
+          counterText: '',
+        ),
+      ),
       ChoiceField(
         title: 'Meals and snacks a day',
         options: {for (var i = 2; i <= 6; i++) '$i': '$i'},
-        value: _meals,
+        value: _meals ?? '$defaultMealsPerDay',
         onChanged: (v) => setState(() => _meals = v),
+      ),
+      const Text(
+        'Allergies and foods to leave out stay on this device. They are sent when meals are planned, and our '
+        'servers do not keep them. With a serious allergy, always check the labels yourself.',
       ),
       FilledButton(onPressed: _save, child: const Text('Save')),
     ],

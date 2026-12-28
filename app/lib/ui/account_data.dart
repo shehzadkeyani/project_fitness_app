@@ -7,6 +7,7 @@ import '../app_state.dart';
 import '../config.dart';
 import '../data/database.dart';
 import '../data/local_store.dart';
+import '../logic/custom_plans.dart';
 import '../logic/insights.dart';
 import '../logic/training.dart';
 import '../sync/sync_engine.dart';
@@ -19,6 +20,7 @@ class AccountData extends ChangeNotifier {
       _subscriptions.add(
         stream.listen((value) {
           set(value);
+          _own = null;
           _arrived.add(index);
           notifyListeners();
         }),
@@ -40,23 +42,50 @@ class AccountData extends ChangeNotifier {
     );
     final halfYear = formatInstant(today.subtract(const Duration(days: 183)));
     follow(store.watchPlans(), (v) => plans = v);
-    follow(store.watchSessions(lastWeek), (v) => sessions = v);
+    follow(store.watchSessions(lastWeek), (v) => suggestedSessions = v);
     follow(store.watchPlanItems(lastWeek), (v) {
       final bySession = <String, List<PlanItem>>{};
       for (final i in v) {
         (bySession[i.planSessionId] ??= []).add(i);
       }
-      items = bySession;
+      _suggestedItems = bySession;
     });
     follow(store.watchWorkouts(), (v) => workouts = v);
     follow(store.watchSets(halfYear), (v) => sets = v);
     follow(store.watchLimits(), (v) => limits = v);
-    follow(store.watchReplan(), (v) => replanDue = v);
+    follow(store.watchFoodLimits(), (v) => foodLimits = v);
+    follow(store.watchReplan(PlanKind.workouts), (v) => replanDue = v);
+    follow(store.watchReplan(PlanKind.meals), (v) => mealReplanDue = v);
+    follow(store.watchMealPlans(), (v) => mealPlans = v);
+    follow(store.watchPlanMeals(lastWeek), (v) => suggestedMeals = v);
+    follow(
+      store.watchFoodLogs(
+        formatDate(DateTime(today.year, today.month, today.day - 35)),
+      ),
+      (v) => foodLogs = v,
+    );
+    follow(store.watchFavorites(), (v) => favorites = v);
+    follow(store.watchCustomFoods(), (v) => customFoods = v);
+    follow(store.watchWater(lastWeek), (v) => water = v);
+    follow(store.watchCustomPlans(), (v) => customPlans = v);
+    follow(store.watchCustomWorkouts(), (v) => customWorkouts = v);
+    follow(store.watchCustomExercises(), (v) {
+      final byWorkout = <String, List<CustomExercise>>{};
+      for (final e in v) {
+        (byWorkout[e.customWorkoutId] ??= []).add(e);
+      }
+      customExercises = byWorkout;
+    });
+    follow(store.watchCustomPlanFoods(), (v) => customPlanFoods = v);
+    follow(store.watchPlanChoice(), (v) => planChoice = v);
+    follow(store.watchPredictions(), (v) => predictions = v);
     follow(store.watchConsents(), (v) => consents = v);
     follow(store.watchEntitlement(), (v) => entitlement = v);
     follow(store.watchOutbox(), (v) => outbox = v);
     sync.phase.addListener(_phaseChanged);
-    account.plans.phase.addListener(notifyListeners);
+    for (final k in PlanKind.values) {
+      account.plans.phaseOf(k).addListener(notifyListeners);
+    }
     account.content.addListener(notifyListeners);
     unawaited(_checkSynced());
     // If the account closes meanwhile, the next start does it.
@@ -77,11 +106,102 @@ class AccountData extends ChangeNotifier {
   List<Measurement> measurements = const [];
   List<Plan> plans = const [];
 
-  /// From last week on, in order.
-  List<PlanSession> sessions = const [];
+  /// What the server suggested, from last week on, in order.
+  List<PlanSession> suggestedSessions = const [];
+  Map<String, List<PlanItem>> _suggestedItems = const {};
+
+  /// The sessions to follow, from last week on, in order: the suggested ones,
+  /// or those of the person's own plan from the day it was chosen.
+  List<PlanSession> get sessions => _following.sessions;
 
   /// The exercises of each session, by session id.
-  Map<String, List<PlanItem>> items = const {};
+  Map<String, List<PlanItem>> get items => _following.items;
+
+  /// Whether the server planned [item], so that it can be swapped.
+  bool isSuggested(PlanItem item) =>
+      _suggestedItems[item.planSessionId]?.any((i) => i.id == item.id) ?? false;
+
+  /// The exercises of a suggested session.
+  List<PlanItem> suggestedItemsOf(String sessionId) =>
+      _suggestedItems[sessionId] ?? const [];
+
+  /// In the order they were made.
+  List<CustomPlan> customPlans = const [];
+  List<CustomWorkout> customWorkouts = const [];
+
+  /// By workout.
+  Map<String, List<CustomExercise>> customExercises = const {};
+  List<CustomPlanFood> customPlanFoods = const [];
+  PlanChoice? planChoice;
+
+  /// Newest first.
+  List<SavedPrediction> predictions = const [];
+
+  /// The person's own plan that is followed now, or null for the suggested one.
+  CustomPlan? get ownPlan =>
+      customPlans.where((p) => p.id == planChoice?.customPlanId).firstOrNull;
+  List<CustomWorkout> workoutsOf(String planId) => [
+    for (final w in customWorkouts)
+      if (w.customPlanId == planId) w,
+  ];
+  List<CustomPlanFood> foodsOf(String planId) => [
+    for (final f in customPlanFoods)
+      if (f.customPlanId == planId) f,
+  ];
+
+  /// Whether [day] is trained by the person's own plan. A plan without
+  /// workouts leaves the suggested ones in place, and the same goes for food.
+  bool ownWorkoutsOn(String day) =>
+      _isOwn(day) && workoutsOf(ownPlan!.id).isNotEmpty;
+  bool ownFoodOn(String day) => _isOwn(day) && foodsOf(ownPlan!.id).isNotEmpty;
+  bool _isOwn(String day) =>
+      ownPlan != null && day.compareTo(planChoice!.startedOn) >= 0;
+
+  ({List<PlanSession> sessions, Map<String, List<PlanItem>> items})? _own;
+  ({List<PlanSession> sessions, Map<String, List<PlanItem>> items})
+  get _following => _own ??= _follow();
+
+  ({List<PlanSession> sessions, Map<String, List<PlanItem>> items}) _follow() {
+    final suggested = (sessions: suggestedSessions, items: _suggestedItems);
+    final own = ownPlan;
+    final mine = own == null ? const <CustomWorkout>[] : workoutsOf(own.id);
+    if (mine.isEmpty) return suggested;
+    final started = parseDate(planChoice!.startedOn)!;
+    final thisWeek = weekStart(store.now());
+    final lastWeek = thisWeek.subtract(const Duration(days: 7));
+    final made = sessionsOf(
+      mine,
+      customExercises,
+      from: started.isAfter(lastWeek) ? started : lastWeek,
+      to: thisWeek.add(const Duration(days: 13)),
+      level: suits.level,
+      limits: suits.limits,
+    );
+    final begun = {for (final w in workouts) w.planSessionId};
+    return (
+      sessions: [
+        // What came before the switch, or was already under way, stays.
+        for (final s in suggestedSessions)
+          if (s.day.compareTo(planChoice!.startedOn) < 0 ||
+              begun.contains(s.id))
+            s.copyWith(
+              planId: ownWeekId(own!.id, weekStart(DateTime.parse(s.day))),
+            ),
+        ...made.sessions,
+      ]..sort((a, b) => a.day.compareTo(b.day)),
+      items: {..._suggestedItems, ...made.items},
+    );
+  }
+
+  /// Whether plans of one's own and predictions can be made. True until this
+  /// device has heard about the subscription.
+  bool get canBuildPlans => switch (entitlement) {
+    null => true,
+    final e => hasPaidAccess({
+      'status': e.status,
+      'trial_ends_at': e.trialEndsAt,
+    }, store.now()),
+  };
 
   /// Newest first.
   List<WorkoutLog> workouts = const [];
@@ -92,6 +212,33 @@ class AccountData extends ChangeNotifier {
   /// Null until answered on this device.
   HealthLimits? limits;
   bool replanDue = false;
+
+  /// Null until answered on this device.
+  FoodLimits? foodLimits;
+  bool mealReplanDue = false;
+  List<MealPlan> mealPlans = const [];
+
+  /// What the server suggested, from last week on, in the order they are eaten.
+  List<PlanMeal> suggestedMeals = const [];
+
+  /// The suggested meals to follow. None on days when the person's own plan
+  /// says what to eat, except those already ticked.
+  List<PlanMeal> get planMeals {
+    if (ownPlan == null) return suggestedMeals;
+    final eaten = {for (final l in foodLogs) l.planMealId};
+    return [
+      for (final m in suggestedMeals)
+        if (!ownFoodOn(m.day) || eaten.contains(m.id)) m,
+    ];
+  }
+
+  /// From the last five weeks, oldest first.
+  List<FoodLog> foodLogs = const [];
+  List<Favorite> favorites = const [];
+  List<CustomFood> customFoods = const [];
+
+  /// From last week on, oldest first.
+  List<WaterLog> water = const [];
 
   /// Null until the person has said how they like to train.
   TrainingSettings? get training => TrainingSettings.from(
@@ -157,7 +304,9 @@ class AccountData extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     sync.phase.removeListener(_phaseChanged);
-    account.plans.phase.removeListener(notifyListeners);
+    for (final k in PlanKind.values) {
+      account.plans.phaseOf(k).removeListener(notifyListeners);
+    }
     account.content.removeListener(notifyListeners);
     for (final s in _subscriptions) {
       unawaited(s.cancel());

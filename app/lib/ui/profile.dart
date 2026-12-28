@@ -97,7 +97,7 @@ class ProfileTab extends StatelessWidget {
               item(
                 Icons.restaurant,
                 'Food',
-                dietLabels[profile.dietType] ?? 'Not set yet',
+                _foodSummary(data),
                 () => openForm(
                   context,
                   'Food',
@@ -173,6 +173,19 @@ class ProfileTab extends StatelessWidget {
     return parts.isEmpty ? 'Nothing to work around' : parts.join(', ');
   }
 
+  static String _foodSummary(AccountData data) {
+    final limits = data.foodLimits;
+    return [
+      dietLabels[data.profile!.dietType] ?? 'Not set yet',
+      if (limits == null)
+        'allergies not answered on this device'
+      else ...[
+        for (final a in limits.allergies) 'no ${allergens[a]!.toLowerCase()}',
+        for (final a in limits.avoid) 'no $a',
+      ],
+    ].join(', ');
+  }
+
   static String _goalSummary(AccountData data) {
     final goal = goalLabels[data.goal?.type] ?? 'No goal yet';
     final count = data.targets.length;
@@ -187,6 +200,11 @@ class ProfileTab extends StatelessWidget {
     if (table == workoutLogsTable.name || table == workoutSetsTable.name) {
       return 'Workout';
     }
+    if (table == foodLogsTable.name) return 'Food you logged';
+    if (table == favoritesTable.name) return 'Favorite food';
+    if (table == customFoodsTable.name) return 'Food you added';
+    if (table == waterLogsTable.name) return 'Water';
+    if (table == planMealsTable.name) return 'Swapped meal';
     if (table != measurementsTable.name) {
       return table == 'goals' ? 'Goal' : 'Profile';
     }

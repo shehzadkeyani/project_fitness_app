@@ -18,9 +18,18 @@ const GEAR = { full_gym: 'Full gym only', dumbbells: 'Dumbbells', barbell: 'Barb
 const LOADS = { none: 'Body weight', barbell: 'Barbell', dumbbells: 'Two dumbbells', single: 'One dumbbell or kettlebell', machine: 'Machine or cable', band: 'Band' };
 const FOCUS = { strength: 'Strength', flexibility: 'Flexibility', relaxation: 'Relaxation' };
 const LICENSES = ['Our own video', 'Public domain (US government)', 'Pexels license', 'CC BY 4.0', 'CC BY-SA 4.0', 'Written permission from the owner'];
+// Recipes.
+const MEALS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
+const AISLES = { produce: 'Fruit and vegetables', protein: 'Meat, fish and tofu', dairy: 'Dairy and eggs', grains: 'Bread, grains and pasta', pantry: 'Cans, nuts and oils', frozen: 'Frozen', spices: 'Herbs, spices and sauces' };
+const ALLERGENS = { milk: 'Milk', egg: 'Eggs', fish: 'Fish', shellfish: 'Shellfish', tree_nuts: 'Tree nuts', peanuts: 'Peanuts', wheat: 'Wheat', soy: 'Soy', sesame: 'Sesame' };
 const YES_NO = { yes: 'Yes', no: 'No' };
-const ROLES = { owner: 'Owner: everything', editor: 'Editor: add and change drafts', reviewer: 'Reviewer: confirm safety answers' };
-const FIELD_NAMES = { id: 'Name', name: 'Name', kind: 'Type', slot: 'Job', level: 'Level', cues: 'Instructions', seconds: 'Seconds', muscles: 'Muscles', load: 'Weight', each_side: 'Sides', pregnancy_safe: 'Pregnancy', gentle: 'Gentle', strains: 'Body areas', gear: 'Equipment', max_reps: 'Most reps', easier: 'Easier version', focus: 'Yoga focus', video: 'Video', check: 'Safety' };
+const ROLES = { owner: 'Owner: everything', editor: 'Editor: add and change drafts', reviewer: 'Reviewer: confirm safety and diet answers' };
+const FIELD_NAMES = { id: 'Name', name: 'Name', kind: 'Type', slot: 'Job', level: 'Level', cues: 'Instructions', seconds: 'Seconds', muscles: 'Muscles', load: 'Weight', each_side: 'Sides', pregnancy_safe: 'Pregnancy', gentle: 'Gentle', strains: 'Body areas', gear: 'Equipment', max_reps: 'Most reps', easier: 'Easier version', focus: 'Yoga focus', video: 'Video', check: 'Safety', slots: 'Meals', ingredients: 'Ingredients', steps: 'Steps', minutes: 'Minutes', servings: 'Servings', vegetarian: 'Vegetarian', vegan: 'Vegan', halal: 'Halal', allergens: 'Allergens' };
+// What differs between the two kinds of content.
+const CONTENT = {
+  exercise: { path: '/exercises', page: 'exercises', one: 'exercise', a: 'an exercise', many: 'Exercises', expert: 'trainer', answers: 'safety answers', past: 'Past workouts' },
+  recipe: { path: '/recipes', page: 'recipes', one: 'recipe', a: 'a recipe', many: 'Recipes', expert: 'dietitian', answers: 'diet answers', past: 'Meals already planned' },
+};
 const CHUNK = 4 * 1024 * 1024;
 const MAX_BYTES = 500 * 1024 * 1024;
 
@@ -162,7 +171,7 @@ function askForm(label, input, action, work, ...rest) {
     h('label', { className: 'field' }, label, input),
     problem,
     submit,
-    ...rest,
+    ...rest.filter(Boolean),
   );
 }
 
@@ -250,10 +259,11 @@ async function route() {
   document.getElementById('notice').textContent = '';
   const [page, id] = location.hash.slice(1).split('/');
   try {
-    if (page === 'exercise' && id) await showEditor(decodeURIComponent(id));
-    else if (page === 'new') showNew();
+    if (CONTENT[page] && id) await showEditor(page, decodeURIComponent(id));
+    else if (page === 'new') showNew(id === 'recipe' ? 'recipe' : 'exercise');
+    else if (page === 'recipes') await showLibrary('recipe');
     else if (page === 'people' && can.publish()) await showPeople();
-    else await showLibrary();
+    else await showLibrary('exercise');
   } catch (e) {
     layout(h('div', { className: 'card' }, h('p', {}, e.message), button('Try again', route)));
   }
@@ -283,7 +293,7 @@ function layout(...children) {
       'header',
       { className: 'top' },
       h('strong', {}, 'Content manager'),
-      h('a', { href: '#library' }, 'Exercises'),
+      ...Object.values(CONTENT).map((c) => h('a', { href: `#${c.page}` }, c.many)),
       can.publish() && h('a', { href: '#people' }, 'People'),
       h('span', { className: 'quiet' }, me.email),
       signOutButton(),
@@ -292,66 +302,76 @@ function layout(...children) {
   );
 }
 
-const filters = { text: '', kind: '', state: '' };
+const newFilters = () => ({ text: '', kind: '', state: '' });
+const filters = { exercise: newFilters(), recipe: newFilters() };
 const STATES = {
   '': ['All', () => true],
   video: ['No video yet', (e) => e.live && !e.video && !e.hidden],
   draft: ['Drafts', (e) => e.draft],
-  check: ['Not checked by a trainer', (e) => !e.checked && !e.hidden],
+  check: ['Not checked by an expert', (e) => !e.checked && !e.hidden],
   hidden: ['Hidden', (e) => e.hidden],
 };
 
-async function showLibrary() {
-  const { exercises } = await api('/exercises');
+async function showLibrary(kind) {
+  const about = CONTENT[kind];
+  const recipes = kind === 'recipe';
+  const chosen = filters[kind];
+  const { items } = await api(about.path);
   const body = h('tbody');
   const count = h('p', { className: 'quiet', role: 'status' });
+  const types = recipes ? MEALS : KINDS;
+  const heads = recipes ? ['Name', 'Meals', 'Calories', 'Diet', 'Status'] : ['Name', 'Type', 'Level', 'Video', 'Status'];
+  const cells = recipes
+    ? (e) => [(e.slots || []).map((s) => MEALS[s]).join(', '), e.calories ? Math.round(e.calories) : '', e.vegan ? 'Vegan' : e.vegetarian ? 'Vegetarian' : '']
+    : (e) => [KINDS[e.kind] || '', LEVELS[e.level] || '', e.video ? 'Yes' : h('span', { className: 'quiet' }, 'No')];
   const draw = () => {
-    const words = filters.text.toLowerCase();
-    const shown = exercises.filter((e) => e.name.toLowerCase().includes(words) && (!filters.kind || e.kind === filters.kind) && STATES[filters.state][1](e));
-    count.textContent = `${shown.length} of ${exercises.length} exercises. ${exercises.filter((e) => e.video).length} have a video.`;
+    const words = chosen.text.toLowerCase();
+    const shown = items.filter((e) => e.name.toLowerCase().includes(words) && (!chosen.kind || (recipes ? (e.slots || []).includes(chosen.kind) : e.kind === chosen.kind)) && STATES[chosen.state][1](e));
+    count.textContent = `${shown.length} of ${items.length} ${about.page}.${recipes ? '' : ` ${items.filter((e) => e.video).length} have a video.`}`;
     body.replaceChildren(
       ...shown.map((e) =>
         h(
           'tr',
           {},
-          h('td', {}, h('a', { href: `#exercise/${encodeURIComponent(e.id)}` }, e.name)),
-          h('td', {}, KINDS[e.kind] || ''),
-          h('td', {}, LEVELS[e.level] || ''),
-          h('td', {}, e.video ? 'Yes' : h('span', { className: 'quiet' }, 'No')),
+          h('td', {}, h('a', { href: `#${kind}/${encodeURIComponent(e.id)}` }, e.name)),
+          ...cells(e).map((c) => h('td', {}, c)),
           h('td', {}, h('span', { className: 'row' }, e.hidden ? h('span', { className: 'tag' }, 'Hidden') : e.live && h('span', { className: 'tag live' }, 'Published'), e.draft && h('span', { className: 'tag draft' }, 'Draft'))),
         ),
       ),
     );
   };
   const pick = (name, options, label) =>
-    h('select', { 'aria-label': label, value: filters[name], onchange: (e) => ((filters[name] = e.target.value), draw()) }, ...options.map(([value, text]) => h('option', { value, selected: value === filters[name] }, text)));
+    h('select', { 'aria-label': label, value: chosen[name], onchange: (e) => ((chosen[name] = e.target.value), draw()) }, ...options.map(([value, text]) => h('option', { value, selected: value === chosen[name] }, text)));
+  const states = Object.entries(STATES).filter(([k]) => !recipes || k !== 'video');
   layout(
-    h('div', { className: 'row' }, h('h1', { className: 'grow' }, 'Exercises'), can.edit() && h('button', { className: 'main', type: 'button', onclick: () => (location.hash = 'new') }, 'Add an exercise')),
+    h('div', { className: 'row' }, h('h1', { className: 'grow' }, about.many), can.edit() && h('button', { className: 'main', type: 'button', onclick: () => (location.hash = `new/${kind}`) }, `Add ${about.a}`)),
     h(
       'div',
       { className: 'card' },
       h(
         'div',
         { className: 'two' },
-        h('input', { type: 'search', placeholder: 'Search by name', 'aria-label': 'Search by name', value: filters.text, oninput: (e) => ((filters.text = e.target.value), draw()) }),
-        pick('kind', [['', 'All types'], ...Object.entries(KINDS)], 'Type'),
-        pick('state', Object.entries(STATES).map(([k, v]) => [k, v[0]]), 'Show'),
+        h('input', { type: 'search', placeholder: 'Search by name', 'aria-label': 'Search by name', value: chosen.text, oninput: (e) => ((chosen.text = e.target.value), draw()) }),
+        pick('kind', [['', recipes ? 'All meals' : 'All types'], ...Object.entries(types)], recipes ? 'Meal' : 'Type'),
+        pick('state', states.map(([k, v]) => [k, v[0]]), 'Show'),
       ),
       count,
-      h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ...['Name', 'Type', 'Level', 'Video', 'Status'].map((t) => h('th', { scope: 'col' }, t)))), body)),
+      h('div', { className: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ...heads.map((t) => h('th', { scope: 'col' }, t)))), body)),
     ),
   );
   draw();
 }
 
-function showNew() {
-  const name = h('input', { type: 'text', required: true, maxLength: 60 });
+function showNew(content) {
+  const about = CONTENT[content];
+  const recipe = content === 'recipe';
+  const name = h('input', { type: 'text', required: true, maxLength: recipe ? 80 : 60 });
   const kind = h('select', {}, ...Object.entries(KINDS).map(([value, text]) => h('option', { value }, text)));
   layout(
     h(
       'div',
       { className: 'card' },
-      h('h1', {}, 'Add an exercise'),
+      h('h1', {}, `Add ${about.a}`),
       askForm(
         'Name',
         name,
@@ -359,15 +379,17 @@ function showNew() {
         async (text) => {
           const id = text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
           if (!id) throw new Error('Use letters or numbers in the name.');
-          const { exercises } = await api('/exercises');
-          if (exercises.some((e) => e.id === id)) throw new Error('There is already an exercise with this name.');
+          const { items } = await api(about.path);
+          if (items.some((e) => e.id === id)) throw new Error(`There is already ${about.a} with this name.`);
           const type = kind.value;
-          await api(`/exercises/${id}/draft`, 'PUT', {
-            data: { id, name: text, kind: type, slot: Object.keys(SLOTS[type])[0], level: 1, muscles: [], strains: [], gear: [], load: 'none', seconds: type === 'strength' ? null : 40, max_reps: null, each_side: false, cues: [], easier: null, focus: [], pregnancy_safe: null, gentle: null, picture: null, video: null },
+          await api(`${about.path}/${id}/draft`, 'PUT', {
+            data: recipe
+              ? { id, name: text, slots: [], ingredients: [], steps: [], minutes: 20, servings: 1, vegetarian: null, vegan: null, halal: null, allergens: null, source: null }
+              : { id, name: text, kind: type, slot: Object.keys(SLOTS[type])[0], level: 1, muscles: [], strains: [], gear: [], load: 'none', seconds: type === 'strength' ? null : 40, max_reps: null, each_side: false, cues: [], easier: null, focus: [], pregnancy_safe: null, gentle: null, picture: null, video: null },
           });
-          location.hash = `exercise/${id}`;
+          location.hash = `${content}/${id}`;
         },
-        h('label', { className: 'field' }, 'Type', kind),
+        !recipe && h('label', { className: 'field' }, 'Type', kind),
       ),
     ),
   );
@@ -375,8 +397,11 @@ function showNew() {
 
 // Editor --------------------------------------------------------------------
 
-async function showEditor(id) {
-  let state = await api(`/exercises/${encodeURIComponent(id)}`);
+async function showEditor(kind, id) {
+  const about = CONTENT[kind];
+  const recipe = kind === 'recipe';
+  const path = `${about.path}/${encodeURIComponent(id)}`;
+  let state = await api(path);
   let data = structuredClone(state.draft || state.live);
   let dirty = false;
   let uploading = null;
@@ -432,7 +457,7 @@ async function showEditor(id) {
               name,
               value,
               checked: one ? now === value : now.includes(value),
-              onchange: (e) => change(name, one ? (write ? write(value) : value) : e.target.checked ? [...data[name], value] : data[name].filter((v) => v !== value)),
+              onchange: (e) => change(name, one ? (write ? write(value) : value) : e.target.checked ? [...(data[name] || []), value] : data[name].filter((v) => v !== value)),
             }),
             text,
           ),
@@ -445,7 +470,128 @@ async function showEditor(id) {
   const numeric = (name, label, min, max, hint) =>
     field(name, label, h('input', { type: 'number', min, max, step: 1, disabled: !editable, value: data[name] ?? '', oninput: (e) => change(name, e.target.value === '' ? null : Math.round(Number(e.target.value))) }), hint);
 
+  // What each matched USDA food is called. Null when it is not in the data.
+  const matched = {};
+  async function learnFoods() {
+    const wanted = [...new Set((data.ingredients || []).map((i) => i.food).filter((f) => f && !(f in matched)))];
+    if (!wanted.length) return;
+    const { foods } = await api(`/foods?ids=${wanted.join(',')}`);
+    for (const f of wanted) matched[f] = null;
+    for (const f of foods) matched[Number(f.ref.slice(5))] = f.name;
+  }
+
+  function foodSearch(label, choose) {
+    const input = h('input', { type: 'search', placeholder: 'For example rolled oats', disabled: !editable });
+    const list = h('ul', { className: 'found' });
+    let timer;
+    let latest = 0;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const turn = ++latest;
+        const text = input.value.trim();
+        if (text.length < 2) return list.replaceChildren();
+        try {
+          const { foods } = await api(`/foods?q=${encodeURIComponent(text)}`);
+          if (turn !== latest) return;
+          list.replaceChildren(
+            ...foods.map((f) => h('li', {}, h('button', { type: 'button', className: 'link', onclick: () => { matched[Number(f.ref.slice(5))] = f.name; choose(f); } }, f.brand ? `${f.name} (${f.brand})` : f.name, h('span', { className: 'quiet' }, ` ${Math.round(f.amounts.calories ?? 0)} kcal in 100 g`)))),
+            foods.length ? '' : h('li', { className: 'quiet' }, 'Nothing found. Try one plain word.'),
+          );
+        } catch (e) {
+          notice(e.message);
+        }
+      }, 250);
+    });
+    return h('div', { className: 'form' }, h('label', { className: 'field' }, label, input), list);
+  }
+
+  /** "1 cup, chopped" is the amount 1 and the unit "cup, chopped". */
+  function measured(food) {
+    const first = food.portions.find((p) => p.grams > 1);
+    const parts = first && /^([\d.]+) (.{1,20})$/.exec(first.label);
+    return parts && Number(parts[1]) > 0 ? { amount: Number(parts[1]), unit: parts[2], grams: first.grams } : { amount: 100, unit: 'g', grams: 100 };
+  }
+
+  const ingredients = h('section', { className: 'card form' });
+  function drawIngredients(open = null) {
+    const list = data.ingredients || [];
+    const touch = () => change('ingredients', list);
+    const problem = state.problems.find((p) => p.field === 'ingredients');
+    const number = (item, name, label) =>
+      h('input', {
+        type: 'number', min: 0, step: 'any', disabled: !editable, 'aria-label': label, value: item[name],
+        onchange: (e) => {
+          const value = Number(e.target.value) || 0;
+          // Twice the amount weighs twice as much.
+          if (name === 'amount' && item.amount > 0 && value > 0) item.grams = Math.round((item.grams * value * 10) / item.amount) / 10;
+          item[name] = value;
+          touch();
+          drawIngredients();
+        },
+      });
+    ingredients.replaceChildren(
+      h('h2', {}, 'Ingredients'),
+      h('p', { className: 'quiet' }, 'Weights are for the whole recipe. Nutrition is worked out from the matched USDA foods when you save.'),
+      ...list.map((item, n) =>
+        h(
+          'div',
+          { className: 'ingredient' },
+          h('input', { type: 'text', maxLength: 80, disabled: !editable, 'aria-label': 'Name on the shopping list', value: item.name, oninput: (e) => { item.name = e.target.value; touch(); } }),
+          number(item, 'amount', 'Amount'),
+          h('input', { type: 'text', maxLength: 20, disabled: !editable, 'aria-label': 'Unit', placeholder: 'unit', value: item.unit, oninput: (e) => { item.unit = e.target.value; touch(); } }),
+          h('span', { className: 'grams' }, number(item, 'grams', 'Grams'), 'g'),
+          h('select', { disabled: !editable, 'aria-label': 'Aisle', onchange: (e) => { item.aisle = e.target.value; touch(); } }, ...Object.entries(AISLES).map(([value, text]) => h('option', { value, selected: item.aisle === value }, text))),
+          h('div', { className: 'match' }, h('span', { className: matched[item.food] === null ? 'problem' : 'quiet' }, matched[item.food] === null ? 'Not in the food data' : `USDA: ${matched[item.food] ?? '…'}`), editable && h('button', { type: 'button', className: 'link', onclick: () => drawIngredients(open === n ? null : n) }, 'Change'), editable && h('button', { type: 'button', className: 'link', onclick: () => { list.splice(n, 1); touch(); drawIngredients(); } }, 'Remove')),
+          open === n && foodSearch('Match with another food', (f) => { item.food = Number(f.ref.slice(5)); touch(); drawIngredients(); }),
+        ),
+      ),
+      editable && open === null
+        ? foodSearch('Add an ingredient', (f) => {
+            list.push({ name: f.name.split(',')[0], ...measured(f), aisle: 'pantry', food: Number(f.ref.slice(5)) });
+            touch();
+            drawIngredients();
+          })
+        : '',
+      problem ? h('span', { className: 'problem' }, `These ${problem.problem}.`) : '',
+    );
+  }
+
+  function drawRecipe() {
+    data.ingredients ||= [];
+    const none = h('label', {}, h('input', { type: 'checkbox', checked: data.allergens?.length === 0, onchange: (e) => { change('allergens', e.target.checked ? [] : null); drawRecipe(); } }), 'None of these');
+    const allergens = chips('allergens', 'Contains', ALLERGENS, { hint: 'Read the label of every ingredient, sauces too', read: (v) => v || [] });
+    allergens.addEventListener('change', (e) => { if (!none.contains(e.target)) none.firstChild.checked = false; });
+    allergens.querySelector('.chips').append(none);
+    form.replaceChildren(
+      h(
+        'section',
+        { className: 'card form' },
+        h('h2', {}, 'Details'),
+        field('name', 'Name', h('input', { type: 'text', maxLength: 80, disabled: !editable, value: data.name || '', oninput: (e) => change('name', e.target.value) })),
+        chips('slots', 'Meals it suits', MEALS),
+        h('div', { className: 'two' }, numeric('minutes', 'Minutes from start to table', 1, 600), numeric('servings', 'Servings', 1, 24, 'How many people one batch feeds')),
+        field('steps', 'Steps', h('textarea', { disabled: !editable, value: (data.steps || []).join('\n'), oninput: (e) => change('steps', e.target.value.split('\n').map((t) => t.trim()).filter(Boolean)) }), 'One step on each line, in your own words'),
+        field('source', 'Where is it from?', h('input', { type: 'text', maxLength: 500, disabled: !editable, value: data.source || '', oninput: (e) => change('source', e.target.value || null) }), 'Leave empty if it is your own. Otherwise a link and the license'),
+      ),
+      ingredients,
+      h(
+        'section',
+        { className: 'card form' },
+        h('h2', {}, 'Diet and allergens'),
+        h('p', { className: 'quiet' }, 'These decide who is offered this recipe. A dietitian confirms a change before it can be published.'),
+        yesNo('vegetarian', 'Vegetarian?', 'No meat, fish or gelatin'),
+        yesNo('vegan', 'Vegan?', 'Nothing from animals, honey included'),
+        yesNo('halal', 'Halal?', 'No pork, alcohol or gelatin'),
+        allergens,
+      ),
+    );
+    drawIngredients();
+    learnFoods().then(() => drawIngredients()).catch((e) => notice(e.message));
+  }
+
   function drawForm() {
+    if (recipe) return drawRecipe();
     const fresh = !state.live;
     const strength = data.kind === 'strength';
     form.replaceChildren(
@@ -491,6 +637,19 @@ async function showEditor(id) {
   }
 
   function drawPhone() {
+    if (recipe) {
+      const per = data.per_serving || {};
+      const grams = (v) => `${Math.round(v ?? 0)} g`;
+      return phone.replaceChildren(
+        h('h3', {}, data.name || 'No name'),
+        h('div', { className: 'quiet' }, `${data.minutes ?? '?'} min, ${data.servings ?? '?'} serving${data.servings === 1 ? '' : 's'}`),
+        per.calories
+          ? h('p', {}, h('strong', {}, `${Math.round(per.calories)} kcal`), ` a serving. Protein ${grams(per.protein)}, carbs ${grams(per.carbs)}, fat ${grams(per.fat)}.`, dirty ? h('span', { className: 'quiet' }, ' Save to work it out again.') : '')
+          : h('p', { className: 'quiet' }, 'Nutrition shows after you save a complete recipe.'),
+        h('ul', {}, ...(data.ingredients || []).map((i) => h('li', {}, `${i.amount} ${i.unit} ${i.name}`.replace(/ +/g, ' ')))),
+        h('ol', {}, ...(data.steps || []).map((c) => h('li', {}, c))),
+      );
+    }
     phone.replaceChildren(
       data.video ? h('video', { src: `/v1/media/${data.video}.mp4`, muted: true, loop: true, autoplay: true, playsInline: true, controls: true }) : h('div', { className: 'empty' }, 'No video yet'),
       h('h3', {}, data.name || 'No name'),
@@ -507,7 +666,6 @@ async function showEditor(id) {
     dirty = false;
     drawAll();
   }
-  const path = `/exercises/${encodeURIComponent(id)}`;
   const save = async () => take(await api(`${path}/draft`, 'PUT', { data }));
 
   function drawActions() {
@@ -519,14 +677,14 @@ async function showEditor(id) {
     if (editable) parts.push(Object.assign(button('Save draft', async () => { await save(); notice('Draft saved. People do not see it yet.'); }, dirty ? 'main' : ''), { disabled: !dirty }));
 
     if (!dirty && state.needs_check && !open.length) {
-      if (state.checked_name) parts.push(h('p', {}, `Safety confirmed by ${state.checked_name}.`));
+      if (state.checked_name) parts.push(h('p', {}, `The ${about.answers} are confirmed by ${state.checked_name}.`));
       else if (can.check()) {
         const name = h('input', { type: 'text', maxLength: 80, required: true });
         parts.push(
-          askForm('Trainer’s full name', name, 'Confirm the safety answers', async (text) => take(await api(`${path}/check`, 'POST', { name: text }))),
-          h('p', { className: 'quiet' }, 'Only confirm if a qualified trainer has looked at the safety answers.'),
+          askForm(`Full name of the ${about.expert}`, name, `Confirm the ${about.answers}`, async (text) => take(await api(`${path}/check`, 'POST', { name: text }))),
+          h('p', { className: 'quiet' }, `Only confirm if a qualified ${about.expert} has looked at the ${about.answers}.`),
         );
-      } else parts.push(h('p', { className: 'warn' }, 'A trainer must confirm the safety answers.'));
+      } else parts.push(h('p', { className: 'warn' }, `A ${about.expert} must confirm the ${about.answers}.`));
     }
     if (!dirty && state.draft && can.publish()) {
       parts.push(Object.assign(button('Publish', async () => { take(await api(`${path}/publish`, 'POST', {})); notice('Published. Apps get it the next time they sync.'); }, 'main'), { disabled: state.problems.length > 0 }));
@@ -538,7 +696,7 @@ async function showEditor(id) {
           await api(`${path}/draft`, 'DELETE');
           dirty = false;
           if (state.live) take(await api(path));
-          else location.hash = 'library';
+          else location.hash = about.page;
         }, 'link'),
       );
     }
@@ -550,7 +708,7 @@ async function showEditor(id) {
           state.changes = next.changes;
           drawActions();
           drawHistory();
-          notice(next.hidden ? 'Hidden. Past workouts still show its name.' : 'New plans can use it again.');
+          notice(next.hidden ? `Hidden. ${about.past} still show its name.` : 'New plans can use it again.');
         }, 'link'),
       );
     }
@@ -687,12 +845,12 @@ async function showEditor(id) {
     drawPhone();
     drawActions();
     drawHistory();
-    drawVideo();
+    if (!recipe) drawVideo();
   }
 
   layout(
-    h('div', { className: 'row' }, h('h1', { className: 'grow' }, data.name || id), state.live ? h('span', { className: 'quiet' }, `${KINDS[data.kind]}, ${SLOTS[data.kind][data.slot]}`) : h('span', { className: 'tag draft' }, 'New')),
-    h('div', { className: 'editor' }, h('div', { className: 'form' }, videoCard, form), h('div', { className: 'side' }, actions, phone, history)),
+    h('div', { className: 'row' }, h('h1', { className: 'grow' }, data.name || id), state.live ? !recipe && h('span', { className: 'quiet' }, `${KINDS[data.kind]}, ${SLOTS[data.kind][data.slot]}`) : h('span', { className: 'tag draft' }, 'New')),
+    h('div', { className: 'editor' }, h('div', { className: 'form' }, !recipe && videoCard, form), h('div', { className: 'side' }, actions, phone, history)),
   );
   drawAll();
 }

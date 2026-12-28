@@ -73,6 +73,7 @@ class SyncStore {
       final now = _serverTime();
       final applied = <String>[];
       final rejected = <Rejection>[];
+      Map<String, Object?>? access;
 
       for (final change in changes) {
         void reject(String code, String message) => rejected.add(
@@ -102,6 +103,31 @@ class SyncStore {
             continue;
           }
           data = _clampInstants(table, data, now);
+        }
+
+        if (table.paid && !change.deleted) {
+          access ??= await _entitlement(tx, userId);
+          if (!wasPaidFor(access, change.editedAt)) {
+            reject('subscription_required', 'This needs a subscription');
+            continue;
+          }
+          if (table == customPlansTable) {
+            final others = await tx.execute(
+              Sql.named(
+                'select 1 from app.custom_plans where user_id = @user::uuid '
+                'and deleted_at is null and id <> @id::uuid',
+              ),
+              parameters: {'user': userId, 'id': change.id},
+            );
+            final before = await _find(tx, table, userId, change.id);
+            if ((before?.deleted ?? true) && others.length >= maxCustomPlans) {
+              reject(
+                'plan_limit_reached',
+                'You can keep $maxCustomPlans plans of your own',
+              );
+              continue;
+            }
+          }
         }
 
         // Swapping an exercise in a plan is allowed. Making a plan is not.
@@ -252,17 +278,21 @@ class SyncStore {
   Future<Map<String, Object?>> entitlement(String userId) =>
       _asUser(userId, (tx) async {
         await _lockRev(tx, userId);
-        final rows = await tx.execute(
-          Sql.named(
-            'select to_jsonb(t) from app.entitlements t where user_id = @user::uuid',
-          ),
-          parameters: {'user': userId},
-        );
-        return _record(
-          entitlementsTable,
-          rows.single[0]! as Map<String, Object?>,
-        ).data;
+        return _entitlement(tx, userId);
       });
+
+  Future<Map<String, Object?>> _entitlement(TxSession tx, String userId) async {
+    final rows = await tx.execute(
+      Sql.named(
+        'select to_jsonb(t) from app.entitlements t where user_id = @user::uuid',
+      ),
+      parameters: {'user': userId},
+    );
+    return _record(
+      entitlementsTable,
+      rows.single[0]! as Map<String, Object?>,
+    ).data;
+  }
 
   /// Forgets deletions and handled edits older than [tombstoneDays]. Run daily.
   Future<int> purge() async {
@@ -396,6 +426,10 @@ class SyncStore {
                   ),
                   (FieldType.real, final v) => (v! as num).toDouble(),
                   (FieldType.textList, final v) => (v! as List).cast<String>(),
+                  (FieldType.amounts, final v) => amountsFrom(v),
+                  (FieldType.numbers, final v) => [
+                    for (final n in v! as List) (n as num).toDouble(),
+                  ],
                   (_, final v) => v,
                 },
             },

@@ -6544,6 +6544,7926 @@ class WorkoutSetsCompanion extends UpdateCompanion<WorkoutSet> {
   }
 }
 
+class $FoodLogsTable extends FoodLogs with TableInfo<$FoodLogsTable, FoodLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FoodLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _foodRefMeta = const VerificationMeta(
+    'foodRef',
+  );
+  @override
+  late final GeneratedColumn<String> foodRef = GeneratedColumn<String>(
+    'food_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  @override
+  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
+    'brand',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gramsMeta = const VerificationMeta('grams');
+  @override
+  late final GeneratedColumn<double> grams = GeneratedColumn<double>(
+    'grams',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Amounts, String> nutrients =
+      GeneratedColumn<String>(
+        'nutrients',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Amounts>($FoodLogsTable.$converternutrients);
+  static const VerificationMeta _eatenOnMeta = const VerificationMeta(
+    'eatenOn',
+  );
+  @override
+  late final GeneratedColumn<String> eatenOn = GeneratedColumn<String>(
+    'eaten_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<String> slot = GeneratedColumn<String>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _planMealIdMeta = const VerificationMeta(
+    'planMealId',
+  );
+  @override
+  late final GeneratedColumn<String> planMealId = GeneratedColumn<String>(
+    'plan_meal_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loggedAtMeta = const VerificationMeta(
+    'loggedAt',
+  );
+  @override
+  late final GeneratedColumn<String> loggedAt = GeneratedColumn<String>(
+    'logged_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    foodRef,
+    name,
+    brand,
+    amount,
+    unit,
+    grams,
+    nutrients,
+    eatenOn,
+    slot,
+    planMealId,
+    loggedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'food_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FoodLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('food_ref')) {
+      context.handle(
+        _foodRefMeta,
+        foodRef.isAcceptableOrUnknown(data['food_ref']!, _foodRefMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('brand')) {
+      context.handle(
+        _brandMeta,
+        brand.isAcceptableOrUnknown(data['brand']!, _brandMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('grams')) {
+      context.handle(
+        _gramsMeta,
+        grams.isAcceptableOrUnknown(data['grams']!, _gramsMeta),
+      );
+    }
+    if (data.containsKey('eaten_on')) {
+      context.handle(
+        _eatenOnMeta,
+        eatenOn.isAcceptableOrUnknown(data['eaten_on']!, _eatenOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eatenOnMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('plan_meal_id')) {
+      context.handle(
+        _planMealIdMeta,
+        planMealId.isAcceptableOrUnknown(
+          data['plan_meal_id']!,
+          _planMealIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('logged_at')) {
+      context.handle(
+        _loggedAtMeta,
+        loggedAt.isAcceptableOrUnknown(data['logged_at']!, _loggedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loggedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FoodLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FoodLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      foodRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_ref'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      brand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      grams: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}grams'],
+      ),
+      nutrients: $FoodLogsTable.$converternutrients.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}nutrients'],
+        )!,
+      ),
+      eatenOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}eaten_on'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slot'],
+      )!,
+      planMealId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_meal_id'],
+      ),
+      loggedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logged_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FoodLogsTable createAlias(String alias) {
+    return $FoodLogsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Amounts, String> $converternutrients =
+      const AmountsConverter();
+}
+
+class FoodLog extends DataClass implements Insertable<FoodLog> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String? foodRef;
+  final String name;
+  final String? brand;
+  final double amount;
+  final String unit;
+  final double? grams;
+  final Amounts nutrients;
+  final String eatenOn;
+  final String slot;
+  final String? planMealId;
+  final String loggedAt;
+  const FoodLog({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    this.foodRef,
+    required this.name,
+    this.brand,
+    required this.amount,
+    required this.unit,
+    this.grams,
+    required this.nutrients,
+    required this.eatenOn,
+    required this.slot,
+    this.planMealId,
+    required this.loggedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || foodRef != null) {
+      map['food_ref'] = Variable<String>(foodRef);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || brand != null) {
+      map['brand'] = Variable<String>(brand);
+    }
+    map['amount'] = Variable<double>(amount);
+    map['unit'] = Variable<String>(unit);
+    if (!nullToAbsent || grams != null) {
+      map['grams'] = Variable<double>(grams);
+    }
+    {
+      map['nutrients'] = Variable<String>(
+        $FoodLogsTable.$converternutrients.toSql(nutrients),
+      );
+    }
+    map['eaten_on'] = Variable<String>(eatenOn);
+    map['slot'] = Variable<String>(slot);
+    if (!nullToAbsent || planMealId != null) {
+      map['plan_meal_id'] = Variable<String>(planMealId);
+    }
+    map['logged_at'] = Variable<String>(loggedAt);
+    return map;
+  }
+
+  FoodLogsCompanion toCompanion(bool nullToAbsent) {
+    return FoodLogsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      foodRef: foodRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodRef),
+      name: Value(name),
+      brand: brand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brand),
+      amount: Value(amount),
+      unit: Value(unit),
+      grams: grams == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grams),
+      nutrients: Value(nutrients),
+      eatenOn: Value(eatenOn),
+      slot: Value(slot),
+      planMealId: planMealId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planMealId),
+      loggedAt: Value(loggedAt),
+    );
+  }
+
+  factory FoodLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FoodLog(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      foodRef: serializer.fromJson<String?>(json['foodRef']),
+      name: serializer.fromJson<String>(json['name']),
+      brand: serializer.fromJson<String?>(json['brand']),
+      amount: serializer.fromJson<double>(json['amount']),
+      unit: serializer.fromJson<String>(json['unit']),
+      grams: serializer.fromJson<double?>(json['grams']),
+      nutrients: serializer.fromJson<Amounts>(json['nutrients']),
+      eatenOn: serializer.fromJson<String>(json['eatenOn']),
+      slot: serializer.fromJson<String>(json['slot']),
+      planMealId: serializer.fromJson<String?>(json['planMealId']),
+      loggedAt: serializer.fromJson<String>(json['loggedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'foodRef': serializer.toJson<String?>(foodRef),
+      'name': serializer.toJson<String>(name),
+      'brand': serializer.toJson<String?>(brand),
+      'amount': serializer.toJson<double>(amount),
+      'unit': serializer.toJson<String>(unit),
+      'grams': serializer.toJson<double?>(grams),
+      'nutrients': serializer.toJson<Amounts>(nutrients),
+      'eatenOn': serializer.toJson<String>(eatenOn),
+      'slot': serializer.toJson<String>(slot),
+      'planMealId': serializer.toJson<String?>(planMealId),
+      'loggedAt': serializer.toJson<String>(loggedAt),
+    };
+  }
+
+  FoodLog copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    Value<String?> foodRef = const Value.absent(),
+    String? name,
+    Value<String?> brand = const Value.absent(),
+    double? amount,
+    String? unit,
+    Value<double?> grams = const Value.absent(),
+    Amounts? nutrients,
+    String? eatenOn,
+    String? slot,
+    Value<String?> planMealId = const Value.absent(),
+    String? loggedAt,
+  }) => FoodLog(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    foodRef: foodRef.present ? foodRef.value : this.foodRef,
+    name: name ?? this.name,
+    brand: brand.present ? brand.value : this.brand,
+    amount: amount ?? this.amount,
+    unit: unit ?? this.unit,
+    grams: grams.present ? grams.value : this.grams,
+    nutrients: nutrients ?? this.nutrients,
+    eatenOn: eatenOn ?? this.eatenOn,
+    slot: slot ?? this.slot,
+    planMealId: planMealId.present ? planMealId.value : this.planMealId,
+    loggedAt: loggedAt ?? this.loggedAt,
+  );
+  FoodLog copyWithCompanion(FoodLogsCompanion data) {
+    return FoodLog(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      foodRef: data.foodRef.present ? data.foodRef.value : this.foodRef,
+      name: data.name.present ? data.name.value : this.name,
+      brand: data.brand.present ? data.brand.value : this.brand,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      grams: data.grams.present ? data.grams.value : this.grams,
+      nutrients: data.nutrients.present ? data.nutrients.value : this.nutrients,
+      eatenOn: data.eatenOn.present ? data.eatenOn.value : this.eatenOn,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      planMealId: data.planMealId.present
+          ? data.planMealId.value
+          : this.planMealId,
+      loggedAt: data.loggedAt.present ? data.loggedAt.value : this.loggedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodLog(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('foodRef: $foodRef, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('grams: $grams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('eatenOn: $eatenOn, ')
+          ..write('slot: $slot, ')
+          ..write('planMealId: $planMealId, ')
+          ..write('loggedAt: $loggedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    foodRef,
+    name,
+    brand,
+    amount,
+    unit,
+    grams,
+    nutrients,
+    eatenOn,
+    slot,
+    planMealId,
+    loggedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FoodLog &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.foodRef == this.foodRef &&
+          other.name == this.name &&
+          other.brand == this.brand &&
+          other.amount == this.amount &&
+          other.unit == this.unit &&
+          other.grams == this.grams &&
+          other.nutrients == this.nutrients &&
+          other.eatenOn == this.eatenOn &&
+          other.slot == this.slot &&
+          other.planMealId == this.planMealId &&
+          other.loggedAt == this.loggedAt);
+}
+
+class FoodLogsCompanion extends UpdateCompanion<FoodLog> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String?> foodRef;
+  final Value<String> name;
+  final Value<String?> brand;
+  final Value<double> amount;
+  final Value<String> unit;
+  final Value<double?> grams;
+  final Value<Amounts> nutrients;
+  final Value<String> eatenOn;
+  final Value<String> slot;
+  final Value<String?> planMealId;
+  final Value<String> loggedAt;
+  final Value<int> rowid;
+  const FoodLogsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.foodRef = const Value.absent(),
+    this.name = const Value.absent(),
+    this.brand = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.grams = const Value.absent(),
+    this.nutrients = const Value.absent(),
+    this.eatenOn = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.planMealId = const Value.absent(),
+    this.loggedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FoodLogsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    this.foodRef = const Value.absent(),
+    required String name,
+    this.brand = const Value.absent(),
+    required double amount,
+    required String unit,
+    this.grams = const Value.absent(),
+    required Amounts nutrients,
+    required String eatenOn,
+    required String slot,
+    this.planMealId = const Value.absent(),
+    required String loggedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       name = Value(name),
+       amount = Value(amount),
+       unit = Value(unit),
+       nutrients = Value(nutrients),
+       eatenOn = Value(eatenOn),
+       slot = Value(slot),
+       loggedAt = Value(loggedAt);
+  static Insertable<FoodLog> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? foodRef,
+    Expression<String>? name,
+    Expression<String>? brand,
+    Expression<double>? amount,
+    Expression<String>? unit,
+    Expression<double>? grams,
+    Expression<String>? nutrients,
+    Expression<String>? eatenOn,
+    Expression<String>? slot,
+    Expression<String>? planMealId,
+    Expression<String>? loggedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (foodRef != null) 'food_ref': foodRef,
+      if (name != null) 'name': name,
+      if (brand != null) 'brand': brand,
+      if (amount != null) 'amount': amount,
+      if (unit != null) 'unit': unit,
+      if (grams != null) 'grams': grams,
+      if (nutrients != null) 'nutrients': nutrients,
+      if (eatenOn != null) 'eaten_on': eatenOn,
+      if (slot != null) 'slot': slot,
+      if (planMealId != null) 'plan_meal_id': planMealId,
+      if (loggedAt != null) 'logged_at': loggedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FoodLogsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String?>? foodRef,
+    Value<String>? name,
+    Value<String?>? brand,
+    Value<double>? amount,
+    Value<String>? unit,
+    Value<double?>? grams,
+    Value<Amounts>? nutrients,
+    Value<String>? eatenOn,
+    Value<String>? slot,
+    Value<String?>? planMealId,
+    Value<String>? loggedAt,
+    Value<int>? rowid,
+  }) {
+    return FoodLogsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      foodRef: foodRef ?? this.foodRef,
+      name: name ?? this.name,
+      brand: brand ?? this.brand,
+      amount: amount ?? this.amount,
+      unit: unit ?? this.unit,
+      grams: grams ?? this.grams,
+      nutrients: nutrients ?? this.nutrients,
+      eatenOn: eatenOn ?? this.eatenOn,
+      slot: slot ?? this.slot,
+      planMealId: planMealId ?? this.planMealId,
+      loggedAt: loggedAt ?? this.loggedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (foodRef.present) {
+      map['food_ref'] = Variable<String>(foodRef.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (brand.present) {
+      map['brand'] = Variable<String>(brand.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (grams.present) {
+      map['grams'] = Variable<double>(grams.value);
+    }
+    if (nutrients.present) {
+      map['nutrients'] = Variable<String>(
+        $FoodLogsTable.$converternutrients.toSql(nutrients.value),
+      );
+    }
+    if (eatenOn.present) {
+      map['eaten_on'] = Variable<String>(eatenOn.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<String>(slot.value);
+    }
+    if (planMealId.present) {
+      map['plan_meal_id'] = Variable<String>(planMealId.value);
+    }
+    if (loggedAt.present) {
+      map['logged_at'] = Variable<String>(loggedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('foodRef: $foodRef, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('grams: $grams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('eatenOn: $eatenOn, ')
+          ..write('slot: $slot, ')
+          ..write('planMealId: $planMealId, ')
+          ..write('loggedAt: $loggedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FavoritesTable extends Favorites
+    with TableInfo<$FavoritesTable, Favorite> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FavoritesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _foodRefMeta = const VerificationMeta(
+    'foodRef',
+  );
+  @override
+  late final GeneratedColumn<String> foodRef = GeneratedColumn<String>(
+    'food_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  @override
+  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
+    'brand',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gramsMeta = const VerificationMeta('grams');
+  @override
+  late final GeneratedColumn<double> grams = GeneratedColumn<double>(
+    'grams',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Amounts, String> nutrients =
+      GeneratedColumn<String>(
+        'nutrients',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Amounts>($FavoritesTable.$converternutrients);
+  static const VerificationMeta _setIdMeta = const VerificationMeta('setId');
+  @override
+  late final GeneratedColumn<String> setId = GeneratedColumn<String>(
+    'set_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _setNameMeta = const VerificationMeta(
+    'setName',
+  );
+  @override
+  late final GeneratedColumn<String> setName = GeneratedColumn<String>(
+    'set_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    foodRef,
+    name,
+    brand,
+    amount,
+    unit,
+    grams,
+    nutrients,
+    setId,
+    setName,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'favorites';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Favorite> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('food_ref')) {
+      context.handle(
+        _foodRefMeta,
+        foodRef.isAcceptableOrUnknown(data['food_ref']!, _foodRefMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('brand')) {
+      context.handle(
+        _brandMeta,
+        brand.isAcceptableOrUnknown(data['brand']!, _brandMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('grams')) {
+      context.handle(
+        _gramsMeta,
+        grams.isAcceptableOrUnknown(data['grams']!, _gramsMeta),
+      );
+    }
+    if (data.containsKey('set_id')) {
+      context.handle(
+        _setIdMeta,
+        setId.isAcceptableOrUnknown(data['set_id']!, _setIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_setIdMeta);
+    }
+    if (data.containsKey('set_name')) {
+      context.handle(
+        _setNameMeta,
+        setName.isAcceptableOrUnknown(data['set_name']!, _setNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_setNameMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Favorite map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Favorite(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      foodRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_ref'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      brand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      grams: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}grams'],
+      ),
+      nutrients: $FavoritesTable.$converternutrients.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}nutrients'],
+        )!,
+      ),
+      setId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}set_id'],
+      )!,
+      setName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}set_name'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $FavoritesTable createAlias(String alias) {
+    return $FavoritesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Amounts, String> $converternutrients =
+      const AmountsConverter();
+}
+
+class Favorite extends DataClass implements Insertable<Favorite> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String? foodRef;
+  final String name;
+  final String? brand;
+  final double amount;
+  final String unit;
+  final double? grams;
+  final Amounts nutrients;
+  final String setId;
+  final String setName;
+  final int position;
+  const Favorite({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    this.foodRef,
+    required this.name,
+    this.brand,
+    required this.amount,
+    required this.unit,
+    this.grams,
+    required this.nutrients,
+    required this.setId,
+    required this.setName,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || foodRef != null) {
+      map['food_ref'] = Variable<String>(foodRef);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || brand != null) {
+      map['brand'] = Variable<String>(brand);
+    }
+    map['amount'] = Variable<double>(amount);
+    map['unit'] = Variable<String>(unit);
+    if (!nullToAbsent || grams != null) {
+      map['grams'] = Variable<double>(grams);
+    }
+    {
+      map['nutrients'] = Variable<String>(
+        $FavoritesTable.$converternutrients.toSql(nutrients),
+      );
+    }
+    map['set_id'] = Variable<String>(setId);
+    map['set_name'] = Variable<String>(setName);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  FavoritesCompanion toCompanion(bool nullToAbsent) {
+    return FavoritesCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      foodRef: foodRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodRef),
+      name: Value(name),
+      brand: brand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brand),
+      amount: Value(amount),
+      unit: Value(unit),
+      grams: grams == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grams),
+      nutrients: Value(nutrients),
+      setId: Value(setId),
+      setName: Value(setName),
+      position: Value(position),
+    );
+  }
+
+  factory Favorite.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Favorite(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      foodRef: serializer.fromJson<String?>(json['foodRef']),
+      name: serializer.fromJson<String>(json['name']),
+      brand: serializer.fromJson<String?>(json['brand']),
+      amount: serializer.fromJson<double>(json['amount']),
+      unit: serializer.fromJson<String>(json['unit']),
+      grams: serializer.fromJson<double?>(json['grams']),
+      nutrients: serializer.fromJson<Amounts>(json['nutrients']),
+      setId: serializer.fromJson<String>(json['setId']),
+      setName: serializer.fromJson<String>(json['setName']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'foodRef': serializer.toJson<String?>(foodRef),
+      'name': serializer.toJson<String>(name),
+      'brand': serializer.toJson<String?>(brand),
+      'amount': serializer.toJson<double>(amount),
+      'unit': serializer.toJson<String>(unit),
+      'grams': serializer.toJson<double?>(grams),
+      'nutrients': serializer.toJson<Amounts>(nutrients),
+      'setId': serializer.toJson<String>(setId),
+      'setName': serializer.toJson<String>(setName),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  Favorite copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    Value<String?> foodRef = const Value.absent(),
+    String? name,
+    Value<String?> brand = const Value.absent(),
+    double? amount,
+    String? unit,
+    Value<double?> grams = const Value.absent(),
+    Amounts? nutrients,
+    String? setId,
+    String? setName,
+    int? position,
+  }) => Favorite(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    foodRef: foodRef.present ? foodRef.value : this.foodRef,
+    name: name ?? this.name,
+    brand: brand.present ? brand.value : this.brand,
+    amount: amount ?? this.amount,
+    unit: unit ?? this.unit,
+    grams: grams.present ? grams.value : this.grams,
+    nutrients: nutrients ?? this.nutrients,
+    setId: setId ?? this.setId,
+    setName: setName ?? this.setName,
+    position: position ?? this.position,
+  );
+  Favorite copyWithCompanion(FavoritesCompanion data) {
+    return Favorite(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      foodRef: data.foodRef.present ? data.foodRef.value : this.foodRef,
+      name: data.name.present ? data.name.value : this.name,
+      brand: data.brand.present ? data.brand.value : this.brand,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      grams: data.grams.present ? data.grams.value : this.grams,
+      nutrients: data.nutrients.present ? data.nutrients.value : this.nutrients,
+      setId: data.setId.present ? data.setId.value : this.setId,
+      setName: data.setName.present ? data.setName.value : this.setName,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Favorite(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('foodRef: $foodRef, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('grams: $grams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('setId: $setId, ')
+          ..write('setName: $setName, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    foodRef,
+    name,
+    brand,
+    amount,
+    unit,
+    grams,
+    nutrients,
+    setId,
+    setName,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Favorite &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.foodRef == this.foodRef &&
+          other.name == this.name &&
+          other.brand == this.brand &&
+          other.amount == this.amount &&
+          other.unit == this.unit &&
+          other.grams == this.grams &&
+          other.nutrients == this.nutrients &&
+          other.setId == this.setId &&
+          other.setName == this.setName &&
+          other.position == this.position);
+}
+
+class FavoritesCompanion extends UpdateCompanion<Favorite> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String?> foodRef;
+  final Value<String> name;
+  final Value<String?> brand;
+  final Value<double> amount;
+  final Value<String> unit;
+  final Value<double?> grams;
+  final Value<Amounts> nutrients;
+  final Value<String> setId;
+  final Value<String> setName;
+  final Value<int> position;
+  final Value<int> rowid;
+  const FavoritesCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.foodRef = const Value.absent(),
+    this.name = const Value.absent(),
+    this.brand = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.grams = const Value.absent(),
+    this.nutrients = const Value.absent(),
+    this.setId = const Value.absent(),
+    this.setName = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FavoritesCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    this.foodRef = const Value.absent(),
+    required String name,
+    this.brand = const Value.absent(),
+    required double amount,
+    required String unit,
+    this.grams = const Value.absent(),
+    required Amounts nutrients,
+    required String setId,
+    required String setName,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       name = Value(name),
+       amount = Value(amount),
+       unit = Value(unit),
+       nutrients = Value(nutrients),
+       setId = Value(setId),
+       setName = Value(setName),
+       position = Value(position);
+  static Insertable<Favorite> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? foodRef,
+    Expression<String>? name,
+    Expression<String>? brand,
+    Expression<double>? amount,
+    Expression<String>? unit,
+    Expression<double>? grams,
+    Expression<String>? nutrients,
+    Expression<String>? setId,
+    Expression<String>? setName,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (foodRef != null) 'food_ref': foodRef,
+      if (name != null) 'name': name,
+      if (brand != null) 'brand': brand,
+      if (amount != null) 'amount': amount,
+      if (unit != null) 'unit': unit,
+      if (grams != null) 'grams': grams,
+      if (nutrients != null) 'nutrients': nutrients,
+      if (setId != null) 'set_id': setId,
+      if (setName != null) 'set_name': setName,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FavoritesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String?>? foodRef,
+    Value<String>? name,
+    Value<String?>? brand,
+    Value<double>? amount,
+    Value<String>? unit,
+    Value<double?>? grams,
+    Value<Amounts>? nutrients,
+    Value<String>? setId,
+    Value<String>? setName,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return FavoritesCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      foodRef: foodRef ?? this.foodRef,
+      name: name ?? this.name,
+      brand: brand ?? this.brand,
+      amount: amount ?? this.amount,
+      unit: unit ?? this.unit,
+      grams: grams ?? this.grams,
+      nutrients: nutrients ?? this.nutrients,
+      setId: setId ?? this.setId,
+      setName: setName ?? this.setName,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (foodRef.present) {
+      map['food_ref'] = Variable<String>(foodRef.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (brand.present) {
+      map['brand'] = Variable<String>(brand.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (grams.present) {
+      map['grams'] = Variable<double>(grams.value);
+    }
+    if (nutrients.present) {
+      map['nutrients'] = Variable<String>(
+        $FavoritesTable.$converternutrients.toSql(nutrients.value),
+      );
+    }
+    if (setId.present) {
+      map['set_id'] = Variable<String>(setId.value);
+    }
+    if (setName.present) {
+      map['set_name'] = Variable<String>(setName.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FavoritesCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('foodRef: $foodRef, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('grams: $grams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('setId: $setId, ')
+          ..write('setName: $setName, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomFoodsTable extends CustomFoods
+    with TableInfo<$CustomFoodsTable, CustomFood> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomFoodsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  @override
+  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
+    'brand',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _servingMeta = const VerificationMeta(
+    'serving',
+  );
+  @override
+  late final GeneratedColumn<String> serving = GeneratedColumn<String>(
+    'serving',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _servingGramsMeta = const VerificationMeta(
+    'servingGrams',
+  );
+  @override
+  late final GeneratedColumn<double> servingGrams = GeneratedColumn<double>(
+    'serving_grams',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Amounts, String> nutrients =
+      GeneratedColumn<String>(
+        'nutrients',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Amounts>($CustomFoodsTable.$converternutrients);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    name,
+    brand,
+    barcode,
+    serving,
+    servingGrams,
+    nutrients,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_foods';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomFood> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('brand')) {
+      context.handle(
+        _brandMeta,
+        brand.isAcceptableOrUnknown(data['brand']!, _brandMeta),
+      );
+    }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
+    if (data.containsKey('serving')) {
+      context.handle(
+        _servingMeta,
+        serving.isAcceptableOrUnknown(data['serving']!, _servingMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_servingMeta);
+    }
+    if (data.containsKey('serving_grams')) {
+      context.handle(
+        _servingGramsMeta,
+        servingGrams.isAcceptableOrUnknown(
+          data['serving_grams']!,
+          _servingGramsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomFood map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomFood(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      brand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand'],
+      ),
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
+      serving: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}serving'],
+      )!,
+      servingGrams: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}serving_grams'],
+      ),
+      nutrients: $CustomFoodsTable.$converternutrients.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}nutrients'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $CustomFoodsTable createAlias(String alias) {
+    return $CustomFoodsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Amounts, String> $converternutrients =
+      const AmountsConverter();
+}
+
+class CustomFood extends DataClass implements Insertable<CustomFood> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String name;
+  final String? brand;
+  final String? barcode;
+  final String serving;
+  final double? servingGrams;
+  final Amounts nutrients;
+  const CustomFood({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.name,
+    this.brand,
+    this.barcode,
+    required this.serving,
+    this.servingGrams,
+    required this.nutrients,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || brand != null) {
+      map['brand'] = Variable<String>(brand);
+    }
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
+    map['serving'] = Variable<String>(serving);
+    if (!nullToAbsent || servingGrams != null) {
+      map['serving_grams'] = Variable<double>(servingGrams);
+    }
+    {
+      map['nutrients'] = Variable<String>(
+        $CustomFoodsTable.$converternutrients.toSql(nutrients),
+      );
+    }
+    return map;
+  }
+
+  CustomFoodsCompanion toCompanion(bool nullToAbsent) {
+    return CustomFoodsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      name: Value(name),
+      brand: brand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brand),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
+      serving: Value(serving),
+      servingGrams: servingGrams == null && nullToAbsent
+          ? const Value.absent()
+          : Value(servingGrams),
+      nutrients: Value(nutrients),
+    );
+  }
+
+  factory CustomFood.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomFood(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      name: serializer.fromJson<String>(json['name']),
+      brand: serializer.fromJson<String?>(json['brand']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
+      serving: serializer.fromJson<String>(json['serving']),
+      servingGrams: serializer.fromJson<double?>(json['servingGrams']),
+      nutrients: serializer.fromJson<Amounts>(json['nutrients']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'name': serializer.toJson<String>(name),
+      'brand': serializer.toJson<String?>(brand),
+      'barcode': serializer.toJson<String?>(barcode),
+      'serving': serializer.toJson<String>(serving),
+      'servingGrams': serializer.toJson<double?>(servingGrams),
+      'nutrients': serializer.toJson<Amounts>(nutrients),
+    };
+  }
+
+  CustomFood copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? name,
+    Value<String?> brand = const Value.absent(),
+    Value<String?> barcode = const Value.absent(),
+    String? serving,
+    Value<double?> servingGrams = const Value.absent(),
+    Amounts? nutrients,
+  }) => CustomFood(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    name: name ?? this.name,
+    brand: brand.present ? brand.value : this.brand,
+    barcode: barcode.present ? barcode.value : this.barcode,
+    serving: serving ?? this.serving,
+    servingGrams: servingGrams.present ? servingGrams.value : this.servingGrams,
+    nutrients: nutrients ?? this.nutrients,
+  );
+  CustomFood copyWithCompanion(CustomFoodsCompanion data) {
+    return CustomFood(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      name: data.name.present ? data.name.value : this.name,
+      brand: data.brand.present ? data.brand.value : this.brand,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      serving: data.serving.present ? data.serving.value : this.serving,
+      servingGrams: data.servingGrams.present
+          ? data.servingGrams.value
+          : this.servingGrams,
+      nutrients: data.nutrients.present ? data.nutrients.value : this.nutrients,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomFood(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('barcode: $barcode, ')
+          ..write('serving: $serving, ')
+          ..write('servingGrams: $servingGrams, ')
+          ..write('nutrients: $nutrients')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    name,
+    brand,
+    barcode,
+    serving,
+    servingGrams,
+    nutrients,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomFood &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.name == this.name &&
+          other.brand == this.brand &&
+          other.barcode == this.barcode &&
+          other.serving == this.serving &&
+          other.servingGrams == this.servingGrams &&
+          other.nutrients == this.nutrients);
+}
+
+class CustomFoodsCompanion extends UpdateCompanion<CustomFood> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> name;
+  final Value<String?> brand;
+  final Value<String?> barcode;
+  final Value<String> serving;
+  final Value<double?> servingGrams;
+  final Value<Amounts> nutrients;
+  final Value<int> rowid;
+  const CustomFoodsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.name = const Value.absent(),
+    this.brand = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.serving = const Value.absent(),
+    this.servingGrams = const Value.absent(),
+    this.nutrients = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomFoodsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String name,
+    this.brand = const Value.absent(),
+    this.barcode = const Value.absent(),
+    required String serving,
+    this.servingGrams = const Value.absent(),
+    required Amounts nutrients,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       name = Value(name),
+       serving = Value(serving),
+       nutrients = Value(nutrients);
+  static Insertable<CustomFood> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? name,
+    Expression<String>? brand,
+    Expression<String>? barcode,
+    Expression<String>? serving,
+    Expression<double>? servingGrams,
+    Expression<String>? nutrients,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (name != null) 'name': name,
+      if (brand != null) 'brand': brand,
+      if (barcode != null) 'barcode': barcode,
+      if (serving != null) 'serving': serving,
+      if (servingGrams != null) 'serving_grams': servingGrams,
+      if (nutrients != null) 'nutrients': nutrients,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomFoodsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? name,
+    Value<String?>? brand,
+    Value<String?>? barcode,
+    Value<String>? serving,
+    Value<double?>? servingGrams,
+    Value<Amounts>? nutrients,
+    Value<int>? rowid,
+  }) {
+    return CustomFoodsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      name: name ?? this.name,
+      brand: brand ?? this.brand,
+      barcode: barcode ?? this.barcode,
+      serving: serving ?? this.serving,
+      servingGrams: servingGrams ?? this.servingGrams,
+      nutrients: nutrients ?? this.nutrients,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (brand.present) {
+      map['brand'] = Variable<String>(brand.value);
+    }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (serving.present) {
+      map['serving'] = Variable<String>(serving.value);
+    }
+    if (servingGrams.present) {
+      map['serving_grams'] = Variable<double>(servingGrams.value);
+    }
+    if (nutrients.present) {
+      map['nutrients'] = Variable<String>(
+        $CustomFoodsTable.$converternutrients.toSql(nutrients.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomFoodsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('barcode: $barcode, ')
+          ..write('serving: $serving, ')
+          ..write('servingGrams: $servingGrams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WaterLogsTable extends WaterLogs
+    with TableInfo<$WaterLogsTable, WaterLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WaterLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _drunkOnMeta = const VerificationMeta(
+    'drunkOn',
+  );
+  @override
+  late final GeneratedColumn<String> drunkOn = GeneratedColumn<String>(
+    'drunk_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mlMeta = const VerificationMeta('ml');
+  @override
+  late final GeneratedColumn<double> ml = GeneratedColumn<double>(
+    'ml',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loggedAtMeta = const VerificationMeta(
+    'loggedAt',
+  );
+  @override
+  late final GeneratedColumn<String> loggedAt = GeneratedColumn<String>(
+    'logged_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    drunkOn,
+    ml,
+    loggedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'water_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WaterLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('drunk_on')) {
+      context.handle(
+        _drunkOnMeta,
+        drunkOn.isAcceptableOrUnknown(data['drunk_on']!, _drunkOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_drunkOnMeta);
+    }
+    if (data.containsKey('ml')) {
+      context.handle(_mlMeta, ml.isAcceptableOrUnknown(data['ml']!, _mlMeta));
+    } else if (isInserting) {
+      context.missing(_mlMeta);
+    }
+    if (data.containsKey('logged_at')) {
+      context.handle(
+        _loggedAtMeta,
+        loggedAt.isAcceptableOrUnknown(data['logged_at']!, _loggedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loggedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WaterLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WaterLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      drunkOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drunk_on'],
+      )!,
+      ml: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}ml'],
+      )!,
+      loggedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}logged_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WaterLogsTable createAlias(String alias) {
+    return $WaterLogsTable(attachedDatabase, alias);
+  }
+}
+
+class WaterLog extends DataClass implements Insertable<WaterLog> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String drunkOn;
+  final double ml;
+  final String loggedAt;
+  const WaterLog({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.drunkOn,
+    required this.ml,
+    required this.loggedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['drunk_on'] = Variable<String>(drunkOn);
+    map['ml'] = Variable<double>(ml);
+    map['logged_at'] = Variable<String>(loggedAt);
+    return map;
+  }
+
+  WaterLogsCompanion toCompanion(bool nullToAbsent) {
+    return WaterLogsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      drunkOn: Value(drunkOn),
+      ml: Value(ml),
+      loggedAt: Value(loggedAt),
+    );
+  }
+
+  factory WaterLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WaterLog(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      drunkOn: serializer.fromJson<String>(json['drunkOn']),
+      ml: serializer.fromJson<double>(json['ml']),
+      loggedAt: serializer.fromJson<String>(json['loggedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'drunkOn': serializer.toJson<String>(drunkOn),
+      'ml': serializer.toJson<double>(ml),
+      'loggedAt': serializer.toJson<String>(loggedAt),
+    };
+  }
+
+  WaterLog copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? drunkOn,
+    double? ml,
+    String? loggedAt,
+  }) => WaterLog(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    drunkOn: drunkOn ?? this.drunkOn,
+    ml: ml ?? this.ml,
+    loggedAt: loggedAt ?? this.loggedAt,
+  );
+  WaterLog copyWithCompanion(WaterLogsCompanion data) {
+    return WaterLog(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      drunkOn: data.drunkOn.present ? data.drunkOn.value : this.drunkOn,
+      ml: data.ml.present ? data.ml.value : this.ml,
+      loggedAt: data.loggedAt.present ? data.loggedAt.value : this.loggedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WaterLog(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('drunkOn: $drunkOn, ')
+          ..write('ml: $ml, ')
+          ..write('loggedAt: $loggedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, editedAt, rev, drunkOn, ml, loggedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WaterLog &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.drunkOn == this.drunkOn &&
+          other.ml == this.ml &&
+          other.loggedAt == this.loggedAt);
+}
+
+class WaterLogsCompanion extends UpdateCompanion<WaterLog> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> drunkOn;
+  final Value<double> ml;
+  final Value<String> loggedAt;
+  final Value<int> rowid;
+  const WaterLogsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.drunkOn = const Value.absent(),
+    this.ml = const Value.absent(),
+    this.loggedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WaterLogsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String drunkOn,
+    required double ml,
+    required String loggedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       drunkOn = Value(drunkOn),
+       ml = Value(ml),
+       loggedAt = Value(loggedAt);
+  static Insertable<WaterLog> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? drunkOn,
+    Expression<double>? ml,
+    Expression<String>? loggedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (drunkOn != null) 'drunk_on': drunkOn,
+      if (ml != null) 'ml': ml,
+      if (loggedAt != null) 'logged_at': loggedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WaterLogsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? drunkOn,
+    Value<double>? ml,
+    Value<String>? loggedAt,
+    Value<int>? rowid,
+  }) {
+    return WaterLogsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      drunkOn: drunkOn ?? this.drunkOn,
+      ml: ml ?? this.ml,
+      loggedAt: loggedAt ?? this.loggedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (drunkOn.present) {
+      map['drunk_on'] = Variable<String>(drunkOn.value);
+    }
+    if (ml.present) {
+      map['ml'] = Variable<double>(ml.value);
+    }
+    if (loggedAt.present) {
+      map['logged_at'] = Variable<String>(loggedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WaterLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('drunkOn: $drunkOn, ')
+          ..write('ml: $ml, ')
+          ..write('loggedAt: $loggedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MealPlansTable extends MealPlans
+    with TableInfo<$MealPlansTable, MealPlan> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MealPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _weekStartMeta = const VerificationMeta(
+    'weekStart',
+  );
+  @override
+  late final GeneratedColumn<String> weekStart = GeneratedColumn<String>(
+    'week_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _settingsMeta = const VerificationMeta(
+    'settings',
+  );
+  @override
+  late final GeneratedColumn<String> settings = GeneratedColumn<String>(
+    'settings',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rulesVersionMeta = const VerificationMeta(
+    'rulesVersion',
+  );
+  @override
+  late final GeneratedColumn<int> rulesVersion = GeneratedColumn<int>(
+    'rules_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _maintenanceMeta = const VerificationMeta(
+    'maintenance',
+  );
+  @override
+  late final GeneratedColumn<int> maintenance = GeneratedColumn<int>(
+    'maintenance',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _restCaloriesMeta = const VerificationMeta(
+    'restCalories',
+  );
+  @override
+  late final GeneratedColumn<int> restCalories = GeneratedColumn<int>(
+    'rest_calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trainingCaloriesMeta = const VerificationMeta(
+    'trainingCalories',
+  );
+  @override
+  late final GeneratedColumn<int> trainingCalories = GeneratedColumn<int>(
+    'training_calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _averageCaloriesMeta = const VerificationMeta(
+    'averageCalories',
+  );
+  @override
+  late final GeneratedColumn<int> averageCalories = GeneratedColumn<int>(
+    'average_calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proteinGMeta = const VerificationMeta(
+    'proteinG',
+  );
+  @override
+  late final GeneratedColumn<int> proteinG = GeneratedColumn<int>(
+    'protein_g',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _raisedMeta = const VerificationMeta('raised');
+  @override
+  late final GeneratedColumn<int> raised = GeneratedColumn<int>(
+    'raised',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    weekStart,
+    settings,
+    rulesVersion,
+    maintenance,
+    restCalories,
+    trainingCalories,
+    averageCalories,
+    proteinG,
+    raised,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meal_plans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MealPlan> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('week_start')) {
+      context.handle(
+        _weekStartMeta,
+        weekStart.isAcceptableOrUnknown(data['week_start']!, _weekStartMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekStartMeta);
+    }
+    if (data.containsKey('settings')) {
+      context.handle(
+        _settingsMeta,
+        settings.isAcceptableOrUnknown(data['settings']!, _settingsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_settingsMeta);
+    }
+    if (data.containsKey('rules_version')) {
+      context.handle(
+        _rulesVersionMeta,
+        rulesVersion.isAcceptableOrUnknown(
+          data['rules_version']!,
+          _rulesVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_rulesVersionMeta);
+    }
+    if (data.containsKey('maintenance')) {
+      context.handle(
+        _maintenanceMeta,
+        maintenance.isAcceptableOrUnknown(
+          data['maintenance']!,
+          _maintenanceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_maintenanceMeta);
+    }
+    if (data.containsKey('rest_calories')) {
+      context.handle(
+        _restCaloriesMeta,
+        restCalories.isAcceptableOrUnknown(
+          data['rest_calories']!,
+          _restCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_restCaloriesMeta);
+    }
+    if (data.containsKey('training_calories')) {
+      context.handle(
+        _trainingCaloriesMeta,
+        trainingCalories.isAcceptableOrUnknown(
+          data['training_calories']!,
+          _trainingCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_trainingCaloriesMeta);
+    }
+    if (data.containsKey('average_calories')) {
+      context.handle(
+        _averageCaloriesMeta,
+        averageCalories.isAcceptableOrUnknown(
+          data['average_calories']!,
+          _averageCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_averageCaloriesMeta);
+    }
+    if (data.containsKey('protein_g')) {
+      context.handle(
+        _proteinGMeta,
+        proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_proteinGMeta);
+    }
+    if (data.containsKey('raised')) {
+      context.handle(
+        _raisedMeta,
+        raised.isAcceptableOrUnknown(data['raised']!, _raisedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_raisedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MealPlan map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MealPlan(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      weekStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}week_start'],
+      )!,
+      settings: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}settings'],
+      )!,
+      rulesVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rules_version'],
+      )!,
+      maintenance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}maintenance'],
+      )!,
+      restCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rest_calories'],
+      )!,
+      trainingCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}training_calories'],
+      )!,
+      averageCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}average_calories'],
+      )!,
+      proteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}protein_g'],
+      )!,
+      raised: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}raised'],
+      )!,
+    );
+  }
+
+  @override
+  $MealPlansTable createAlias(String alias) {
+    return $MealPlansTable(attachedDatabase, alias);
+  }
+}
+
+class MealPlan extends DataClass implements Insertable<MealPlan> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String weekStart;
+  final String settings;
+  final int rulesVersion;
+  final int maintenance;
+  final int restCalories;
+  final int trainingCalories;
+  final int averageCalories;
+  final int proteinG;
+  final int raised;
+  const MealPlan({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.weekStart,
+    required this.settings,
+    required this.rulesVersion,
+    required this.maintenance,
+    required this.restCalories,
+    required this.trainingCalories,
+    required this.averageCalories,
+    required this.proteinG,
+    required this.raised,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['week_start'] = Variable<String>(weekStart);
+    map['settings'] = Variable<String>(settings);
+    map['rules_version'] = Variable<int>(rulesVersion);
+    map['maintenance'] = Variable<int>(maintenance);
+    map['rest_calories'] = Variable<int>(restCalories);
+    map['training_calories'] = Variable<int>(trainingCalories);
+    map['average_calories'] = Variable<int>(averageCalories);
+    map['protein_g'] = Variable<int>(proteinG);
+    map['raised'] = Variable<int>(raised);
+    return map;
+  }
+
+  MealPlansCompanion toCompanion(bool nullToAbsent) {
+    return MealPlansCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      weekStart: Value(weekStart),
+      settings: Value(settings),
+      rulesVersion: Value(rulesVersion),
+      maintenance: Value(maintenance),
+      restCalories: Value(restCalories),
+      trainingCalories: Value(trainingCalories),
+      averageCalories: Value(averageCalories),
+      proteinG: Value(proteinG),
+      raised: Value(raised),
+    );
+  }
+
+  factory MealPlan.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MealPlan(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      weekStart: serializer.fromJson<String>(json['weekStart']),
+      settings: serializer.fromJson<String>(json['settings']),
+      rulesVersion: serializer.fromJson<int>(json['rulesVersion']),
+      maintenance: serializer.fromJson<int>(json['maintenance']),
+      restCalories: serializer.fromJson<int>(json['restCalories']),
+      trainingCalories: serializer.fromJson<int>(json['trainingCalories']),
+      averageCalories: serializer.fromJson<int>(json['averageCalories']),
+      proteinG: serializer.fromJson<int>(json['proteinG']),
+      raised: serializer.fromJson<int>(json['raised']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'weekStart': serializer.toJson<String>(weekStart),
+      'settings': serializer.toJson<String>(settings),
+      'rulesVersion': serializer.toJson<int>(rulesVersion),
+      'maintenance': serializer.toJson<int>(maintenance),
+      'restCalories': serializer.toJson<int>(restCalories),
+      'trainingCalories': serializer.toJson<int>(trainingCalories),
+      'averageCalories': serializer.toJson<int>(averageCalories),
+      'proteinG': serializer.toJson<int>(proteinG),
+      'raised': serializer.toJson<int>(raised),
+    };
+  }
+
+  MealPlan copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? weekStart,
+    String? settings,
+    int? rulesVersion,
+    int? maintenance,
+    int? restCalories,
+    int? trainingCalories,
+    int? averageCalories,
+    int? proteinG,
+    int? raised,
+  }) => MealPlan(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    weekStart: weekStart ?? this.weekStart,
+    settings: settings ?? this.settings,
+    rulesVersion: rulesVersion ?? this.rulesVersion,
+    maintenance: maintenance ?? this.maintenance,
+    restCalories: restCalories ?? this.restCalories,
+    trainingCalories: trainingCalories ?? this.trainingCalories,
+    averageCalories: averageCalories ?? this.averageCalories,
+    proteinG: proteinG ?? this.proteinG,
+    raised: raised ?? this.raised,
+  );
+  MealPlan copyWithCompanion(MealPlansCompanion data) {
+    return MealPlan(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      weekStart: data.weekStart.present ? data.weekStart.value : this.weekStart,
+      settings: data.settings.present ? data.settings.value : this.settings,
+      rulesVersion: data.rulesVersion.present
+          ? data.rulesVersion.value
+          : this.rulesVersion,
+      maintenance: data.maintenance.present
+          ? data.maintenance.value
+          : this.maintenance,
+      restCalories: data.restCalories.present
+          ? data.restCalories.value
+          : this.restCalories,
+      trainingCalories: data.trainingCalories.present
+          ? data.trainingCalories.value
+          : this.trainingCalories,
+      averageCalories: data.averageCalories.present
+          ? data.averageCalories.value
+          : this.averageCalories,
+      proteinG: data.proteinG.present ? data.proteinG.value : this.proteinG,
+      raised: data.raised.present ? data.raised.value : this.raised,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealPlan(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('weekStart: $weekStart, ')
+          ..write('settings: $settings, ')
+          ..write('rulesVersion: $rulesVersion, ')
+          ..write('maintenance: $maintenance, ')
+          ..write('restCalories: $restCalories, ')
+          ..write('trainingCalories: $trainingCalories, ')
+          ..write('averageCalories: $averageCalories, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('raised: $raised')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    weekStart,
+    settings,
+    rulesVersion,
+    maintenance,
+    restCalories,
+    trainingCalories,
+    averageCalories,
+    proteinG,
+    raised,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MealPlan &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.weekStart == this.weekStart &&
+          other.settings == this.settings &&
+          other.rulesVersion == this.rulesVersion &&
+          other.maintenance == this.maintenance &&
+          other.restCalories == this.restCalories &&
+          other.trainingCalories == this.trainingCalories &&
+          other.averageCalories == this.averageCalories &&
+          other.proteinG == this.proteinG &&
+          other.raised == this.raised);
+}
+
+class MealPlansCompanion extends UpdateCompanion<MealPlan> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> weekStart;
+  final Value<String> settings;
+  final Value<int> rulesVersion;
+  final Value<int> maintenance;
+  final Value<int> restCalories;
+  final Value<int> trainingCalories;
+  final Value<int> averageCalories;
+  final Value<int> proteinG;
+  final Value<int> raised;
+  final Value<int> rowid;
+  const MealPlansCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.weekStart = const Value.absent(),
+    this.settings = const Value.absent(),
+    this.rulesVersion = const Value.absent(),
+    this.maintenance = const Value.absent(),
+    this.restCalories = const Value.absent(),
+    this.trainingCalories = const Value.absent(),
+    this.averageCalories = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.raised = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MealPlansCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String weekStart,
+    required String settings,
+    required int rulesVersion,
+    required int maintenance,
+    required int restCalories,
+    required int trainingCalories,
+    required int averageCalories,
+    required int proteinG,
+    required int raised,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       weekStart = Value(weekStart),
+       settings = Value(settings),
+       rulesVersion = Value(rulesVersion),
+       maintenance = Value(maintenance),
+       restCalories = Value(restCalories),
+       trainingCalories = Value(trainingCalories),
+       averageCalories = Value(averageCalories),
+       proteinG = Value(proteinG),
+       raised = Value(raised);
+  static Insertable<MealPlan> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? weekStart,
+    Expression<String>? settings,
+    Expression<int>? rulesVersion,
+    Expression<int>? maintenance,
+    Expression<int>? restCalories,
+    Expression<int>? trainingCalories,
+    Expression<int>? averageCalories,
+    Expression<int>? proteinG,
+    Expression<int>? raised,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (weekStart != null) 'week_start': weekStart,
+      if (settings != null) 'settings': settings,
+      if (rulesVersion != null) 'rules_version': rulesVersion,
+      if (maintenance != null) 'maintenance': maintenance,
+      if (restCalories != null) 'rest_calories': restCalories,
+      if (trainingCalories != null) 'training_calories': trainingCalories,
+      if (averageCalories != null) 'average_calories': averageCalories,
+      if (proteinG != null) 'protein_g': proteinG,
+      if (raised != null) 'raised': raised,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MealPlansCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? weekStart,
+    Value<String>? settings,
+    Value<int>? rulesVersion,
+    Value<int>? maintenance,
+    Value<int>? restCalories,
+    Value<int>? trainingCalories,
+    Value<int>? averageCalories,
+    Value<int>? proteinG,
+    Value<int>? raised,
+    Value<int>? rowid,
+  }) {
+    return MealPlansCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      weekStart: weekStart ?? this.weekStart,
+      settings: settings ?? this.settings,
+      rulesVersion: rulesVersion ?? this.rulesVersion,
+      maintenance: maintenance ?? this.maintenance,
+      restCalories: restCalories ?? this.restCalories,
+      trainingCalories: trainingCalories ?? this.trainingCalories,
+      averageCalories: averageCalories ?? this.averageCalories,
+      proteinG: proteinG ?? this.proteinG,
+      raised: raised ?? this.raised,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (weekStart.present) {
+      map['week_start'] = Variable<String>(weekStart.value);
+    }
+    if (settings.present) {
+      map['settings'] = Variable<String>(settings.value);
+    }
+    if (rulesVersion.present) {
+      map['rules_version'] = Variable<int>(rulesVersion.value);
+    }
+    if (maintenance.present) {
+      map['maintenance'] = Variable<int>(maintenance.value);
+    }
+    if (restCalories.present) {
+      map['rest_calories'] = Variable<int>(restCalories.value);
+    }
+    if (trainingCalories.present) {
+      map['training_calories'] = Variable<int>(trainingCalories.value);
+    }
+    if (averageCalories.present) {
+      map['average_calories'] = Variable<int>(averageCalories.value);
+    }
+    if (proteinG.present) {
+      map['protein_g'] = Variable<int>(proteinG.value);
+    }
+    if (raised.present) {
+      map['raised'] = Variable<int>(raised.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MealPlansCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('weekStart: $weekStart, ')
+          ..write('settings: $settings, ')
+          ..write('rulesVersion: $rulesVersion, ')
+          ..write('maintenance: $maintenance, ')
+          ..write('restCalories: $restCalories, ')
+          ..write('trainingCalories: $trainingCalories, ')
+          ..write('averageCalories: $averageCalories, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('raised: $raised, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlanMealsTable extends PlanMeals
+    with TableInfo<$PlanMealsTable, PlanMeal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanMealsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _mealPlanIdMeta = const VerificationMeta(
+    'mealPlanId',
+  );
+  @override
+  late final GeneratedColumn<String> mealPlanId = GeneratedColumn<String>(
+    'meal_plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<String> slot = GeneratedColumn<String>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recipeIdMeta = const VerificationMeta(
+    'recipeId',
+  );
+  @override
+  late final GeneratedColumn<String> recipeId = GeneratedColumn<String>(
+    'recipe_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _servingsMeta = const VerificationMeta(
+    'servings',
+  );
+  @override
+  late final GeneratedColumn<double> servings = GeneratedColumn<double>(
+    'servings',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _swappedFromMeta = const VerificationMeta(
+    'swappedFrom',
+  );
+  @override
+  late final GeneratedColumn<String> swappedFrom = GeneratedColumn<String>(
+    'swapped_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    mealPlanId,
+    day,
+    slot,
+    position,
+    recipeId,
+    servings,
+    swappedFrom,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_meals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanMeal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('meal_plan_id')) {
+      context.handle(
+        _mealPlanIdMeta,
+        mealPlanId.isAcceptableOrUnknown(
+          data['meal_plan_id']!,
+          _mealPlanIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_mealPlanIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('recipe_id')) {
+      context.handle(
+        _recipeIdMeta,
+        recipeId.isAcceptableOrUnknown(data['recipe_id']!, _recipeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recipeIdMeta);
+    }
+    if (data.containsKey('servings')) {
+      context.handle(
+        _servingsMeta,
+        servings.isAcceptableOrUnknown(data['servings']!, _servingsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_servingsMeta);
+    }
+    if (data.containsKey('swapped_from')) {
+      context.handle(
+        _swappedFromMeta,
+        swappedFrom.isAcceptableOrUnknown(
+          data['swapped_from']!,
+          _swappedFromMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanMeal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanMeal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      mealPlanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meal_plan_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slot'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      recipeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recipe_id'],
+      )!,
+      servings: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}servings'],
+      )!,
+      swappedFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}swapped_from'],
+      ),
+    );
+  }
+
+  @override
+  $PlanMealsTable createAlias(String alias) {
+    return $PlanMealsTable(attachedDatabase, alias);
+  }
+}
+
+class PlanMeal extends DataClass implements Insertable<PlanMeal> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String mealPlanId;
+  final String day;
+  final String slot;
+  final int position;
+  final String recipeId;
+  final double servings;
+  final String? swappedFrom;
+  const PlanMeal({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.mealPlanId,
+    required this.day,
+    required this.slot,
+    required this.position,
+    required this.recipeId,
+    required this.servings,
+    this.swappedFrom,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['meal_plan_id'] = Variable<String>(mealPlanId);
+    map['day'] = Variable<String>(day);
+    map['slot'] = Variable<String>(slot);
+    map['position'] = Variable<int>(position);
+    map['recipe_id'] = Variable<String>(recipeId);
+    map['servings'] = Variable<double>(servings);
+    if (!nullToAbsent || swappedFrom != null) {
+      map['swapped_from'] = Variable<String>(swappedFrom);
+    }
+    return map;
+  }
+
+  PlanMealsCompanion toCompanion(bool nullToAbsent) {
+    return PlanMealsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      mealPlanId: Value(mealPlanId),
+      day: Value(day),
+      slot: Value(slot),
+      position: Value(position),
+      recipeId: Value(recipeId),
+      servings: Value(servings),
+      swappedFrom: swappedFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(swappedFrom),
+    );
+  }
+
+  factory PlanMeal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanMeal(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      mealPlanId: serializer.fromJson<String>(json['mealPlanId']),
+      day: serializer.fromJson<String>(json['day']),
+      slot: serializer.fromJson<String>(json['slot']),
+      position: serializer.fromJson<int>(json['position']),
+      recipeId: serializer.fromJson<String>(json['recipeId']),
+      servings: serializer.fromJson<double>(json['servings']),
+      swappedFrom: serializer.fromJson<String?>(json['swappedFrom']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'mealPlanId': serializer.toJson<String>(mealPlanId),
+      'day': serializer.toJson<String>(day),
+      'slot': serializer.toJson<String>(slot),
+      'position': serializer.toJson<int>(position),
+      'recipeId': serializer.toJson<String>(recipeId),
+      'servings': serializer.toJson<double>(servings),
+      'swappedFrom': serializer.toJson<String?>(swappedFrom),
+    };
+  }
+
+  PlanMeal copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? mealPlanId,
+    String? day,
+    String? slot,
+    int? position,
+    String? recipeId,
+    double? servings,
+    Value<String?> swappedFrom = const Value.absent(),
+  }) => PlanMeal(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    mealPlanId: mealPlanId ?? this.mealPlanId,
+    day: day ?? this.day,
+    slot: slot ?? this.slot,
+    position: position ?? this.position,
+    recipeId: recipeId ?? this.recipeId,
+    servings: servings ?? this.servings,
+    swappedFrom: swappedFrom.present ? swappedFrom.value : this.swappedFrom,
+  );
+  PlanMeal copyWithCompanion(PlanMealsCompanion data) {
+    return PlanMeal(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      mealPlanId: data.mealPlanId.present
+          ? data.mealPlanId.value
+          : this.mealPlanId,
+      day: data.day.present ? data.day.value : this.day,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      position: data.position.present ? data.position.value : this.position,
+      recipeId: data.recipeId.present ? data.recipeId.value : this.recipeId,
+      servings: data.servings.present ? data.servings.value : this.servings,
+      swappedFrom: data.swappedFrom.present
+          ? data.swappedFrom.value
+          : this.swappedFrom,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanMeal(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('mealPlanId: $mealPlanId, ')
+          ..write('day: $day, ')
+          ..write('slot: $slot, ')
+          ..write('position: $position, ')
+          ..write('recipeId: $recipeId, ')
+          ..write('servings: $servings, ')
+          ..write('swappedFrom: $swappedFrom')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    mealPlanId,
+    day,
+    slot,
+    position,
+    recipeId,
+    servings,
+    swappedFrom,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanMeal &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.mealPlanId == this.mealPlanId &&
+          other.day == this.day &&
+          other.slot == this.slot &&
+          other.position == this.position &&
+          other.recipeId == this.recipeId &&
+          other.servings == this.servings &&
+          other.swappedFrom == this.swappedFrom);
+}
+
+class PlanMealsCompanion extends UpdateCompanion<PlanMeal> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> mealPlanId;
+  final Value<String> day;
+  final Value<String> slot;
+  final Value<int> position;
+  final Value<String> recipeId;
+  final Value<double> servings;
+  final Value<String?> swappedFrom;
+  final Value<int> rowid;
+  const PlanMealsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.mealPlanId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.position = const Value.absent(),
+    this.recipeId = const Value.absent(),
+    this.servings = const Value.absent(),
+    this.swappedFrom = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanMealsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String mealPlanId,
+    required String day,
+    required String slot,
+    required int position,
+    required String recipeId,
+    required double servings,
+    this.swappedFrom = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       mealPlanId = Value(mealPlanId),
+       day = Value(day),
+       slot = Value(slot),
+       position = Value(position),
+       recipeId = Value(recipeId),
+       servings = Value(servings);
+  static Insertable<PlanMeal> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? mealPlanId,
+    Expression<String>? day,
+    Expression<String>? slot,
+    Expression<int>? position,
+    Expression<String>? recipeId,
+    Expression<double>? servings,
+    Expression<String>? swappedFrom,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (mealPlanId != null) 'meal_plan_id': mealPlanId,
+      if (day != null) 'day': day,
+      if (slot != null) 'slot': slot,
+      if (position != null) 'position': position,
+      if (recipeId != null) 'recipe_id': recipeId,
+      if (servings != null) 'servings': servings,
+      if (swappedFrom != null) 'swapped_from': swappedFrom,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanMealsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? mealPlanId,
+    Value<String>? day,
+    Value<String>? slot,
+    Value<int>? position,
+    Value<String>? recipeId,
+    Value<double>? servings,
+    Value<String?>? swappedFrom,
+    Value<int>? rowid,
+  }) {
+    return PlanMealsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      mealPlanId: mealPlanId ?? this.mealPlanId,
+      day: day ?? this.day,
+      slot: slot ?? this.slot,
+      position: position ?? this.position,
+      recipeId: recipeId ?? this.recipeId,
+      servings: servings ?? this.servings,
+      swappedFrom: swappedFrom ?? this.swappedFrom,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (mealPlanId.present) {
+      map['meal_plan_id'] = Variable<String>(mealPlanId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<String>(slot.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (recipeId.present) {
+      map['recipe_id'] = Variable<String>(recipeId.value);
+    }
+    if (servings.present) {
+      map['servings'] = Variable<double>(servings.value);
+    }
+    if (swappedFrom.present) {
+      map['swapped_from'] = Variable<String>(swappedFrom.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanMealsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('mealPlanId: $mealPlanId, ')
+          ..write('day: $day, ')
+          ..write('slot: $slot, ')
+          ..write('position: $position, ')
+          ..write('recipeId: $recipeId, ')
+          ..write('servings: $servings, ')
+          ..write('swappedFrom: $swappedFrom, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomPlansTable extends CustomPlans
+    with TableInfo<$CustomPlansTable, CustomPlan> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, editedAt, rev, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_plans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomPlan> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomPlan map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomPlan(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomPlansTable createAlias(String alias) {
+    return $CustomPlansTable(attachedDatabase, alias);
+  }
+}
+
+class CustomPlan extends DataClass implements Insertable<CustomPlan> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String name;
+  final String createdAt;
+  const CustomPlan({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<String>(createdAt);
+    return map;
+  }
+
+  CustomPlansCompanion toCompanion(bool nullToAbsent) {
+    return CustomPlansCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory CustomPlan.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomPlan(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<String>(createdAt),
+    };
+  }
+
+  CustomPlan copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? name,
+    String? createdAt,
+  }) => CustomPlan(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  CustomPlan copyWithCompanion(CustomPlansCompanion data) {
+    return CustomPlan(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomPlan(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, editedAt, rev, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomPlan &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class CustomPlansCompanion extends UpdateCompanion<CustomPlan> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> name;
+  final Value<String> createdAt;
+  final Value<int> rowid;
+  const CustomPlansCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomPlansCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String name,
+    required String createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<CustomPlan> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? name,
+    Expression<String>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomPlansCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? name,
+    Value<String>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return CustomPlansCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomPlansCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomPlanWorkoutsTable extends CustomPlanWorkouts
+    with TableInfo<$CustomPlanWorkoutsTable, CustomWorkout> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomPlanWorkoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _customPlanIdMeta = const VerificationMeta(
+    'customPlanId',
+  );
+  @override
+  late final GeneratedColumn<String> customPlanId = GeneratedColumn<String>(
+    'custom_plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> days =
+      GeneratedColumn<String>(
+        'days',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<String>>($CustomPlanWorkoutsTable.$converterdays);
+  static const VerificationMeta _minutesMeta = const VerificationMeta(
+    'minutes',
+  );
+  @override
+  late final GeneratedColumn<int> minutes = GeneratedColumn<int>(
+    'minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _effortMeta = const VerificationMeta('effort');
+  @override
+  late final GeneratedColumn<String> effort = GeneratedColumn<String>(
+    'effort',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warmUpMeta = const VerificationMeta('warmUp');
+  @override
+  late final GeneratedColumn<int> warmUp = GeneratedColumn<int>(
+    'warm_up',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    customPlanId,
+    position,
+    title,
+    kind,
+    days,
+    minutes,
+    effort,
+    warmUp,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_plan_workouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomWorkout> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('custom_plan_id')) {
+      context.handle(
+        _customPlanIdMeta,
+        customPlanId.isAcceptableOrUnknown(
+          data['custom_plan_id']!,
+          _customPlanIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_customPlanIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('minutes')) {
+      context.handle(
+        _minutesMeta,
+        minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_minutesMeta);
+    }
+    if (data.containsKey('effort')) {
+      context.handle(
+        _effortMeta,
+        effort.isAcceptableOrUnknown(data['effort']!, _effortMeta),
+      );
+    }
+    if (data.containsKey('warm_up')) {
+      context.handle(
+        _warmUpMeta,
+        warmUp.isAcceptableOrUnknown(data['warm_up']!, _warmUpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_warmUpMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomWorkout map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomWorkout(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      customPlanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_plan_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      days: $CustomPlanWorkoutsTable.$converterdays.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}days'],
+        )!,
+      ),
+      minutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes'],
+      )!,
+      effort: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effort'],
+      ),
+      warmUp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warm_up'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomPlanWorkoutsTable createAlias(String alias) {
+    return $CustomPlanWorkoutsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<String>, String> $converterdays =
+      const StringListConverter();
+}
+
+class CustomWorkout extends DataClass implements Insertable<CustomWorkout> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String customPlanId;
+  final int position;
+  final String title;
+  final String kind;
+  final List<String> days;
+  final int minutes;
+  final String? effort;
+  final int warmUp;
+  const CustomWorkout({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.customPlanId,
+    required this.position,
+    required this.title,
+    required this.kind,
+    required this.days,
+    required this.minutes,
+    this.effort,
+    required this.warmUp,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['custom_plan_id'] = Variable<String>(customPlanId);
+    map['position'] = Variable<int>(position);
+    map['title'] = Variable<String>(title);
+    map['kind'] = Variable<String>(kind);
+    {
+      map['days'] = Variable<String>(
+        $CustomPlanWorkoutsTable.$converterdays.toSql(days),
+      );
+    }
+    map['minutes'] = Variable<int>(minutes);
+    if (!nullToAbsent || effort != null) {
+      map['effort'] = Variable<String>(effort);
+    }
+    map['warm_up'] = Variable<int>(warmUp);
+    return map;
+  }
+
+  CustomPlanWorkoutsCompanion toCompanion(bool nullToAbsent) {
+    return CustomPlanWorkoutsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      customPlanId: Value(customPlanId),
+      position: Value(position),
+      title: Value(title),
+      kind: Value(kind),
+      days: Value(days),
+      minutes: Value(minutes),
+      effort: effort == null && nullToAbsent
+          ? const Value.absent()
+          : Value(effort),
+      warmUp: Value(warmUp),
+    );
+  }
+
+  factory CustomWorkout.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomWorkout(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      customPlanId: serializer.fromJson<String>(json['customPlanId']),
+      position: serializer.fromJson<int>(json['position']),
+      title: serializer.fromJson<String>(json['title']),
+      kind: serializer.fromJson<String>(json['kind']),
+      days: serializer.fromJson<List<String>>(json['days']),
+      minutes: serializer.fromJson<int>(json['minutes']),
+      effort: serializer.fromJson<String?>(json['effort']),
+      warmUp: serializer.fromJson<int>(json['warmUp']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'customPlanId': serializer.toJson<String>(customPlanId),
+      'position': serializer.toJson<int>(position),
+      'title': serializer.toJson<String>(title),
+      'kind': serializer.toJson<String>(kind),
+      'days': serializer.toJson<List<String>>(days),
+      'minutes': serializer.toJson<int>(minutes),
+      'effort': serializer.toJson<String?>(effort),
+      'warmUp': serializer.toJson<int>(warmUp),
+    };
+  }
+
+  CustomWorkout copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? customPlanId,
+    int? position,
+    String? title,
+    String? kind,
+    List<String>? days,
+    int? minutes,
+    Value<String?> effort = const Value.absent(),
+    int? warmUp,
+  }) => CustomWorkout(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    customPlanId: customPlanId ?? this.customPlanId,
+    position: position ?? this.position,
+    title: title ?? this.title,
+    kind: kind ?? this.kind,
+    days: days ?? this.days,
+    minutes: minutes ?? this.minutes,
+    effort: effort.present ? effort.value : this.effort,
+    warmUp: warmUp ?? this.warmUp,
+  );
+  CustomWorkout copyWithCompanion(CustomPlanWorkoutsCompanion data) {
+    return CustomWorkout(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      customPlanId: data.customPlanId.present
+          ? data.customPlanId.value
+          : this.customPlanId,
+      position: data.position.present ? data.position.value : this.position,
+      title: data.title.present ? data.title.value : this.title,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      days: data.days.present ? data.days.value : this.days,
+      minutes: data.minutes.present ? data.minutes.value : this.minutes,
+      effort: data.effort.present ? data.effort.value : this.effort,
+      warmUp: data.warmUp.present ? data.warmUp.value : this.warmUp,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomWorkout(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('position: $position, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('days: $days, ')
+          ..write('minutes: $minutes, ')
+          ..write('effort: $effort, ')
+          ..write('warmUp: $warmUp')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    customPlanId,
+    position,
+    title,
+    kind,
+    days,
+    minutes,
+    effort,
+    warmUp,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomWorkout &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.customPlanId == this.customPlanId &&
+          other.position == this.position &&
+          other.title == this.title &&
+          other.kind == this.kind &&
+          other.days == this.days &&
+          other.minutes == this.minutes &&
+          other.effort == this.effort &&
+          other.warmUp == this.warmUp);
+}
+
+class CustomPlanWorkoutsCompanion extends UpdateCompanion<CustomWorkout> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> customPlanId;
+  final Value<int> position;
+  final Value<String> title;
+  final Value<String> kind;
+  final Value<List<String>> days;
+  final Value<int> minutes;
+  final Value<String?> effort;
+  final Value<int> warmUp;
+  final Value<int> rowid;
+  const CustomPlanWorkoutsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.customPlanId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.title = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.days = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.effort = const Value.absent(),
+    this.warmUp = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomPlanWorkoutsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String customPlanId,
+    required int position,
+    required String title,
+    required String kind,
+    required List<String> days,
+    required int minutes,
+    this.effort = const Value.absent(),
+    required int warmUp,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       customPlanId = Value(customPlanId),
+       position = Value(position),
+       title = Value(title),
+       kind = Value(kind),
+       days = Value(days),
+       minutes = Value(minutes),
+       warmUp = Value(warmUp);
+  static Insertable<CustomWorkout> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? customPlanId,
+    Expression<int>? position,
+    Expression<String>? title,
+    Expression<String>? kind,
+    Expression<String>? days,
+    Expression<int>? minutes,
+    Expression<String>? effort,
+    Expression<int>? warmUp,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (customPlanId != null) 'custom_plan_id': customPlanId,
+      if (position != null) 'position': position,
+      if (title != null) 'title': title,
+      if (kind != null) 'kind': kind,
+      if (days != null) 'days': days,
+      if (minutes != null) 'minutes': minutes,
+      if (effort != null) 'effort': effort,
+      if (warmUp != null) 'warm_up': warmUp,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomPlanWorkoutsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? customPlanId,
+    Value<int>? position,
+    Value<String>? title,
+    Value<String>? kind,
+    Value<List<String>>? days,
+    Value<int>? minutes,
+    Value<String?>? effort,
+    Value<int>? warmUp,
+    Value<int>? rowid,
+  }) {
+    return CustomPlanWorkoutsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      customPlanId: customPlanId ?? this.customPlanId,
+      position: position ?? this.position,
+      title: title ?? this.title,
+      kind: kind ?? this.kind,
+      days: days ?? this.days,
+      minutes: minutes ?? this.minutes,
+      effort: effort ?? this.effort,
+      warmUp: warmUp ?? this.warmUp,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (customPlanId.present) {
+      map['custom_plan_id'] = Variable<String>(customPlanId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (days.present) {
+      map['days'] = Variable<String>(
+        $CustomPlanWorkoutsTable.$converterdays.toSql(days.value),
+      );
+    }
+    if (minutes.present) {
+      map['minutes'] = Variable<int>(minutes.value);
+    }
+    if (effort.present) {
+      map['effort'] = Variable<String>(effort.value);
+    }
+    if (warmUp.present) {
+      map['warm_up'] = Variable<int>(warmUp.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomPlanWorkoutsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('position: $position, ')
+          ..write('title: $title, ')
+          ..write('kind: $kind, ')
+          ..write('days: $days, ')
+          ..write('minutes: $minutes, ')
+          ..write('effort: $effort, ')
+          ..write('warmUp: $warmUp, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomPlanExercisesTable extends CustomPlanExercises
+    with TableInfo<$CustomPlanExercisesTable, CustomExercise> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomPlanExercisesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _customWorkoutIdMeta = const VerificationMeta(
+    'customWorkoutId',
+  );
+  @override
+  late final GeneratedColumn<String> customWorkoutId = GeneratedColumn<String>(
+    'custom_workout_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _setsMeta = const VerificationMeta('sets');
+  @override
+  late final GeneratedColumn<int> sets = GeneratedColumn<int>(
+    'sets',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _repsMeta = const VerificationMeta('reps');
+  @override
+  late final GeneratedColumn<int> reps = GeneratedColumn<int>(
+    'reps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _secondsMeta = const VerificationMeta(
+    'seconds',
+  );
+  @override
+  late final GeneratedColumn<int> seconds = GeneratedColumn<int>(
+    'seconds',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _restSecondsMeta = const VerificationMeta(
+    'restSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> restSeconds = GeneratedColumn<int>(
+    'rest_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    customWorkoutId,
+    position,
+    exerciseId,
+    sets,
+    reps,
+    seconds,
+    restSeconds,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_plan_exercises';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomExercise> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('custom_workout_id')) {
+      context.handle(
+        _customWorkoutIdMeta,
+        customWorkoutId.isAcceptableOrUnknown(
+          data['custom_workout_id']!,
+          _customWorkoutIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_customWorkoutIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('sets')) {
+      context.handle(
+        _setsMeta,
+        sets.isAcceptableOrUnknown(data['sets']!, _setsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_setsMeta);
+    }
+    if (data.containsKey('reps')) {
+      context.handle(
+        _repsMeta,
+        reps.isAcceptableOrUnknown(data['reps']!, _repsMeta),
+      );
+    }
+    if (data.containsKey('seconds')) {
+      context.handle(
+        _secondsMeta,
+        seconds.isAcceptableOrUnknown(data['seconds']!, _secondsMeta),
+      );
+    }
+    if (data.containsKey('rest_seconds')) {
+      context.handle(
+        _restSecondsMeta,
+        restSeconds.isAcceptableOrUnknown(
+          data['rest_seconds']!,
+          _restSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_restSecondsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomExercise map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomExercise(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      customWorkoutId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_workout_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      sets: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sets'],
+      )!,
+      reps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reps'],
+      ),
+      seconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seconds'],
+      ),
+      restSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rest_seconds'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomPlanExercisesTable createAlias(String alias) {
+    return $CustomPlanExercisesTable(attachedDatabase, alias);
+  }
+}
+
+class CustomExercise extends DataClass implements Insertable<CustomExercise> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String customWorkoutId;
+  final int position;
+  final String exerciseId;
+  final int sets;
+  final int? reps;
+  final int? seconds;
+  final int restSeconds;
+  const CustomExercise({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    required this.customWorkoutId,
+    required this.position,
+    required this.exerciseId,
+    required this.sets,
+    this.reps,
+    this.seconds,
+    required this.restSeconds,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    map['custom_workout_id'] = Variable<String>(customWorkoutId);
+    map['position'] = Variable<int>(position);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['sets'] = Variable<int>(sets);
+    if (!nullToAbsent || reps != null) {
+      map['reps'] = Variable<int>(reps);
+    }
+    if (!nullToAbsent || seconds != null) {
+      map['seconds'] = Variable<int>(seconds);
+    }
+    map['rest_seconds'] = Variable<int>(restSeconds);
+    return map;
+  }
+
+  CustomPlanExercisesCompanion toCompanion(bool nullToAbsent) {
+    return CustomPlanExercisesCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      customWorkoutId: Value(customWorkoutId),
+      position: Value(position),
+      exerciseId: Value(exerciseId),
+      sets: Value(sets),
+      reps: reps == null && nullToAbsent ? const Value.absent() : Value(reps),
+      seconds: seconds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seconds),
+      restSeconds: Value(restSeconds),
+    );
+  }
+
+  factory CustomExercise.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomExercise(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      customWorkoutId: serializer.fromJson<String>(json['customWorkoutId']),
+      position: serializer.fromJson<int>(json['position']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      sets: serializer.fromJson<int>(json['sets']),
+      reps: serializer.fromJson<int?>(json['reps']),
+      seconds: serializer.fromJson<int?>(json['seconds']),
+      restSeconds: serializer.fromJson<int>(json['restSeconds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'customWorkoutId': serializer.toJson<String>(customWorkoutId),
+      'position': serializer.toJson<int>(position),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'sets': serializer.toJson<int>(sets),
+      'reps': serializer.toJson<int?>(reps),
+      'seconds': serializer.toJson<int?>(seconds),
+      'restSeconds': serializer.toJson<int>(restSeconds),
+    };
+  }
+
+  CustomExercise copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    String? customWorkoutId,
+    int? position,
+    String? exerciseId,
+    int? sets,
+    Value<int?> reps = const Value.absent(),
+    Value<int?> seconds = const Value.absent(),
+    int? restSeconds,
+  }) => CustomExercise(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    customWorkoutId: customWorkoutId ?? this.customWorkoutId,
+    position: position ?? this.position,
+    exerciseId: exerciseId ?? this.exerciseId,
+    sets: sets ?? this.sets,
+    reps: reps.present ? reps.value : this.reps,
+    seconds: seconds.present ? seconds.value : this.seconds,
+    restSeconds: restSeconds ?? this.restSeconds,
+  );
+  CustomExercise copyWithCompanion(CustomPlanExercisesCompanion data) {
+    return CustomExercise(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      customWorkoutId: data.customWorkoutId.present
+          ? data.customWorkoutId.value
+          : this.customWorkoutId,
+      position: data.position.present ? data.position.value : this.position,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      sets: data.sets.present ? data.sets.value : this.sets,
+      reps: data.reps.present ? data.reps.value : this.reps,
+      seconds: data.seconds.present ? data.seconds.value : this.seconds,
+      restSeconds: data.restSeconds.present
+          ? data.restSeconds.value
+          : this.restSeconds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomExercise(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customWorkoutId: $customWorkoutId, ')
+          ..write('position: $position, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('sets: $sets, ')
+          ..write('reps: $reps, ')
+          ..write('seconds: $seconds, ')
+          ..write('restSeconds: $restSeconds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    customWorkoutId,
+    position,
+    exerciseId,
+    sets,
+    reps,
+    seconds,
+    restSeconds,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomExercise &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.customWorkoutId == this.customWorkoutId &&
+          other.position == this.position &&
+          other.exerciseId == this.exerciseId &&
+          other.sets == this.sets &&
+          other.reps == this.reps &&
+          other.seconds == this.seconds &&
+          other.restSeconds == this.restSeconds);
+}
+
+class CustomPlanExercisesCompanion extends UpdateCompanion<CustomExercise> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String> customWorkoutId;
+  final Value<int> position;
+  final Value<String> exerciseId;
+  final Value<int> sets;
+  final Value<int?> reps;
+  final Value<int?> seconds;
+  final Value<int> restSeconds;
+  final Value<int> rowid;
+  const CustomPlanExercisesCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.customWorkoutId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.sets = const Value.absent(),
+    this.reps = const Value.absent(),
+    this.seconds = const Value.absent(),
+    this.restSeconds = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomPlanExercisesCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    required String customWorkoutId,
+    required int position,
+    required String exerciseId,
+    required int sets,
+    this.reps = const Value.absent(),
+    this.seconds = const Value.absent(),
+    required int restSeconds,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       customWorkoutId = Value(customWorkoutId),
+       position = Value(position),
+       exerciseId = Value(exerciseId),
+       sets = Value(sets),
+       restSeconds = Value(restSeconds);
+  static Insertable<CustomExercise> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? customWorkoutId,
+    Expression<int>? position,
+    Expression<String>? exerciseId,
+    Expression<int>? sets,
+    Expression<int>? reps,
+    Expression<int>? seconds,
+    Expression<int>? restSeconds,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (customWorkoutId != null) 'custom_workout_id': customWorkoutId,
+      if (position != null) 'position': position,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (sets != null) 'sets': sets,
+      if (reps != null) 'reps': reps,
+      if (seconds != null) 'seconds': seconds,
+      if (restSeconds != null) 'rest_seconds': restSeconds,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomPlanExercisesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String>? customWorkoutId,
+    Value<int>? position,
+    Value<String>? exerciseId,
+    Value<int>? sets,
+    Value<int?>? reps,
+    Value<int?>? seconds,
+    Value<int>? restSeconds,
+    Value<int>? rowid,
+  }) {
+    return CustomPlanExercisesCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      customWorkoutId: customWorkoutId ?? this.customWorkoutId,
+      position: position ?? this.position,
+      exerciseId: exerciseId ?? this.exerciseId,
+      sets: sets ?? this.sets,
+      reps: reps ?? this.reps,
+      seconds: seconds ?? this.seconds,
+      restSeconds: restSeconds ?? this.restSeconds,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (customWorkoutId.present) {
+      map['custom_workout_id'] = Variable<String>(customWorkoutId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (sets.present) {
+      map['sets'] = Variable<int>(sets.value);
+    }
+    if (reps.present) {
+      map['reps'] = Variable<int>(reps.value);
+    }
+    if (seconds.present) {
+      map['seconds'] = Variable<int>(seconds.value);
+    }
+    if (restSeconds.present) {
+      map['rest_seconds'] = Variable<int>(restSeconds.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomPlanExercisesCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customWorkoutId: $customWorkoutId, ')
+          ..write('position: $position, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('sets: $sets, ')
+          ..write('reps: $reps, ')
+          ..write('seconds: $seconds, ')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomPlanFoodsTable extends CustomPlanFoods
+    with TableInfo<$CustomPlanFoodsTable, CustomPlanFood> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomPlanFoodsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _foodRefMeta = const VerificationMeta(
+    'foodRef',
+  );
+  @override
+  late final GeneratedColumn<String> foodRef = GeneratedColumn<String>(
+    'food_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  @override
+  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
+    'brand',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gramsMeta = const VerificationMeta('grams');
+  @override
+  late final GeneratedColumn<double> grams = GeneratedColumn<double>(
+    'grams',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Amounts, String> nutrients =
+      GeneratedColumn<String>(
+        'nutrients',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Amounts>($CustomPlanFoodsTable.$converternutrients);
+  static const VerificationMeta _customPlanIdMeta = const VerificationMeta(
+    'customPlanId',
+  );
+  @override
+  late final GeneratedColumn<String> customPlanId = GeneratedColumn<String>(
+    'custom_plan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> days =
+      GeneratedColumn<String>(
+        'days',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<String>>($CustomPlanFoodsTable.$converterdays);
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<String> slot = GeneratedColumn<String>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    foodRef,
+    name,
+    brand,
+    amount,
+    unit,
+    grams,
+    nutrients,
+    customPlanId,
+    days,
+    slot,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'custom_plan_foods';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CustomPlanFood> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('food_ref')) {
+      context.handle(
+        _foodRefMeta,
+        foodRef.isAcceptableOrUnknown(data['food_ref']!, _foodRefMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('brand')) {
+      context.handle(
+        _brandMeta,
+        brand.isAcceptableOrUnknown(data['brand']!, _brandMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('grams')) {
+      context.handle(
+        _gramsMeta,
+        grams.isAcceptableOrUnknown(data['grams']!, _gramsMeta),
+      );
+    }
+    if (data.containsKey('custom_plan_id')) {
+      context.handle(
+        _customPlanIdMeta,
+        customPlanId.isAcceptableOrUnknown(
+          data['custom_plan_id']!,
+          _customPlanIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_customPlanIdMeta);
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CustomPlanFood map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CustomPlanFood(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      foodRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}food_ref'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      brand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      grams: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}grams'],
+      ),
+      nutrients: $CustomPlanFoodsTable.$converternutrients.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}nutrients'],
+        )!,
+      ),
+      customPlanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_plan_id'],
+      )!,
+      days: $CustomPlanFoodsTable.$converterdays.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}days'],
+        )!,
+      ),
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slot'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomPlanFoodsTable createAlias(String alias) {
+    return $CustomPlanFoodsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<Amounts, String> $converternutrients =
+      const AmountsConverter();
+  static TypeConverter<List<String>, String> $converterdays =
+      const StringListConverter();
+}
+
+class CustomPlanFood extends DataClass implements Insertable<CustomPlanFood> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String? foodRef;
+  final String name;
+  final String? brand;
+  final double amount;
+  final String unit;
+  final double? grams;
+  final Amounts nutrients;
+  final String customPlanId;
+  final List<String> days;
+  final String slot;
+  final int position;
+  const CustomPlanFood({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    this.foodRef,
+    required this.name,
+    this.brand,
+    required this.amount,
+    required this.unit,
+    this.grams,
+    required this.nutrients,
+    required this.customPlanId,
+    required this.days,
+    required this.slot,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || foodRef != null) {
+      map['food_ref'] = Variable<String>(foodRef);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || brand != null) {
+      map['brand'] = Variable<String>(brand);
+    }
+    map['amount'] = Variable<double>(amount);
+    map['unit'] = Variable<String>(unit);
+    if (!nullToAbsent || grams != null) {
+      map['grams'] = Variable<double>(grams);
+    }
+    {
+      map['nutrients'] = Variable<String>(
+        $CustomPlanFoodsTable.$converternutrients.toSql(nutrients),
+      );
+    }
+    map['custom_plan_id'] = Variable<String>(customPlanId);
+    {
+      map['days'] = Variable<String>(
+        $CustomPlanFoodsTable.$converterdays.toSql(days),
+      );
+    }
+    map['slot'] = Variable<String>(slot);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  CustomPlanFoodsCompanion toCompanion(bool nullToAbsent) {
+    return CustomPlanFoodsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      foodRef: foodRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodRef),
+      name: Value(name),
+      brand: brand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brand),
+      amount: Value(amount),
+      unit: Value(unit),
+      grams: grams == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grams),
+      nutrients: Value(nutrients),
+      customPlanId: Value(customPlanId),
+      days: Value(days),
+      slot: Value(slot),
+      position: Value(position),
+    );
+  }
+
+  factory CustomPlanFood.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CustomPlanFood(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      foodRef: serializer.fromJson<String?>(json['foodRef']),
+      name: serializer.fromJson<String>(json['name']),
+      brand: serializer.fromJson<String?>(json['brand']),
+      amount: serializer.fromJson<double>(json['amount']),
+      unit: serializer.fromJson<String>(json['unit']),
+      grams: serializer.fromJson<double?>(json['grams']),
+      nutrients: serializer.fromJson<Amounts>(json['nutrients']),
+      customPlanId: serializer.fromJson<String>(json['customPlanId']),
+      days: serializer.fromJson<List<String>>(json['days']),
+      slot: serializer.fromJson<String>(json['slot']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'foodRef': serializer.toJson<String?>(foodRef),
+      'name': serializer.toJson<String>(name),
+      'brand': serializer.toJson<String?>(brand),
+      'amount': serializer.toJson<double>(amount),
+      'unit': serializer.toJson<String>(unit),
+      'grams': serializer.toJson<double?>(grams),
+      'nutrients': serializer.toJson<Amounts>(nutrients),
+      'customPlanId': serializer.toJson<String>(customPlanId),
+      'days': serializer.toJson<List<String>>(days),
+      'slot': serializer.toJson<String>(slot),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  CustomPlanFood copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    Value<String?> foodRef = const Value.absent(),
+    String? name,
+    Value<String?> brand = const Value.absent(),
+    double? amount,
+    String? unit,
+    Value<double?> grams = const Value.absent(),
+    Amounts? nutrients,
+    String? customPlanId,
+    List<String>? days,
+    String? slot,
+    int? position,
+  }) => CustomPlanFood(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    foodRef: foodRef.present ? foodRef.value : this.foodRef,
+    name: name ?? this.name,
+    brand: brand.present ? brand.value : this.brand,
+    amount: amount ?? this.amount,
+    unit: unit ?? this.unit,
+    grams: grams.present ? grams.value : this.grams,
+    nutrients: nutrients ?? this.nutrients,
+    customPlanId: customPlanId ?? this.customPlanId,
+    days: days ?? this.days,
+    slot: slot ?? this.slot,
+    position: position ?? this.position,
+  );
+  CustomPlanFood copyWithCompanion(CustomPlanFoodsCompanion data) {
+    return CustomPlanFood(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      foodRef: data.foodRef.present ? data.foodRef.value : this.foodRef,
+      name: data.name.present ? data.name.value : this.name,
+      brand: data.brand.present ? data.brand.value : this.brand,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      grams: data.grams.present ? data.grams.value : this.grams,
+      nutrients: data.nutrients.present ? data.nutrients.value : this.nutrients,
+      customPlanId: data.customPlanId.present
+          ? data.customPlanId.value
+          : this.customPlanId,
+      days: data.days.present ? data.days.value : this.days,
+      slot: data.slot.present ? data.slot.value : this.slot,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomPlanFood(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('foodRef: $foodRef, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('grams: $grams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('days: $days, ')
+          ..write('slot: $slot, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    editedAt,
+    rev,
+    foodRef,
+    name,
+    brand,
+    amount,
+    unit,
+    grams,
+    nutrients,
+    customPlanId,
+    days,
+    slot,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CustomPlanFood &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.foodRef == this.foodRef &&
+          other.name == this.name &&
+          other.brand == this.brand &&
+          other.amount == this.amount &&
+          other.unit == this.unit &&
+          other.grams == this.grams &&
+          other.nutrients == this.nutrients &&
+          other.customPlanId == this.customPlanId &&
+          other.days == this.days &&
+          other.slot == this.slot &&
+          other.position == this.position);
+}
+
+class CustomPlanFoodsCompanion extends UpdateCompanion<CustomPlanFood> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String?> foodRef;
+  final Value<String> name;
+  final Value<String?> brand;
+  final Value<double> amount;
+  final Value<String> unit;
+  final Value<double?> grams;
+  final Value<Amounts> nutrients;
+  final Value<String> customPlanId;
+  final Value<List<String>> days;
+  final Value<String> slot;
+  final Value<int> position;
+  final Value<int> rowid;
+  const CustomPlanFoodsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.foodRef = const Value.absent(),
+    this.name = const Value.absent(),
+    this.brand = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.grams = const Value.absent(),
+    this.nutrients = const Value.absent(),
+    this.customPlanId = const Value.absent(),
+    this.days = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomPlanFoodsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    this.foodRef = const Value.absent(),
+    required String name,
+    this.brand = const Value.absent(),
+    required double amount,
+    required String unit,
+    this.grams = const Value.absent(),
+    required Amounts nutrients,
+    required String customPlanId,
+    required List<String> days,
+    required String slot,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       name = Value(name),
+       amount = Value(amount),
+       unit = Value(unit),
+       nutrients = Value(nutrients),
+       customPlanId = Value(customPlanId),
+       days = Value(days),
+       slot = Value(slot),
+       position = Value(position);
+  static Insertable<CustomPlanFood> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? foodRef,
+    Expression<String>? name,
+    Expression<String>? brand,
+    Expression<double>? amount,
+    Expression<String>? unit,
+    Expression<double>? grams,
+    Expression<String>? nutrients,
+    Expression<String>? customPlanId,
+    Expression<String>? days,
+    Expression<String>? slot,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (foodRef != null) 'food_ref': foodRef,
+      if (name != null) 'name': name,
+      if (brand != null) 'brand': brand,
+      if (amount != null) 'amount': amount,
+      if (unit != null) 'unit': unit,
+      if (grams != null) 'grams': grams,
+      if (nutrients != null) 'nutrients': nutrients,
+      if (customPlanId != null) 'custom_plan_id': customPlanId,
+      if (days != null) 'days': days,
+      if (slot != null) 'slot': slot,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomPlanFoodsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String?>? foodRef,
+    Value<String>? name,
+    Value<String?>? brand,
+    Value<double>? amount,
+    Value<String>? unit,
+    Value<double?>? grams,
+    Value<Amounts>? nutrients,
+    Value<String>? customPlanId,
+    Value<List<String>>? days,
+    Value<String>? slot,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return CustomPlanFoodsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      foodRef: foodRef ?? this.foodRef,
+      name: name ?? this.name,
+      brand: brand ?? this.brand,
+      amount: amount ?? this.amount,
+      unit: unit ?? this.unit,
+      grams: grams ?? this.grams,
+      nutrients: nutrients ?? this.nutrients,
+      customPlanId: customPlanId ?? this.customPlanId,
+      days: days ?? this.days,
+      slot: slot ?? this.slot,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (foodRef.present) {
+      map['food_ref'] = Variable<String>(foodRef.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (brand.present) {
+      map['brand'] = Variable<String>(brand.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (grams.present) {
+      map['grams'] = Variable<double>(grams.value);
+    }
+    if (nutrients.present) {
+      map['nutrients'] = Variable<String>(
+        $CustomPlanFoodsTable.$converternutrients.toSql(nutrients.value),
+      );
+    }
+    if (customPlanId.present) {
+      map['custom_plan_id'] = Variable<String>(customPlanId.value);
+    }
+    if (days.present) {
+      map['days'] = Variable<String>(
+        $CustomPlanFoodsTable.$converterdays.toSql(days.value),
+      );
+    }
+    if (slot.present) {
+      map['slot'] = Variable<String>(slot.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomPlanFoodsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('foodRef: $foodRef, ')
+          ..write('name: $name, ')
+          ..write('brand: $brand, ')
+          ..write('amount: $amount, ')
+          ..write('unit: $unit, ')
+          ..write('grams: $grams, ')
+          ..write('nutrients: $nutrients, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('days: $days, ')
+          ..write('slot: $slot, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlanChoicesTable extends PlanChoices
+    with TableInfo<$PlanChoicesTable, PlanChoice> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlanChoicesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _customPlanIdMeta = const VerificationMeta(
+    'customPlanId',
+  );
+  @override
+  late final GeneratedColumn<String> customPlanId = GeneratedColumn<String>(
+    'custom_plan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startedOnMeta = const VerificationMeta(
+    'startedOn',
+  );
+  @override
+  late final GeneratedColumn<String> startedOn = GeneratedColumn<String>(
+    'started_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chosenAtMeta = const VerificationMeta(
+    'chosenAt',
+  );
+  @override
+  late final GeneratedColumn<String> chosenAt = GeneratedColumn<String>(
+    'chosen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    customPlanId,
+    startedOn,
+    chosenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plan_choices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlanChoice> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('custom_plan_id')) {
+      context.handle(
+        _customPlanIdMeta,
+        customPlanId.isAcceptableOrUnknown(
+          data['custom_plan_id']!,
+          _customPlanIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('started_on')) {
+      context.handle(
+        _startedOnMeta,
+        startedOn.isAcceptableOrUnknown(data['started_on']!, _startedOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedOnMeta);
+    }
+    if (data.containsKey('chosen_at')) {
+      context.handle(
+        _chosenAtMeta,
+        chosenAt.isAcceptableOrUnknown(data['chosen_at']!, _chosenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chosenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlanChoice map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlanChoice(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      customPlanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_plan_id'],
+      ),
+      startedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}started_on'],
+      )!,
+      chosenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chosen_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlanChoicesTable createAlias(String alias) {
+    return $PlanChoicesTable(attachedDatabase, alias);
+  }
+}
+
+class PlanChoice extends DataClass implements Insertable<PlanChoice> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String? customPlanId;
+  final String startedOn;
+  final String chosenAt;
+  const PlanChoice({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    this.customPlanId,
+    required this.startedOn,
+    required this.chosenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || customPlanId != null) {
+      map['custom_plan_id'] = Variable<String>(customPlanId);
+    }
+    map['started_on'] = Variable<String>(startedOn);
+    map['chosen_at'] = Variable<String>(chosenAt);
+    return map;
+  }
+
+  PlanChoicesCompanion toCompanion(bool nullToAbsent) {
+    return PlanChoicesCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      customPlanId: customPlanId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customPlanId),
+      startedOn: Value(startedOn),
+      chosenAt: Value(chosenAt),
+    );
+  }
+
+  factory PlanChoice.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlanChoice(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      customPlanId: serializer.fromJson<String?>(json['customPlanId']),
+      startedOn: serializer.fromJson<String>(json['startedOn']),
+      chosenAt: serializer.fromJson<String>(json['chosenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'customPlanId': serializer.toJson<String?>(customPlanId),
+      'startedOn': serializer.toJson<String>(startedOn),
+      'chosenAt': serializer.toJson<String>(chosenAt),
+    };
+  }
+
+  PlanChoice copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    Value<String?> customPlanId = const Value.absent(),
+    String? startedOn,
+    String? chosenAt,
+  }) => PlanChoice(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    customPlanId: customPlanId.present ? customPlanId.value : this.customPlanId,
+    startedOn: startedOn ?? this.startedOn,
+    chosenAt: chosenAt ?? this.chosenAt,
+  );
+  PlanChoice copyWithCompanion(PlanChoicesCompanion data) {
+    return PlanChoice(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      customPlanId: data.customPlanId.present
+          ? data.customPlanId.value
+          : this.customPlanId,
+      startedOn: data.startedOn.present ? data.startedOn.value : this.startedOn,
+      chosenAt: data.chosenAt.present ? data.chosenAt.value : this.chosenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanChoice(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('chosenAt: $chosenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, editedAt, rev, customPlanId, startedOn, chosenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlanChoice &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.customPlanId == this.customPlanId &&
+          other.startedOn == this.startedOn &&
+          other.chosenAt == this.chosenAt);
+}
+
+class PlanChoicesCompanion extends UpdateCompanion<PlanChoice> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String?> customPlanId;
+  final Value<String> startedOn;
+  final Value<String> chosenAt;
+  final Value<int> rowid;
+  const PlanChoicesCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.customPlanId = const Value.absent(),
+    this.startedOn = const Value.absent(),
+    this.chosenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlanChoicesCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    this.customPlanId = const Value.absent(),
+    required String startedOn,
+    required String chosenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       startedOn = Value(startedOn),
+       chosenAt = Value(chosenAt);
+  static Insertable<PlanChoice> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? customPlanId,
+    Expression<String>? startedOn,
+    Expression<String>? chosenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (customPlanId != null) 'custom_plan_id': customPlanId,
+      if (startedOn != null) 'started_on': startedOn,
+      if (chosenAt != null) 'chosen_at': chosenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlanChoicesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String?>? customPlanId,
+    Value<String>? startedOn,
+    Value<String>? chosenAt,
+    Value<int>? rowid,
+  }) {
+    return PlanChoicesCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      customPlanId: customPlanId ?? this.customPlanId,
+      startedOn: startedOn ?? this.startedOn,
+      chosenAt: chosenAt ?? this.chosenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (customPlanId.present) {
+      map['custom_plan_id'] = Variable<String>(customPlanId.value);
+    }
+    if (startedOn.present) {
+      map['started_on'] = Variable<String>(startedOn.value);
+    }
+    if (chosenAt.present) {
+      map['chosen_at'] = Variable<String>(chosenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlanChoicesCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('startedOn: $startedOn, ')
+          ..write('chosenAt: $chosenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PredictionsTable extends Predictions
+    with TableInfo<$PredictionsTable, SavedPrediction> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PredictionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _editedAtMeta = const VerificationMeta(
+    'editedAt',
+  );
+  @override
+  late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
+    'edited_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _customPlanIdMeta = const VerificationMeta(
+    'customPlanId',
+  );
+  @override
+  late final GeneratedColumn<String> customPlanId = GeneratedColumn<String>(
+    'custom_plan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _planNameMeta = const VerificationMeta(
+    'planName',
+  );
+  @override
+  late final GeneratedColumn<String> planName = GeneratedColumn<String>(
+    'plan_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startsOnMeta = const VerificationMeta(
+    'startsOn',
+  );
+  @override
+  late final GeneratedColumn<String> startsOn = GeneratedColumn<String>(
+    'starts_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _daysMeta = const VerificationMeta('days');
+  @override
+  late final GeneratedColumn<int> days = GeneratedColumn<int>(
+    'days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _madeAtMeta = const VerificationMeta('madeAt');
+  @override
+  late final GeneratedColumn<String> madeAt = GeneratedColumn<String>(
+    'made_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _engineVersionMeta = const VerificationMeta(
+    'engineVersion',
+  );
+  @override
+  late final GeneratedColumn<int> engineVersion = GeneratedColumn<int>(
+    'engine_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _femaleMeta = const VerificationMeta('female');
+  @override
+  late final GeneratedColumn<int> female = GeneratedColumn<int>(
+    'female',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ageMeta = const VerificationMeta('age');
+  @override
+  late final GeneratedColumn<int> age = GeneratedColumn<int>(
+    'age',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightCmMeta = const VerificationMeta(
+    'heightCm',
+  );
+  @override
+  late final GeneratedColumn<double> heightCm = GeneratedColumn<double>(
+    'height_cm',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weightKgMeta = const VerificationMeta(
+    'weightKg',
+  );
+  @override
+  late final GeneratedColumn<double> weightKg = GeneratedColumn<double>(
+    'weight_kg',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fatPercentMeta = const VerificationMeta(
+    'fatPercent',
+  );
+  @override
+  late final GeneratedColumn<double> fatPercent = GeneratedColumn<double>(
+    'fat_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activityMeta = const VerificationMeta(
+    'activity',
+  );
+  @override
+  late final GeneratedColumn<double> activity = GeneratedColumn<double>(
+    'activity',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _intakeChangeMeta = const VerificationMeta(
+    'intakeChange',
+  );
+  @override
+  late final GeneratedColumn<double> intakeChange = GeneratedColumn<double>(
+    'intake_change',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activityChangeMeta = const VerificationMeta(
+    'activityChange',
+  );
+  @override
+  late final GeneratedColumn<double> activityChange = GeneratedColumn<double>(
+    'activity_change',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _musclePerDayMeta = const VerificationMeta(
+    'musclePerDay',
+  );
+  @override
+  late final GeneratedColumn<double> musclePerDay = GeneratedColumn<double>(
+    'muscle_per_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _carbShareMeta = const VerificationMeta(
+    'carbShare',
+  );
+  @override
+  late final GeneratedColumn<double> carbShare = GeneratedColumn<double>(
+    'carb_share',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _correctionMeta = const VerificationMeta(
+    'correction',
+  );
+  @override
+  late final GeneratedColumn<double> correction = GeneratedColumn<double>(
+    'correction',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<double>, String> low =
+      GeneratedColumn<String>(
+        'low',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<double>>($PredictionsTable.$converterlow);
+  @override
+  late final GeneratedColumnWithTypeConverter<List<double>, String> middle =
+      GeneratedColumn<String>(
+        'middle',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<double>>($PredictionsTable.$convertermiddle);
+  @override
+  late final GeneratedColumnWithTypeConverter<List<double>, String> high =
+      GeneratedColumn<String>(
+        'high',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<double>>($PredictionsTable.$converterhigh);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    editedAt,
+    rev,
+    customPlanId,
+    planName,
+    startsOn,
+    days,
+    madeAt,
+    engineVersion,
+    female,
+    age,
+    heightCm,
+    weightKg,
+    fatPercent,
+    activity,
+    intakeChange,
+    activityChange,
+    musclePerDay,
+    carbShare,
+    correction,
+    low,
+    middle,
+    high,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'predictions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedPrediction> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('edited_at')) {
+      context.handle(
+        _editedAtMeta,
+        editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_editedAtMeta);
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
+    if (data.containsKey('custom_plan_id')) {
+      context.handle(
+        _customPlanIdMeta,
+        customPlanId.isAcceptableOrUnknown(
+          data['custom_plan_id']!,
+          _customPlanIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('plan_name')) {
+      context.handle(
+        _planNameMeta,
+        planName.isAcceptableOrUnknown(data['plan_name']!, _planNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planNameMeta);
+    }
+    if (data.containsKey('starts_on')) {
+      context.handle(
+        _startsOnMeta,
+        startsOn.isAcceptableOrUnknown(data['starts_on']!, _startsOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsOnMeta);
+    }
+    if (data.containsKey('days')) {
+      context.handle(
+        _daysMeta,
+        days.isAcceptableOrUnknown(data['days']!, _daysMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_daysMeta);
+    }
+    if (data.containsKey('made_at')) {
+      context.handle(
+        _madeAtMeta,
+        madeAt.isAcceptableOrUnknown(data['made_at']!, _madeAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_madeAtMeta);
+    }
+    if (data.containsKey('engine_version')) {
+      context.handle(
+        _engineVersionMeta,
+        engineVersion.isAcceptableOrUnknown(
+          data['engine_version']!,
+          _engineVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_engineVersionMeta);
+    }
+    if (data.containsKey('female')) {
+      context.handle(
+        _femaleMeta,
+        female.isAcceptableOrUnknown(data['female']!, _femaleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_femaleMeta);
+    }
+    if (data.containsKey('age')) {
+      context.handle(
+        _ageMeta,
+        age.isAcceptableOrUnknown(data['age']!, _ageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ageMeta);
+    }
+    if (data.containsKey('height_cm')) {
+      context.handle(
+        _heightCmMeta,
+        heightCm.isAcceptableOrUnknown(data['height_cm']!, _heightCmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_heightCmMeta);
+    }
+    if (data.containsKey('weight_kg')) {
+      context.handle(
+        _weightKgMeta,
+        weightKg.isAcceptableOrUnknown(data['weight_kg']!, _weightKgMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weightKgMeta);
+    }
+    if (data.containsKey('fat_percent')) {
+      context.handle(
+        _fatPercentMeta,
+        fatPercent.isAcceptableOrUnknown(data['fat_percent']!, _fatPercentMeta),
+      );
+    }
+    if (data.containsKey('activity')) {
+      context.handle(
+        _activityMeta,
+        activity.isAcceptableOrUnknown(data['activity']!, _activityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activityMeta);
+    }
+    if (data.containsKey('intake_change')) {
+      context.handle(
+        _intakeChangeMeta,
+        intakeChange.isAcceptableOrUnknown(
+          data['intake_change']!,
+          _intakeChangeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_intakeChangeMeta);
+    }
+    if (data.containsKey('activity_change')) {
+      context.handle(
+        _activityChangeMeta,
+        activityChange.isAcceptableOrUnknown(
+          data['activity_change']!,
+          _activityChangeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_activityChangeMeta);
+    }
+    if (data.containsKey('muscle_per_day')) {
+      context.handle(
+        _musclePerDayMeta,
+        musclePerDay.isAcceptableOrUnknown(
+          data['muscle_per_day']!,
+          _musclePerDayMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_musclePerDayMeta);
+    }
+    if (data.containsKey('carb_share')) {
+      context.handle(
+        _carbShareMeta,
+        carbShare.isAcceptableOrUnknown(data['carb_share']!, _carbShareMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_carbShareMeta);
+    }
+    if (data.containsKey('correction')) {
+      context.handle(
+        _correctionMeta,
+        correction.isAcceptableOrUnknown(data['correction']!, _correctionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_correctionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavedPrediction map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedPrediction(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      editedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_at'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
+      customPlanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_plan_id'],
+      ),
+      planName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_name'],
+      )!,
+      startsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts_on'],
+      )!,
+      days: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}days'],
+      )!,
+      madeAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}made_at'],
+      )!,
+      engineVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}engine_version'],
+      )!,
+      female: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}female'],
+      )!,
+      age: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}age'],
+      )!,
+      heightCm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height_cm'],
+      )!,
+      weightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}weight_kg'],
+      )!,
+      fatPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fat_percent'],
+      ),
+      activity: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}activity'],
+      )!,
+      intakeChange: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}intake_change'],
+      )!,
+      activityChange: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}activity_change'],
+      )!,
+      musclePerDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}muscle_per_day'],
+      )!,
+      carbShare: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}carb_share'],
+      )!,
+      correction: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}correction'],
+      )!,
+      low: $PredictionsTable.$converterlow.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}low'],
+        )!,
+      ),
+      middle: $PredictionsTable.$convertermiddle.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}middle'],
+        )!,
+      ),
+      high: $PredictionsTable.$converterhigh.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}high'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $PredictionsTable createAlias(String alias) {
+    return $PredictionsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<double>, String> $converterlow =
+      const NumbersConverter();
+  static TypeConverter<List<double>, String> $convertermiddle =
+      const NumbersConverter();
+  static TypeConverter<List<double>, String> $converterhigh =
+      const NumbersConverter();
+}
+
+class SavedPrediction extends DataClass implements Insertable<SavedPrediction> {
+  final String id;
+  final String editedAt;
+
+  /// The server version this row came from, or 0 if it was never synced.
+  final int rev;
+  final String? customPlanId;
+  final String planName;
+  final String startsOn;
+  final int days;
+  final String madeAt;
+  final int engineVersion;
+  final int female;
+  final int age;
+  final double heightCm;
+  final double weightKg;
+  final double? fatPercent;
+  final double activity;
+  final double intakeChange;
+  final double activityChange;
+  final double musclePerDay;
+  final double carbShare;
+  final double correction;
+  final List<double> low;
+  final List<double> middle;
+  final List<double> high;
+  const SavedPrediction({
+    required this.id,
+    required this.editedAt,
+    required this.rev,
+    this.customPlanId,
+    required this.planName,
+    required this.startsOn,
+    required this.days,
+    required this.madeAt,
+    required this.engineVersion,
+    required this.female,
+    required this.age,
+    required this.heightCm,
+    required this.weightKg,
+    this.fatPercent,
+    required this.activity,
+    required this.intakeChange,
+    required this.activityChange,
+    required this.musclePerDay,
+    required this.carbShare,
+    required this.correction,
+    required this.low,
+    required this.middle,
+    required this.high,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['edited_at'] = Variable<String>(editedAt);
+    map['rev'] = Variable<int>(rev);
+    if (!nullToAbsent || customPlanId != null) {
+      map['custom_plan_id'] = Variable<String>(customPlanId);
+    }
+    map['plan_name'] = Variable<String>(planName);
+    map['starts_on'] = Variable<String>(startsOn);
+    map['days'] = Variable<int>(days);
+    map['made_at'] = Variable<String>(madeAt);
+    map['engine_version'] = Variable<int>(engineVersion);
+    map['female'] = Variable<int>(female);
+    map['age'] = Variable<int>(age);
+    map['height_cm'] = Variable<double>(heightCm);
+    map['weight_kg'] = Variable<double>(weightKg);
+    if (!nullToAbsent || fatPercent != null) {
+      map['fat_percent'] = Variable<double>(fatPercent);
+    }
+    map['activity'] = Variable<double>(activity);
+    map['intake_change'] = Variable<double>(intakeChange);
+    map['activity_change'] = Variable<double>(activityChange);
+    map['muscle_per_day'] = Variable<double>(musclePerDay);
+    map['carb_share'] = Variable<double>(carbShare);
+    map['correction'] = Variable<double>(correction);
+    {
+      map['low'] = Variable<String>($PredictionsTable.$converterlow.toSql(low));
+    }
+    {
+      map['middle'] = Variable<String>(
+        $PredictionsTable.$convertermiddle.toSql(middle),
+      );
+    }
+    {
+      map['high'] = Variable<String>(
+        $PredictionsTable.$converterhigh.toSql(high),
+      );
+    }
+    return map;
+  }
+
+  PredictionsCompanion toCompanion(bool nullToAbsent) {
+    return PredictionsCompanion(
+      id: Value(id),
+      editedAt: Value(editedAt),
+      rev: Value(rev),
+      customPlanId: customPlanId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customPlanId),
+      planName: Value(planName),
+      startsOn: Value(startsOn),
+      days: Value(days),
+      madeAt: Value(madeAt),
+      engineVersion: Value(engineVersion),
+      female: Value(female),
+      age: Value(age),
+      heightCm: Value(heightCm),
+      weightKg: Value(weightKg),
+      fatPercent: fatPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fatPercent),
+      activity: Value(activity),
+      intakeChange: Value(intakeChange),
+      activityChange: Value(activityChange),
+      musclePerDay: Value(musclePerDay),
+      carbShare: Value(carbShare),
+      correction: Value(correction),
+      low: Value(low),
+      middle: Value(middle),
+      high: Value(high),
+    );
+  }
+
+  factory SavedPrediction.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedPrediction(
+      id: serializer.fromJson<String>(json['id']),
+      editedAt: serializer.fromJson<String>(json['editedAt']),
+      rev: serializer.fromJson<int>(json['rev']),
+      customPlanId: serializer.fromJson<String?>(json['customPlanId']),
+      planName: serializer.fromJson<String>(json['planName']),
+      startsOn: serializer.fromJson<String>(json['startsOn']),
+      days: serializer.fromJson<int>(json['days']),
+      madeAt: serializer.fromJson<String>(json['madeAt']),
+      engineVersion: serializer.fromJson<int>(json['engineVersion']),
+      female: serializer.fromJson<int>(json['female']),
+      age: serializer.fromJson<int>(json['age']),
+      heightCm: serializer.fromJson<double>(json['heightCm']),
+      weightKg: serializer.fromJson<double>(json['weightKg']),
+      fatPercent: serializer.fromJson<double?>(json['fatPercent']),
+      activity: serializer.fromJson<double>(json['activity']),
+      intakeChange: serializer.fromJson<double>(json['intakeChange']),
+      activityChange: serializer.fromJson<double>(json['activityChange']),
+      musclePerDay: serializer.fromJson<double>(json['musclePerDay']),
+      carbShare: serializer.fromJson<double>(json['carbShare']),
+      correction: serializer.fromJson<double>(json['correction']),
+      low: serializer.fromJson<List<double>>(json['low']),
+      middle: serializer.fromJson<List<double>>(json['middle']),
+      high: serializer.fromJson<List<double>>(json['high']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'editedAt': serializer.toJson<String>(editedAt),
+      'rev': serializer.toJson<int>(rev),
+      'customPlanId': serializer.toJson<String?>(customPlanId),
+      'planName': serializer.toJson<String>(planName),
+      'startsOn': serializer.toJson<String>(startsOn),
+      'days': serializer.toJson<int>(days),
+      'madeAt': serializer.toJson<String>(madeAt),
+      'engineVersion': serializer.toJson<int>(engineVersion),
+      'female': serializer.toJson<int>(female),
+      'age': serializer.toJson<int>(age),
+      'heightCm': serializer.toJson<double>(heightCm),
+      'weightKg': serializer.toJson<double>(weightKg),
+      'fatPercent': serializer.toJson<double?>(fatPercent),
+      'activity': serializer.toJson<double>(activity),
+      'intakeChange': serializer.toJson<double>(intakeChange),
+      'activityChange': serializer.toJson<double>(activityChange),
+      'musclePerDay': serializer.toJson<double>(musclePerDay),
+      'carbShare': serializer.toJson<double>(carbShare),
+      'correction': serializer.toJson<double>(correction),
+      'low': serializer.toJson<List<double>>(low),
+      'middle': serializer.toJson<List<double>>(middle),
+      'high': serializer.toJson<List<double>>(high),
+    };
+  }
+
+  SavedPrediction copyWith({
+    String? id,
+    String? editedAt,
+    int? rev,
+    Value<String?> customPlanId = const Value.absent(),
+    String? planName,
+    String? startsOn,
+    int? days,
+    String? madeAt,
+    int? engineVersion,
+    int? female,
+    int? age,
+    double? heightCm,
+    double? weightKg,
+    Value<double?> fatPercent = const Value.absent(),
+    double? activity,
+    double? intakeChange,
+    double? activityChange,
+    double? musclePerDay,
+    double? carbShare,
+    double? correction,
+    List<double>? low,
+    List<double>? middle,
+    List<double>? high,
+  }) => SavedPrediction(
+    id: id ?? this.id,
+    editedAt: editedAt ?? this.editedAt,
+    rev: rev ?? this.rev,
+    customPlanId: customPlanId.present ? customPlanId.value : this.customPlanId,
+    planName: planName ?? this.planName,
+    startsOn: startsOn ?? this.startsOn,
+    days: days ?? this.days,
+    madeAt: madeAt ?? this.madeAt,
+    engineVersion: engineVersion ?? this.engineVersion,
+    female: female ?? this.female,
+    age: age ?? this.age,
+    heightCm: heightCm ?? this.heightCm,
+    weightKg: weightKg ?? this.weightKg,
+    fatPercent: fatPercent.present ? fatPercent.value : this.fatPercent,
+    activity: activity ?? this.activity,
+    intakeChange: intakeChange ?? this.intakeChange,
+    activityChange: activityChange ?? this.activityChange,
+    musclePerDay: musclePerDay ?? this.musclePerDay,
+    carbShare: carbShare ?? this.carbShare,
+    correction: correction ?? this.correction,
+    low: low ?? this.low,
+    middle: middle ?? this.middle,
+    high: high ?? this.high,
+  );
+  SavedPrediction copyWithCompanion(PredictionsCompanion data) {
+    return SavedPrediction(
+      id: data.id.present ? data.id.value : this.id,
+      editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      rev: data.rev.present ? data.rev.value : this.rev,
+      customPlanId: data.customPlanId.present
+          ? data.customPlanId.value
+          : this.customPlanId,
+      planName: data.planName.present ? data.planName.value : this.planName,
+      startsOn: data.startsOn.present ? data.startsOn.value : this.startsOn,
+      days: data.days.present ? data.days.value : this.days,
+      madeAt: data.madeAt.present ? data.madeAt.value : this.madeAt,
+      engineVersion: data.engineVersion.present
+          ? data.engineVersion.value
+          : this.engineVersion,
+      female: data.female.present ? data.female.value : this.female,
+      age: data.age.present ? data.age.value : this.age,
+      heightCm: data.heightCm.present ? data.heightCm.value : this.heightCm,
+      weightKg: data.weightKg.present ? data.weightKg.value : this.weightKg,
+      fatPercent: data.fatPercent.present
+          ? data.fatPercent.value
+          : this.fatPercent,
+      activity: data.activity.present ? data.activity.value : this.activity,
+      intakeChange: data.intakeChange.present
+          ? data.intakeChange.value
+          : this.intakeChange,
+      activityChange: data.activityChange.present
+          ? data.activityChange.value
+          : this.activityChange,
+      musclePerDay: data.musclePerDay.present
+          ? data.musclePerDay.value
+          : this.musclePerDay,
+      carbShare: data.carbShare.present ? data.carbShare.value : this.carbShare,
+      correction: data.correction.present
+          ? data.correction.value
+          : this.correction,
+      low: data.low.present ? data.low.value : this.low,
+      middle: data.middle.present ? data.middle.value : this.middle,
+      high: data.high.present ? data.high.value : this.high,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedPrediction(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('planName: $planName, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('days: $days, ')
+          ..write('madeAt: $madeAt, ')
+          ..write('engineVersion: $engineVersion, ')
+          ..write('female: $female, ')
+          ..write('age: $age, ')
+          ..write('heightCm: $heightCm, ')
+          ..write('weightKg: $weightKg, ')
+          ..write('fatPercent: $fatPercent, ')
+          ..write('activity: $activity, ')
+          ..write('intakeChange: $intakeChange, ')
+          ..write('activityChange: $activityChange, ')
+          ..write('musclePerDay: $musclePerDay, ')
+          ..write('carbShare: $carbShare, ')
+          ..write('correction: $correction, ')
+          ..write('low: $low, ')
+          ..write('middle: $middle, ')
+          ..write('high: $high')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    editedAt,
+    rev,
+    customPlanId,
+    planName,
+    startsOn,
+    days,
+    madeAt,
+    engineVersion,
+    female,
+    age,
+    heightCm,
+    weightKg,
+    fatPercent,
+    activity,
+    intakeChange,
+    activityChange,
+    musclePerDay,
+    carbShare,
+    correction,
+    low,
+    middle,
+    high,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedPrediction &&
+          other.id == this.id &&
+          other.editedAt == this.editedAt &&
+          other.rev == this.rev &&
+          other.customPlanId == this.customPlanId &&
+          other.planName == this.planName &&
+          other.startsOn == this.startsOn &&
+          other.days == this.days &&
+          other.madeAt == this.madeAt &&
+          other.engineVersion == this.engineVersion &&
+          other.female == this.female &&
+          other.age == this.age &&
+          other.heightCm == this.heightCm &&
+          other.weightKg == this.weightKg &&
+          other.fatPercent == this.fatPercent &&
+          other.activity == this.activity &&
+          other.intakeChange == this.intakeChange &&
+          other.activityChange == this.activityChange &&
+          other.musclePerDay == this.musclePerDay &&
+          other.carbShare == this.carbShare &&
+          other.correction == this.correction &&
+          other.low == this.low &&
+          other.middle == this.middle &&
+          other.high == this.high);
+}
+
+class PredictionsCompanion extends UpdateCompanion<SavedPrediction> {
+  final Value<String> id;
+  final Value<String> editedAt;
+  final Value<int> rev;
+  final Value<String?> customPlanId;
+  final Value<String> planName;
+  final Value<String> startsOn;
+  final Value<int> days;
+  final Value<String> madeAt;
+  final Value<int> engineVersion;
+  final Value<int> female;
+  final Value<int> age;
+  final Value<double> heightCm;
+  final Value<double> weightKg;
+  final Value<double?> fatPercent;
+  final Value<double> activity;
+  final Value<double> intakeChange;
+  final Value<double> activityChange;
+  final Value<double> musclePerDay;
+  final Value<double> carbShare;
+  final Value<double> correction;
+  final Value<List<double>> low;
+  final Value<List<double>> middle;
+  final Value<List<double>> high;
+  final Value<int> rowid;
+  const PredictionsCompanion({
+    this.id = const Value.absent(),
+    this.editedAt = const Value.absent(),
+    this.rev = const Value.absent(),
+    this.customPlanId = const Value.absent(),
+    this.planName = const Value.absent(),
+    this.startsOn = const Value.absent(),
+    this.days = const Value.absent(),
+    this.madeAt = const Value.absent(),
+    this.engineVersion = const Value.absent(),
+    this.female = const Value.absent(),
+    this.age = const Value.absent(),
+    this.heightCm = const Value.absent(),
+    this.weightKg = const Value.absent(),
+    this.fatPercent = const Value.absent(),
+    this.activity = const Value.absent(),
+    this.intakeChange = const Value.absent(),
+    this.activityChange = const Value.absent(),
+    this.musclePerDay = const Value.absent(),
+    this.carbShare = const Value.absent(),
+    this.correction = const Value.absent(),
+    this.low = const Value.absent(),
+    this.middle = const Value.absent(),
+    this.high = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PredictionsCompanion.insert({
+    required String id,
+    required String editedAt,
+    this.rev = const Value.absent(),
+    this.customPlanId = const Value.absent(),
+    required String planName,
+    required String startsOn,
+    required int days,
+    required String madeAt,
+    required int engineVersion,
+    required int female,
+    required int age,
+    required double heightCm,
+    required double weightKg,
+    this.fatPercent = const Value.absent(),
+    required double activity,
+    required double intakeChange,
+    required double activityChange,
+    required double musclePerDay,
+    required double carbShare,
+    required double correction,
+    required List<double> low,
+    required List<double> middle,
+    required List<double> high,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       editedAt = Value(editedAt),
+       planName = Value(planName),
+       startsOn = Value(startsOn),
+       days = Value(days),
+       madeAt = Value(madeAt),
+       engineVersion = Value(engineVersion),
+       female = Value(female),
+       age = Value(age),
+       heightCm = Value(heightCm),
+       weightKg = Value(weightKg),
+       activity = Value(activity),
+       intakeChange = Value(intakeChange),
+       activityChange = Value(activityChange),
+       musclePerDay = Value(musclePerDay),
+       carbShare = Value(carbShare),
+       correction = Value(correction),
+       low = Value(low),
+       middle = Value(middle),
+       high = Value(high);
+  static Insertable<SavedPrediction> custom({
+    Expression<String>? id,
+    Expression<String>? editedAt,
+    Expression<int>? rev,
+    Expression<String>? customPlanId,
+    Expression<String>? planName,
+    Expression<String>? startsOn,
+    Expression<int>? days,
+    Expression<String>? madeAt,
+    Expression<int>? engineVersion,
+    Expression<int>? female,
+    Expression<int>? age,
+    Expression<double>? heightCm,
+    Expression<double>? weightKg,
+    Expression<double>? fatPercent,
+    Expression<double>? activity,
+    Expression<double>? intakeChange,
+    Expression<double>? activityChange,
+    Expression<double>? musclePerDay,
+    Expression<double>? carbShare,
+    Expression<double>? correction,
+    Expression<String>? low,
+    Expression<String>? middle,
+    Expression<String>? high,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (editedAt != null) 'edited_at': editedAt,
+      if (rev != null) 'rev': rev,
+      if (customPlanId != null) 'custom_plan_id': customPlanId,
+      if (planName != null) 'plan_name': planName,
+      if (startsOn != null) 'starts_on': startsOn,
+      if (days != null) 'days': days,
+      if (madeAt != null) 'made_at': madeAt,
+      if (engineVersion != null) 'engine_version': engineVersion,
+      if (female != null) 'female': female,
+      if (age != null) 'age': age,
+      if (heightCm != null) 'height_cm': heightCm,
+      if (weightKg != null) 'weight_kg': weightKg,
+      if (fatPercent != null) 'fat_percent': fatPercent,
+      if (activity != null) 'activity': activity,
+      if (intakeChange != null) 'intake_change': intakeChange,
+      if (activityChange != null) 'activity_change': activityChange,
+      if (musclePerDay != null) 'muscle_per_day': musclePerDay,
+      if (carbShare != null) 'carb_share': carbShare,
+      if (correction != null) 'correction': correction,
+      if (low != null) 'low': low,
+      if (middle != null) 'middle': middle,
+      if (high != null) 'high': high,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PredictionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? editedAt,
+    Value<int>? rev,
+    Value<String?>? customPlanId,
+    Value<String>? planName,
+    Value<String>? startsOn,
+    Value<int>? days,
+    Value<String>? madeAt,
+    Value<int>? engineVersion,
+    Value<int>? female,
+    Value<int>? age,
+    Value<double>? heightCm,
+    Value<double>? weightKg,
+    Value<double?>? fatPercent,
+    Value<double>? activity,
+    Value<double>? intakeChange,
+    Value<double>? activityChange,
+    Value<double>? musclePerDay,
+    Value<double>? carbShare,
+    Value<double>? correction,
+    Value<List<double>>? low,
+    Value<List<double>>? middle,
+    Value<List<double>>? high,
+    Value<int>? rowid,
+  }) {
+    return PredictionsCompanion(
+      id: id ?? this.id,
+      editedAt: editedAt ?? this.editedAt,
+      rev: rev ?? this.rev,
+      customPlanId: customPlanId ?? this.customPlanId,
+      planName: planName ?? this.planName,
+      startsOn: startsOn ?? this.startsOn,
+      days: days ?? this.days,
+      madeAt: madeAt ?? this.madeAt,
+      engineVersion: engineVersion ?? this.engineVersion,
+      female: female ?? this.female,
+      age: age ?? this.age,
+      heightCm: heightCm ?? this.heightCm,
+      weightKg: weightKg ?? this.weightKg,
+      fatPercent: fatPercent ?? this.fatPercent,
+      activity: activity ?? this.activity,
+      intakeChange: intakeChange ?? this.intakeChange,
+      activityChange: activityChange ?? this.activityChange,
+      musclePerDay: musclePerDay ?? this.musclePerDay,
+      carbShare: carbShare ?? this.carbShare,
+      correction: correction ?? this.correction,
+      low: low ?? this.low,
+      middle: middle ?? this.middle,
+      high: high ?? this.high,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (editedAt.present) {
+      map['edited_at'] = Variable<String>(editedAt.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
+    if (customPlanId.present) {
+      map['custom_plan_id'] = Variable<String>(customPlanId.value);
+    }
+    if (planName.present) {
+      map['plan_name'] = Variable<String>(planName.value);
+    }
+    if (startsOn.present) {
+      map['starts_on'] = Variable<String>(startsOn.value);
+    }
+    if (days.present) {
+      map['days'] = Variable<int>(days.value);
+    }
+    if (madeAt.present) {
+      map['made_at'] = Variable<String>(madeAt.value);
+    }
+    if (engineVersion.present) {
+      map['engine_version'] = Variable<int>(engineVersion.value);
+    }
+    if (female.present) {
+      map['female'] = Variable<int>(female.value);
+    }
+    if (age.present) {
+      map['age'] = Variable<int>(age.value);
+    }
+    if (heightCm.present) {
+      map['height_cm'] = Variable<double>(heightCm.value);
+    }
+    if (weightKg.present) {
+      map['weight_kg'] = Variable<double>(weightKg.value);
+    }
+    if (fatPercent.present) {
+      map['fat_percent'] = Variable<double>(fatPercent.value);
+    }
+    if (activity.present) {
+      map['activity'] = Variable<double>(activity.value);
+    }
+    if (intakeChange.present) {
+      map['intake_change'] = Variable<double>(intakeChange.value);
+    }
+    if (activityChange.present) {
+      map['activity_change'] = Variable<double>(activityChange.value);
+    }
+    if (musclePerDay.present) {
+      map['muscle_per_day'] = Variable<double>(musclePerDay.value);
+    }
+    if (carbShare.present) {
+      map['carb_share'] = Variable<double>(carbShare.value);
+    }
+    if (correction.present) {
+      map['correction'] = Variable<double>(correction.value);
+    }
+    if (low.present) {
+      map['low'] = Variable<String>(
+        $PredictionsTable.$converterlow.toSql(low.value),
+      );
+    }
+    if (middle.present) {
+      map['middle'] = Variable<String>(
+        $PredictionsTable.$convertermiddle.toSql(middle.value),
+      );
+    }
+    if (high.present) {
+      map['high'] = Variable<String>(
+        $PredictionsTable.$converterhigh.toSql(high.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PredictionsCompanion(')
+          ..write('id: $id, ')
+          ..write('editedAt: $editedAt, ')
+          ..write('rev: $rev, ')
+          ..write('customPlanId: $customPlanId, ')
+          ..write('planName: $planName, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('days: $days, ')
+          ..write('madeAt: $madeAt, ')
+          ..write('engineVersion: $engineVersion, ')
+          ..write('female: $female, ')
+          ..write('age: $age, ')
+          ..write('heightCm: $heightCm, ')
+          ..write('weightKg: $weightKg, ')
+          ..write('fatPercent: $fatPercent, ')
+          ..write('activity: $activity, ')
+          ..write('intakeChange: $intakeChange, ')
+          ..write('activityChange: $activityChange, ')
+          ..write('musclePerDay: $musclePerDay, ')
+          ..write('carbShare: $carbShare, ')
+          ..write('correction: $correction, ')
+          ..write('low: $low, ')
+          ..write('middle: $middle, ')
+          ..write('high: $high, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $OutboxTable extends Outbox with TableInfo<$OutboxTable, OutboxEntry> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -7193,6 +15113,22 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $WorkoutLogsTable workoutLogs = $WorkoutLogsTable(this);
   late final $WorkoutSetsTable workoutSets = $WorkoutSetsTable(this);
+  late final $FoodLogsTable foodLogs = $FoodLogsTable(this);
+  late final $FavoritesTable favorites = $FavoritesTable(this);
+  late final $CustomFoodsTable customFoods = $CustomFoodsTable(this);
+  late final $WaterLogsTable waterLogs = $WaterLogsTable(this);
+  late final $MealPlansTable mealPlans = $MealPlansTable(this);
+  late final $PlanMealsTable planMeals = $PlanMealsTable(this);
+  late final $CustomPlansTable customPlans = $CustomPlansTable(this);
+  late final $CustomPlanWorkoutsTable customPlanWorkouts =
+      $CustomPlanWorkoutsTable(this);
+  late final $CustomPlanExercisesTable customPlanExercises =
+      $CustomPlanExercisesTable(this);
+  late final $CustomPlanFoodsTable customPlanFoods = $CustomPlanFoodsTable(
+    this,
+  );
+  late final $PlanChoicesTable planChoices = $PlanChoicesTable(this);
+  late final $PredictionsTable predictions = $PredictionsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
   late final Index measurementsByKind = Index(
@@ -7211,6 +15147,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'sets_by_workout',
     'CREATE INDEX sets_by_workout ON workout_sets (workout_log_id)',
   );
+  late final Index foodByDay = Index(
+    'food_by_day',
+    'CREATE INDEX food_by_day ON food_logs (eaten_on)',
+  );
+  late final Index waterByDay = Index(
+    'water_by_day',
+    'CREATE INDEX water_by_day ON water_logs (drunk_on)',
+  );
+  late final Index mealsByDay = Index(
+    'meals_by_day',
+    'CREATE INDEX meals_by_day ON plan_meals (day, position)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7227,12 +15175,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     planSessionItems,
     workoutLogs,
     workoutSets,
+    foodLogs,
+    favorites,
+    customFoods,
+    waterLogs,
+    mealPlans,
+    planMeals,
+    customPlans,
+    customPlanWorkouts,
+    customPlanExercises,
+    customPlanFoods,
+    planChoices,
+    predictions,
     outbox,
     syncState,
     measurementsByKind,
     itemsBySession,
     setsByTime,
     setsByWorkout,
+    foodByDay,
+    waterByDay,
+    mealsByDay,
   ];
   @override
   DriftDatabaseOptions get options =>

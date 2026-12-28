@@ -4,10 +4,13 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 
 | Call | What it does |
 |---|---|
-| `POST /v1/sync/push` | Takes up to 200 changes from a device |
+| `POST /v1/sync/push` | Takes up to 200 changes from a device. Own plans and predictions need a trial or subscription when they were made |
 | `GET /v1/sync/pull?since=N` | Returns everything changed after `N`, up to 500 records at a time |
 | `POST /v1/plans/weekly` | Builds the training week, or plans its remaining days again. Needs a trial or subscription |
-| `GET /v1/content?known=V` | Published exercises, unless `V` is already the latest. No sign-in |
+| `POST /v1/plans/meals` | The same for the week's meals |
+| `GET /v1/foods/search?q=` | Foods by name, 60 calls a minute for each person |
+| `GET /v1/foods/barcode/<code>` | A packaged food |
+| `GET /v1/content?known=V` | Published exercises and recipes, unless `V` is already the latest. No sign-in |
 | `GET /v1/media/<id>.mp4` | A published video |
 | `/manage/` | The content manager, see below |
 | `GET /v1/me/entitlement` | Trial and subscription status. The 30 days start at first use |
@@ -33,13 +36,36 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 `bin/migrate.dart` updates the database and must run before a new server version starts.
 `bin/purge.dart` should run once a day. It forgets deletions older than 90 days.
 
+## The food data
+
+Search and barcodes need the food data from the US Department of Agriculture (public domain). Load it
+once, and again when a new release comes out in April and October:
+
+```sh
+dart run bin/import_foods.dart              # everything, about 435,000 foods with barcodes
+dart run bin/import_foods.dart --basics     # about 8,000 plain foods, no barcodes
+docker compose run --rm -w /content migrate /app/bin/import_foods    # the same with Docker
+```
+
+The full import downloads 463 MB, deletes the file afterwards and adds about 260 MB to the database.
+It took under a minute after the download, and used about 1 GB of memory. While it runs, the earlier
+data stays in use, so there must be room for both. A download that stops goes on by itself, and running
+the command again goes on from where an earlier run stopped. Without the data the app works and says that
+the list is not loaded, but finds only common foods, recipes and foods people add themselves.
+
+The nutrition of the built-in recipes comes from the same data. After changing a recipe in
+`packages/fitness_core/lib/src/food/built_in_recipes.dart`, run `dart run dev/recipe_nutrition.dart`.
+After changing the common foods in `common_foods.dart` next to it, run `dart run dev/common_food_data.dart`.
+Both need the full import.
+
 ## The content manager
 
-A private web page at `/manage/` for changing exercises and uploading videos. With Docker, open
+A private web page at `/manage/` for changing exercises and recipes, and uploading videos. With Docker, open
 http://localhost:8080/manage/ and sign in as `owner@example.com`. The code is at http://localhost:8025.
 
 - Nothing reaches people until an owner presses Publish. Any earlier version can be put back.
 - A trainer confirms new exercises and changes to level, body areas, pregnancy and gentle.
+- A dietitian confirms new recipes and changes to diets, allergens and ingredients.
 - Videos need a source and a license.
 - Uploads are converted with [ffmpeg](https://ffmpeg.org). Without it, only MP4 (H.264) files work,
   and they are used as they are.

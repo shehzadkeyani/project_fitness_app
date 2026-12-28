@@ -46,12 +46,15 @@ class _ConsentScreenState extends State<ConsentScreen> {
         children: [
           Text('Your health data', style: theme.textTheme.titleLarge),
           const Text(
-            'We collect what you enter: your body measurements, age, sex, height, goals, and training and food '
-            'preferences. We use it to show your progress and to build your exercise and diet plans.',
+            'We collect what you enter: your body measurements, age, sex, height, goals, training and food '
+            'preferences, the workouts you do and what you eat and drink. We use it to show your progress, to build your exercise and diet plans, and to '
+            'predict the results of a plan.',
           ),
           const Text(
-            'If you tell us about injuries, a doctor’s limits or pregnancy, we use it only to choose safe exercises. '
-            'Your answers stay on this device. They are sent when a plan is made, and our servers do not keep them.',
+            'If you tell us about injuries, a doctor’s limits, pregnancy or food allergies, we use it only to choose '
+            'exercises and meals that suit you. '
+            'Your answers stay on this device. They are sent when a plan is made, and our servers do not keep them. '
+            'When you search for a food, we do not keep what you searched for.',
           ),
           const Text(
             'It is encrypted on this device and on its way to our servers. We never sell it or use it for ads. '
