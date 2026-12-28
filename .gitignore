@@ -27,3 +27,6 @@ yarn-error.log*
 .flutter-plugins-dependencies
 *.iml
 .idea/
+
+# Videos uploaded to a local server
+content-files/

@@ -57,6 +57,7 @@ class AccountData extends ChangeNotifier {
     follow(store.watchOutbox(), (v) => outbox = v);
     sync.phase.addListener(_phaseChanged);
     account.plans.phase.addListener(notifyListeners);
+    account.content.addListener(notifyListeners);
     unawaited(_checkSynced());
     // If the account closes meanwhile, the next start does it.
     unawaited(closeAbandoned(store).catchError((_) {}));
@@ -157,6 +158,7 @@ class AccountData extends ChangeNotifier {
     _disposed = true;
     sync.phase.removeListener(_phaseChanged);
     account.plans.phase.removeListener(notifyListeners);
+    account.content.removeListener(notifyListeners);
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }

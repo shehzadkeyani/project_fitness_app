@@ -42,6 +42,9 @@ An exercise `id` never changes, because plans and logs refer to it. To add a pic
 drawings in `assets/exercises` as `<name>-1.webp` to `-3.webp`, white on transparent, and set
 `picture`. The pictures have their own license, see `assets/exercises/CREDITS.md`.
 
+Changes published in the content manager arrive after a sync (`lib/sync/content_sync.dart`), and so do
+the videos for this week's sessions. Until then the app uses what is built in.
+
 Injuries, doctor's limits and pregnancy are kept in the device database only. They are sent with a
 request for a plan, and the server does not store them.
 

@@ -10,8 +10,10 @@ import 'package:fitness_app/data/database.dart';
 import 'package:fitness_app/data/local_store.dart';
 import 'package:fitness_app/logic/training.dart';
 import 'package:fitness_app/logic/workout_player.dart';
+import 'package:fitness_app/sync/content_sync.dart';
 import 'package:fitness_app/sync/plan_sync.dart';
 import 'package:fitness_core/fitness_core.dart';
+import 'package:fitness_server/fitness_server.dart' show ContentRole;
 import 'package:fitness_server/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +52,8 @@ void main() {
       backend = await TestBackend.start(
         migrations: '../server/migrations',
         now: now,
+        // The test's video is only a few bytes, not something to convert.
+        ffmpeg: '/nowhere/ffmpeg',
       );
     });
     tearDownAll(() => backend.stop());
@@ -195,6 +199,85 @@ void main() {
       await phone.close();
       await desktop.close();
     });
+
+    test(
+      'a published change and its video work without a connection',
+      () async {
+        final phone = Device(backend, newId(), now: now);
+        phone.plans;
+        await setUpPerson(phone);
+        await phone.store.saveLimits(const HealthLimits());
+        final content = ContentSync(
+          folder: Directory('${folder.path}/content'),
+          baseUrl: backend.url,
+          client: phone.client,
+          store: phone.store,
+          sync: phone.engine,
+        );
+        addTearDown(() => publishExercises(const []));
+        await content.load();
+        await phone.engine.syncNow();
+        await until(() async => (await sessions(phone)).length == 5);
+        final item = (await phone.store.watchPlanItems('2027-01-04').first)
+            .firstWhere((i) => i.block == 'main');
+
+        const who = (email: contentOwner, role: ContentRole.owner);
+        final bytes = [0, 0, 0, 32, ...'ftypisom'.codeUnits];
+        final video = await backend.content.addVideo(who, 'a', bytes.length);
+        await backend.videos.append(video, 0, Stream.value(bytes));
+        await backend.videos.idle;
+        await backend.content.videoCredit(
+          who,
+          video,
+          source: 'Filmed by us',
+          license: 'Our own video',
+        );
+        await backend.content.saveDraft(who, item.exerciseId, {
+          ...exerciseToJson(builtInExercises[item.exerciseId]!),
+          'name': 'A better name',
+          'video': video,
+        });
+        await backend.content.publish(who, item.exerciseId);
+
+        // A broken download is not mistaken for a video.
+        phone.client.cutChance = 1;
+        await content.refresh();
+        expect(content.videoFile(exerciseOf(item)), isNull);
+        phone.client.cutChance = 0;
+        await phone.engine.syncNow();
+        await until(() async => content.videoFile(exerciseOf(item)) != null);
+        expect(content.credits, ['Filmed by us (Our own video)']);
+        await content.stop();
+
+        phone.client.online = false;
+        publishExercises(const []);
+        final reopened = ContentSync(
+          folder: Directory('${folder.path}/content'),
+          baseUrl: backend.url,
+          client: phone.client,
+          store: phone.store,
+          sync: phone.engine,
+        );
+        await reopened.load();
+        await reopened.refresh();
+        expect(exerciseName(item.exerciseId), 'A better name');
+        expect(reopened.videoFile(exerciseOf(item))!.readAsBytesSync(), bytes);
+
+        // Going back on the server takes it off the device too.
+        phone.client.online = true;
+        await backend.content.restore(who, item.exerciseId, 0);
+        await reopened.refresh();
+        expect(exerciseOf(item)!.video, isNull);
+        expect(
+          folder
+              .listSync(recursive: true)
+              .where((f) => f.path.endsWith('.mp4')),
+          isEmpty,
+        );
+        await reopened.stop();
+        await phone.close();
+      },
+    );
 
     test('from Friday, next week is ready too', () async {
       clock = DateTime(2027, 1, 8, 9);

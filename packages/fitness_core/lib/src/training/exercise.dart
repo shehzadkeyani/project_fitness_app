@@ -109,6 +109,7 @@ class Exercise {
     this.pregnancySafe = false,
     this.gentle = false,
     this.picture,
+    this.video,
   });
 
   const Exercise.strength(
@@ -129,7 +130,8 @@ class Exercise {
        easier = null,
        focus = const [],
        pregnancySafe = false,
-       gentle = false;
+       gentle = false,
+       video = null;
 
   const Exercise.yoga(
     this.id,
@@ -149,7 +151,8 @@ class Exercise {
   }) : kind = TrainingKind.yoga,
        gear = const [],
        load = Load.none,
-       maxReps = null;
+       maxReps = null,
+       video = null;
 
   /// Stays the same for ever, because plans and logs refer to it.
   final String id;
@@ -187,6 +190,9 @@ class Exercise {
 
   /// Folder name of its pictures, or null when it has none yet.
   final String? picture;
+
+  /// Id of its published video, or null when it has none.
+  final String? video;
 
   bool get timed => seconds != null;
 }

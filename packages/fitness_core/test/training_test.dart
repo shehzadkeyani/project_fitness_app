@@ -471,4 +471,59 @@ void main() {
     ]);
     expect(weeksToPlan(DateTime(2027, 1, 3)).first, _monday);
   });
+  test(
+    'published changes reach new plans, and hidden exercises leave them',
+    () {
+      addTearDown(() => publishExercises(const []));
+      final settings = TrainingSettings(
+        goal: 'build_muscle',
+        styles: ['gym'],
+        days: 3,
+        minutes: 45,
+        level: 2,
+        gear: ['full_gym'],
+      );
+      List<PlannedSession> plan() =>
+          planWeek(week: DateTime.utc(2027, 1, 4), settings: settings);
+      Set<String> main() => {
+        for (final s in plan())
+          for (final i in s.items)
+            if (i.block == 'main') i.exercise.id,
+      };
+      final before = main();
+      final gone = before.first;
+      publishExercises(const [], hidden: {gone, 'standing-breathing'});
+      expect(main(), isNot(contains(gone)));
+      expect(exerciseLibrary[gone], isNotNull);
+      expect(
+        exercisesOf(LibraryPart.stretch).map((e) => e.id),
+        contains('standing-breathing'),
+      );
+      publishExercises(const []);
+      expect(main(), before);
+    },
+  );
+  test('every built-in exercise survives being written and read', () {
+    for (final e in builtInExercises.values) {
+      final json = exerciseToJson(e);
+      expect(exerciseToJson(exerciseFromJson(json)), json, reason: e.id);
+    }
+  });
+
+  test('an unfinished exercise says what is missing', () {
+    final good = exerciseToJson(builtInExercises['bench-press']!);
+    void refuses(String field, Object? value) => expect(
+      () => exerciseFromJson({...good, field: value}),
+      throwsA(isA<InvalidRecord>().having((e) => e.field, 'field', field)),
+    );
+    refuses('id', '../bench');
+    refuses('name', ' ');
+    refuses('slot', 'form');
+    refuses('level', 4);
+    refuses('cues', <String>[]);
+    refuses('strains', ['soul']);
+    refuses('pregnancy_safe', null);
+    refuses('video', '../../etc');
+    refuses('muscles', <String>[]);
+  });
 }

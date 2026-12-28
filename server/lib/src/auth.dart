@@ -4,16 +4,22 @@ import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 import 'package:fitness_core/fitness_core.dart';
 import 'package:http/http.dart' as http;
 
-/// Checks a sign-in token and returns the user id, or null to refuse it.
-abstract interface class TokenVerifier {
-  Future<String?> userId(String token);
+/// Who a sign-in token belongs to. [secondStep] is true when they also
+/// confirmed with an authenticator app.
+typedef Identity = ({String id, String? email, bool secondStep});
+
+abstract class TokenVerifier {
+  /// Checks a sign-in token, and returns null to refuse it.
+  Future<Identity?> identify(String token);
+
+  Future<String?> userId(String token) async => (await identify(token))?.id;
 }
 
 /// The public keys could not be fetched, so no token can be judged right now.
 class KeysUnavailable implements Exception {}
 
 /// Checks Supabase tokens against the project's published public keys.
-class JwksVerifier implements TokenVerifier {
+class JwksVerifier extends TokenVerifier {
   JwksVerifier(this.jwksUrl, {required this.issuer, http.Client? client})
     : _http = client ?? http.Client();
 
@@ -27,7 +33,7 @@ class JwksVerifier implements TokenVerifier {
   static const _algorithms = {'ES256', 'RS256'};
 
   @override
-  Future<String?> userId(String token) async {
+  Future<Identity?> identify(String token) async {
     final header = JWT.tryDecode(token)?.header;
     final kid = header?['kid'];
     if (kid is! String) return null;
@@ -67,19 +73,19 @@ class JwksVerifier implements TokenVerifier {
 }
 
 /// Checks tokens signed with a shared secret. For tests only.
-class SharedSecretVerifier implements TokenVerifier {
+class SharedSecretVerifier extends TokenVerifier {
   SharedSecretVerifier(String secret, {this.issuer}) : _key = SecretKey(secret);
   final SecretKey _key;
   final String? issuer;
 
   @override
-  Future<String?> userId(String token) async {
+  Future<Identity?> identify(String token) async {
     if (JWT.tryDecode(token)?.header?['alg'] != 'HS256') return null;
     return _verify(token, _key, issuer);
   }
 }
 
-String? _verify(String token, JWTKey key, String? issuer) {
+Identity? _verify(String token, JWTKey key, String? issuer) {
   final jwt = JWT.tryVerify(
     token,
     key,
@@ -93,5 +99,11 @@ String? _verify(String token, JWTKey key, String? issuer) {
     return null;
   }
   final subject = claims['sub'];
-  return isUuid(subject) ? subject as String : null;
+  if (!isUuid(subject)) return null;
+  final email = claims['email'];
+  return (
+    id: subject as String,
+    email: email is String && email.isNotEmpty ? email : null,
+    secondStep: claims['aal'] == 'aal2',
+  );
 }

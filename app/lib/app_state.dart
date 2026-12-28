@@ -12,6 +12,7 @@ import 'config.dart';
 import 'data/database.dart';
 import 'data/local_store.dart';
 import 'data/open_database.dart';
+import 'sync/content_sync.dart';
 import 'sync/plan_sync.dart';
 import 'sync/sync_api.dart';
 import 'sync/sync_engine.dart';
@@ -23,12 +24,14 @@ class Account {
     required this.store,
     required this.sync,
     required this.plans,
+    required this.content,
     required this.file,
   });
   final String email;
   final LocalStore store;
   final SyncEngine sync;
   final PlanSync plans;
+  final ContentSync content;
   final File file;
 }
 
@@ -115,12 +118,21 @@ class AppState extends ChangeNotifier {
     final sync = SyncEngine(store, api);
     // Listens before the first sync, which may be the one that needs a plan.
     final plans = PlanSync(store, api, sync);
+    final content = ContentSync(
+      folder: Directory(p.join(folder.parent.path, 'content')),
+      baseUrl: Uri.parse(_config.apiUrl),
+      client: _http,
+      store: store,
+      sync: sync,
+    );
+    await content.load();
     await sync.start();
     account = Account(
       email: session.email,
       store: store,
       sync: sync,
       plans: plans,
+      content: content,
       file: file,
     );
   }
@@ -145,6 +157,7 @@ class AppState extends ChangeNotifier {
     if (old == null) return;
     notifyListeners();
     old.plans.stop();
+    await old.content.stop();
     await old.sync.stop();
     await old.store.db.close();
   }
