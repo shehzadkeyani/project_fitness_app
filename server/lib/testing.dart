@@ -39,6 +39,7 @@ class TestBackend {
     this.content,
     this.videos,
     this._files,
+    this._endpoint,
   );
 
   final Pool<void> pool;
@@ -50,6 +51,7 @@ class TestBackend {
   final ContentStore content;
   final VideoFiles videos;
   final Directory _files;
+  final Endpoint _endpoint;
 
   Uri get url => Uri.parse('http://127.0.0.1:${_server.port}');
 
@@ -94,12 +96,14 @@ class TestBackend {
       store: store,
       verifier: SharedSecretVerifier(testSecret),
       content: content,
+      foods: FoodStore(pool),
       videos: videos,
       contentSettings: ContentSettings(
         page: Directory('web'),
         authUrl: 'http://auth.test',
       ),
       limiter: RateLimiter(limit: rateLimit),
+      searchLimiter: RateLimiter(limit: rateLimit),
       log: logs.add,
     );
     final server = await io.serve(api, InternetAddress.loopbackIPv4, 0);
@@ -113,8 +117,15 @@ class TestBackend {
       content,
       videos,
       files,
+      endpoint,
     );
   }
+
+  /// A connection with every right, for what only an administrator does.
+  Future<Connection> connect() => Connection.open(
+    _endpoint,
+    settings: const ConnectionSettings(sslMode: SslMode.disable),
+  );
 
   Future<void> stop() async {
     await _server.close(force: true);

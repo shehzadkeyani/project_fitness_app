@@ -8,7 +8,7 @@ COPY packages packages
 COPY server server
 RUN dart pub get --no-example \
  && mkdir -p /out/bin \
- && for name in server migrate purge; do dart compile exe server/bin/$name.dart -o /out/bin/$name; done
+ && for name in server migrate purge import_foods; do dart compile exe server/bin/$name.dart -o /out/bin/$name; done
 
 # ffmpeg makes uploaded videos small enough for phones.
 FROM debian:stable-slim

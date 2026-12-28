@@ -396,6 +396,7 @@ class SyncStore {
                   ),
                   (FieldType.real, final v) => (v! as num).toDouble(),
                   (FieldType.textList, final v) => (v! as List).cast<String>(),
+                  (FieldType.amounts, final v) => amountsFrom(v),
                   (_, final v) => v,
                 },
             },

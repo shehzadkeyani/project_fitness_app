@@ -6,6 +6,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'api_error.dart';
 import 'auth.dart';
 import 'content_store.dart';
+import 'food_store.dart';
 import 'http_helpers.dart';
 import 'video_files.dart';
 
@@ -39,6 +40,7 @@ const _pageTypes = {
 void addContentRoutes(
   Router router, {
   required ContentStore store,
+  required FoodStore foods,
   required VideoFiles videos,
   required TokenVerifier verifier,
   required ContentSettings settings,
@@ -82,6 +84,8 @@ void addContentRoutes(
   const reviewers = {ContentRole.owner, ContentRole.reviewer};
   const owners = {ContentRole.owner};
   String id(Request r) => r.params['id']!;
+  ContentKind kind(Request r) => ContentKind.fromPath(r.params['kind'])!;
+  const items = '/v1/manage/<kind|exercises|recipes>';
 
   Future<Response> page(Request request, String name) async {
     final type = _pageTypes[name];
@@ -129,52 +133,73 @@ void addContentRoutes(
       ),
     )
     ..get(
-      '/v1/manage/exercises',
-      as(everyone, (_, _) async => {'exercises': await store.library()}),
+      items,
+      as(everyone, (r, _) async => {'items': await store.library(kind(r))}),
     )
-    ..get(
-      '/v1/manage/exercises/<id>',
-      as(everyone, (r, _) => store.exercise(id(r))),
-    )
+    ..get('$items/<id>', as(everyone, (r, _) => store.item(kind(r), id(r))))
     ..put(
-      '/v1/manage/exercises/<id>/draft',
+      '$items/<id>/draft',
       as(
         editors,
         (r, who) async =>
-            store.saveDraft(who, id(r), (await readJson(r))['data']),
+            store.saveDraft(who, kind(r), id(r), (await readJson(r))['data']),
       ),
     )
     ..delete(
-      '/v1/manage/exercises/<id>/draft',
-      as(editors, (r, who) => store.discardDraft(who, id(r))),
+      '$items/<id>/draft',
+      as(editors, (r, who) => store.discardDraft(who, kind(r), id(r))),
     )
     ..post(
-      '/v1/manage/exercises/<id>/check',
+      '$items/<id>/check',
       as(
         reviewers,
         (r, who) async =>
-            store.check(who, id(r), text(await readJson(r), 'name')),
+            store.check(who, kind(r), id(r), text(await readJson(r), 'name')),
       ),
     )
     ..post(
-      '/v1/manage/exercises/<id>/publish',
-      as(owners, (r, who) => store.publish(who, id(r))),
+      '$items/<id>/publish',
+      as(owners, (r, who) => store.publish(who, kind(r), id(r))),
     )
     ..post(
-      '/v1/manage/exercises/<id>/restore',
+      '$items/<id>/restore',
       as(
         owners,
-        (r, who) async =>
-            store.restore(who, id(r), number(await readJson(r), 'version')),
+        (r, who) async => store.restore(
+          who,
+          kind(r),
+          id(r),
+          number(await readJson(r), 'version'),
+        ),
       ),
     )
     ..post(
-      '/v1/manage/exercises/<id>/hidden',
+      '$items/<id>/hidden',
       as(
         owners,
-        (r, who) async =>
-            store.setHidden(who, id(r), (await readJson(r))['hidden'] == true),
+        (r, who) async => store.setHidden(
+          who,
+          kind(r),
+          id(r),
+          (await readJson(r))['hidden'] == true,
+        ),
       ),
+    )
+    ..get(
+      '/v1/manage/foods',
+      as(everyone, (r, _) async {
+        final asked = r.url.queryParameters;
+        final ids = [
+          for (final id in (asked['ids'] ?? '').split(',').take(100))
+            ?int.tryParse(id),
+        ];
+        final found = ids.isEmpty
+            ? await foods.search(asked['q'] ?? '')
+            : await foods.byIds(ids);
+        return {
+          'foods': [for (final f in found) f.toJson()],
+        };
+      }),
     )
     ..post(
       '/v1/manage/videos',
