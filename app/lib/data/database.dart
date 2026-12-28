@@ -1,0 +1,127 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+part 'database.g.dart';
+
+/// Columns every synced table has. Times are UTC text in the form that
+/// `formatInstant` writes, and column names match the API's field names.
+mixin SyncColumns on Table {
+  TextColumn get id => text()();
+  TextColumn get editedAt => text()();
+
+  /// The server version this row came from, or 0 if it was never synced.
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class StringListConverter extends TypeConverter<List<String>, String> {
+  const StringListConverter();
+  @override
+  List<String> fromSql(String fromDb) =>
+      (jsonDecode(fromDb) as List).cast<String>();
+  @override
+  String toSql(List<String> value) => jsonEncode(value);
+}
+
+class Profiles extends Table with SyncColumns {
+  TextColumn get name => text()();
+  IntColumn get birthYear => integer()();
+  IntColumn get birthMonth => integer()();
+  TextColumn get sex => text()();
+  RealColumn get heightCm => real()();
+  TextColumn get units => text()();
+  TextColumn get dailyActivity => text().nullable()();
+  IntColumn get currentWorkoutDays => integer().nullable()();
+  TextColumn get styles => text().map(const StringListConverter()).nullable()();
+  IntColumn get planDays => integer().nullable()();
+  IntColumn get sessionMinutes => integer().nullable()();
+  TextColumn get level => text().nullable()();
+  TextColumn get equipment =>
+      text().map(const StringListConverter()).nullable()();
+  TextColumn get dietType => text().nullable()();
+  IntColumn get mealsPerDay => integer().nullable()();
+}
+
+class Goals extends Table with SyncColumns {
+  TextColumn get type => text()();
+  TextColumn get targetKind => text().nullable()();
+  RealColumn get targetValue => real().nullable()();
+  RealColumn get startValue => real().nullable()();
+  TextColumn get targetDate => text().nullable()();
+  TextColumn get activatedAt => text()();
+}
+
+@TableIndex(name: 'measurements_by_kind', columns: {#kind, #measuredAt})
+class Measurements extends Table with SyncColumns {
+  TextColumn get kind => text()();
+  TextColumn get label => text().nullable()();
+  RealColumn get value => real()();
+  TextColumn get measuredOn => text()();
+  TextColumn get measuredAt => text()();
+}
+
+class Consents extends Table with SyncColumns {
+  TextColumn get purpose => text()();
+  TextColumn get wordingVersion => text()();
+  TextColumn get agreedAt => text()();
+  TextColumn get withdrawnAt => text().nullable()();
+}
+
+class Entitlements extends Table with SyncColumns {
+  TextColumn get trialEndsAt => text()();
+  TextColumn get status => text()();
+  TextColumn get renewsAt => text().nullable()();
+  TextColumn get source => text().nullable()();
+}
+
+/// Edits the server has not confirmed yet: at most one per record, because a
+/// newer edit replaces an unsent older one. The fields stay in the record.
+@DataClassName('OutboxEntry')
+class Outbox extends Table {
+  TextColumn get recordTable => text()();
+  TextColumn get recordId => text()();
+
+  /// New for every edit, so an answer about an older edit cannot clear a
+  /// newer one.
+  TextColumn get changeId => text()();
+  BoolColumn get deleted => boolean()();
+  TextColumn get editedAt => text()();
+
+  /// Why the server refused this edit. It is not sent again until it changes.
+  TextColumn get error => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {recordTable, recordId};
+}
+
+/// Small facts about sync, such as how far this device has read.
+class SyncState extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
+@DriftDatabase(
+  tables: [
+    Profiles,
+    Goals,
+    Measurements,
+    Consents,
+    Entitlements,
+    Outbox,
+    SyncState,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.executor);
+
+  /// Raise this with every change to the tables, and only ever add columns or
+  /// tables in the upgrade, so unsent edits survive an app update.
+  @override
+  int get schemaVersion => 1;
+}

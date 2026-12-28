@@ -1,0 +1,317 @@
+import 'body.dart';
+import 'measurement_kinds.dart';
+import 'time.dart';
+
+enum FieldType { text, integer, real, date, instant, textList }
+
+/// One field of a synced record, with the rules both sides check.
+class Field {
+  const Field(
+    this.name,
+    this.type, {
+    this.required = false,
+    this.min,
+    this.max,
+    this.oneOf,
+    this.maxLength = 100,
+  });
+
+  final String name;
+  final FieldType type;
+  final bool required;
+  final num? min;
+  final num? max;
+  final List<String>? oneOf;
+  final int maxLength;
+
+  /// Returns the value in its one standard form, or throws [InvalidRecord].
+  Object? normalize(Object? value) {
+    if (value == null) {
+      if (required) throw InvalidRecord(name, 'is required');
+      return null;
+    }
+    switch (type) {
+      case FieldType.text:
+        return _text(value);
+      case FieldType.integer:
+        if (value is! num || !value.isFinite || value != value.truncate()) {
+          throw InvalidRecord(name, 'must be a whole number');
+        }
+        _range(value);
+        return value.toInt();
+      case FieldType.real:
+        if (value is! num || !value.isFinite) {
+          throw InvalidRecord(name, 'must be a number');
+        }
+        _range(value);
+        return value.toDouble();
+      case FieldType.date:
+        final date = parseDate(value);
+        if (date == null || date.year < 1900 || date.year > 2200) {
+          throw InvalidRecord(name, 'must be a date');
+        }
+        return value;
+      case FieldType.instant:
+        final time = parseInstant(value);
+        if (time == null) throw InvalidRecord(name, 'must be a UTC time');
+        return formatInstant(time);
+      case FieldType.textList:
+        if (value is! List || value.length > 50) {
+          throw InvalidRecord(name, 'must be a short list');
+        }
+        // Sorted without repeats, so the same choices always compare equal.
+        return value.map(_text).toSet().toList()..sort();
+    }
+  }
+
+  String _text(Object? value) {
+    if (value is! String) throw InvalidRecord(name, 'must be text');
+    final text = value.trim();
+    if (text.isEmpty || text.length > maxLength || text.contains('\u0000')) {
+      throw InvalidRecord(name, 'must be 1 to $maxLength characters');
+    }
+    if (oneOf != null && !oneOf!.contains(text)) {
+      throw InvalidRecord(name, 'has an unknown choice');
+    }
+    return text;
+  }
+
+  void _range(num value) {
+    if ((min != null && value < min!) || (max != null && value > max!)) {
+      throw InvalidRecord(name, 'must be between $min and $max');
+    }
+  }
+}
+
+class InvalidRecord implements Exception {
+  const InvalidRecord(this.field, this.problem);
+  final String field;
+  final String problem;
+
+  /// Names the field but never repeats the value, so it is safe to log.
+  String get message => '$field $problem';
+
+  @override
+  String toString() => 'InvalidRecord: $message';
+}
+
+class SyncTable {
+  const SyncTable(
+    this.name,
+    this.fields, {
+    this.serverOnly = false,
+    this.check,
+  });
+
+  final String name;
+  final List<Field> fields;
+
+  /// Written by the server and read-only on devices.
+  final bool serverOnly;
+
+  /// Rules that involve more than one field, run after each field passed.
+  final void Function(
+    String id,
+    String userId,
+    Map<String, Object?> data,
+    DateTime now,
+  )?
+  check;
+
+  /// Checks [data] and returns it with every field present in standard form.
+  /// Unknown fields are ignored so an older server accepts a newer app.
+  Map<String, Object?> normalize({
+    required String id,
+    required String userId,
+    required Map<String, Object?> data,
+    required DateTime now,
+  }) {
+    final clean = {for (final f in fields) f.name: f.normalize(data[f.name])};
+    check?.call(id, userId, clean, now);
+    return clean;
+  }
+}
+
+const trainingStyles = [
+  'gym',
+  'yoga',
+  'tai_chi',
+  'pilates',
+  'home',
+  'cardio',
+  'other',
+];
+const equipmentChoices = [
+  'full_gym',
+  'dumbbells',
+  'barbell',
+  'bands',
+  'kettlebell',
+  'pull_up_bar',
+  'mat',
+  'none',
+];
+
+final profilesTable = SyncTable(
+  'profiles',
+  const [
+    Field('name', FieldType.text, required: true, maxLength: 80),
+    Field(
+      'birth_year',
+      FieldType.integer,
+      required: true,
+      min: 1900,
+      max: 2200,
+    ),
+    Field('birth_month', FieldType.integer, required: true, min: 1, max: 12),
+    Field('sex', FieldType.text, required: true, oneOf: ['female', 'male']),
+    Field('height_cm', FieldType.real, required: true, min: 90, max: 260),
+    Field('units', FieldType.text, required: true, oneOf: ['us', 'metric']),
+    Field(
+      'daily_activity',
+      FieldType.text,
+      oneOf: ['sitting', 'some_standing', 'mostly_standing', 'physical_job'],
+    ),
+    Field('current_workout_days', FieldType.integer, min: 0, max: 7),
+    Field('styles', FieldType.textList, oneOf: trainingStyles),
+    Field('plan_days', FieldType.integer, min: 1, max: 7),
+    Field('session_minutes', FieldType.integer, min: 5, max: 240),
+    Field(
+      'level',
+      FieldType.text,
+      oneOf: ['beginner', 'intermediate', 'advanced'],
+    ),
+    Field('equipment', FieldType.textList, oneOf: equipmentChoices),
+    Field(
+      'diet_type',
+      FieldType.text,
+      oneOf: ['any', 'vegetarian', 'vegan', 'halal', 'other'],
+    ),
+    Field('meals_per_day', FieldType.integer, min: 1, max: 8),
+  ],
+  check: (id, userId, data, now) {
+    // One profile per person: two devices set up offline edit the same record.
+    if (id != userId) throw const InvalidRecord('id', 'must be the user id');
+    if (!isAdult(
+      birthYear: data['birth_year']! as int,
+      birthMonth: data['birth_month']! as int,
+      now: now,
+    )) {
+      throw const InvalidRecord('birth_year', 'must make you 18 or older');
+    }
+  },
+);
+
+/// The goal in use is the one with the latest `activated_at`, so two devices
+/// that pick different goals always agree on the later choice.
+const goalsTable = SyncTable('goals', [
+  Field(
+    'type',
+    FieldType.text,
+    required: true,
+    oneOf: [
+      'lose_fat',
+      'build_muscle',
+      'tone_up',
+      'get_stronger',
+      'flexibility',
+      'stay_fit',
+    ],
+  ),
+  Field(
+    'target_kind',
+    FieldType.text,
+    oneOf: ['weight', 'belly', 'waist', 'body_fat'],
+  ),
+  Field('target_value', FieldType.real, min: 2, max: 400),
+  Field('start_value', FieldType.real, min: 2, max: 400),
+  Field('target_date', FieldType.date),
+  Field('activated_at', FieldType.instant, required: true),
+], check: _checkGoal);
+
+void _checkGoal(
+  String id,
+  String userId,
+  Map<String, Object?> data,
+  DateTime now,
+) {
+  final kind = MeasurementKind.fromWire(data['target_kind']);
+  final target = data['target_value'] as double?;
+  if ((kind == null) != (target == null)) {
+    throw const InvalidRecord('target_value', 'needs a matching target kind');
+  }
+  if (kind != null && (target! < kind.min || target > kind.max)) {
+    throw InvalidRecord(
+      'target_value',
+      'must be between ${kind.min} and ${kind.max}',
+    );
+  }
+}
+
+final measurementsTable = SyncTable(
+  'measurements',
+  [
+    Field(
+      'kind',
+      FieldType.text,
+      required: true,
+      oneOf: [for (final k in MeasurementKind.values) k.wire],
+    ),
+    const Field('label', FieldType.text, maxLength: 40),
+    const Field('value', FieldType.real, required: true),
+    const Field('measured_on', FieldType.date, required: true),
+    const Field('measured_at', FieldType.instant, required: true),
+  ],
+  check: (id, userId, data, now) {
+    final kind = MeasurementKind.fromWire(data['kind'])!;
+    final value = data['value']! as double;
+    if (value < kind.min || value > kind.max) {
+      throw InvalidRecord(
+        'value',
+        'must be between ${kind.min} and ${kind.max}',
+      );
+    }
+    if ((kind == MeasurementKind.custom) != (data['label'] != null)) {
+      throw const InvalidRecord(
+        'label',
+        'is needed for custom measurements only',
+      );
+    }
+  },
+);
+
+const consentsTable = SyncTable('consents', [
+  Field(
+    'purpose',
+    FieldType.text,
+    required: true,
+    oneOf: ['health_data', 'terms'],
+  ),
+  Field('wording_version', FieldType.text, required: true, maxLength: 40),
+  Field('agreed_at', FieldType.instant, required: true),
+  Field('withdrawn_at', FieldType.instant),
+]);
+
+const entitlementsTable = SyncTable('entitlements', [
+  Field('trial_ends_at', FieldType.instant, required: true),
+  Field(
+    'status',
+    FieldType.text,
+    required: true,
+    oneOf: ['trial', 'active', 'grace', 'none'],
+  ),
+  Field('renews_at', FieldType.instant),
+  Field('source', FieldType.text, oneOf: ['apple', 'google', 'stripe']),
+], serverOnly: true);
+
+/// Every synced table. Names here are the only ones ever put into SQL.
+final syncTables = <String, SyncTable>{
+  for (final t in [
+    profilesTable,
+    goalsTable,
+    measurementsTable,
+    consentsTable,
+    entitlementsTable,
+  ])
+    t.name: t,
+};

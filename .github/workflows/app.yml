@@ -1,0 +1,81 @@
+name: Fitness app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - &flutter
+        name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Check formatting
+        run: dart format --output none --set-exit-if-changed app/lib app/test packages server
+      - name: Check generated code is up to date
+        working-directory: app
+        run: |
+          dart run build_runner build
+          git diff --exit-code lib
+      - run: flutter analyze
+      - run: dart test
+        working-directory: packages/fitness_core
+      - run: dart test
+        working-directory: server
+      - run: flutter test
+        working-directory: app
+      - name: Build the server image
+        run: docker build -f server/Dockerfile .
+
+  build:
+    name: Build for ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: Android, os: ubuntu-latest, command: apk --debug }
+          - { target: iPhone, os: macos-latest, command: ios --release --no-codesign }
+          - { target: Mac, os: macos-latest, command: macos --release }
+          - { target: Windows, os: windows-latest, command: windows --release }
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.target == 'Android'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - *flutter
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ${{ matrix.command }}
+        working-directory: app
