@@ -142,6 +142,7 @@ class PlanService {
       history: history,
       from: trainedToday ? today.add(const Duration(days: 1)) : today,
       done: [for (final l in done) TrainingKind.fromWire(l.data['kind'])!],
+      doneTitles: [for (final l in done) l.data['title']! as String],
     );
 
     await records.save(plansTable, id: planId, {

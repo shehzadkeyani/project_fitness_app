@@ -12,6 +12,7 @@ TrainingSettings settings({
   int minutes = 60,
   int level = 2,
   List<String> gear = const ['full_gym'],
+  GymProgram? program,
 }) => TrainingSettings(
   goal: goal,
   styles: styles,
@@ -19,6 +20,7 @@ TrainingSettings settings({
   minutes: minutes,
   level: level,
   gear: gear,
+  program: program,
 );
 
 List<PlannedItem> main_(PlannedSession s) =>
@@ -73,6 +75,7 @@ void main() {
           minutes: one([15, 20, 30, 45, 60, 90]),
           level: 1 + random.nextInt(3),
           gear: some(equipmentChoices),
+          program: one([null, ...GymProgram.values]),
         );
         final limits = HealthLimits(
           areas: random.nextBool() ? {} : some(bodyAreas).toSet(),
@@ -264,6 +267,156 @@ void main() {
         limits: HealthLimits(areas: other.strains.toSet()),
       ).expand(main_).map((i) => i.exercise.id);
       expect(limited, isNot(contains(other.id)));
+    });
+  });
+
+  group('a gym program', () {
+    const parts = {
+      GymProgram.pushPullLegs: ['Push', 'Pull', 'Legs'],
+      GymProgram.doubleBodyPart: [
+        'Chest and triceps',
+        'Back and biceps',
+        'Legs and shoulders',
+      ],
+    };
+    List<PlannedSession> gym(List<PlannedSession> week) => [
+      for (final s in week)
+        if (s.kind == TrainingKind.strength) s,
+    ];
+    List<String> titles(List<PlannedSession> week) => [
+      for (final s in gym(week)) s.title,
+    ];
+
+    test('trains the whole body, in order, whatever the goal', () {
+      for (final MapEntry(key: program, value: round) in parts.entries) {
+        for (final goal in ['lose_fat', 'build_muscle', 'flexibility']) {
+          final week = planWeek(
+            week: _monday,
+            settings: settings(goal: goal, days: 3, program: program),
+          );
+          expect(titles(week), round, reason: goal);
+        }
+        expect(
+          titles(
+            planWeek(
+              week: _monday,
+              settings: settings(days: 6, program: program),
+            ),
+          ),
+          [...round, ...round],
+        );
+      }
+    });
+
+    test('goes on next week where a short week ended', () {
+      for (final days in [1, 2, 4, 5]) {
+        for (final MapEntry(key: program, value: round) in parts.entries) {
+          final all = [
+            for (var w = 0; w < 6; w++)
+              ...titles(
+                planWeek(
+                  week: _monday.add(Duration(days: 7 * w)),
+                  settings: settings(days: days, program: program),
+                ),
+              ),
+          ];
+          final start = round.indexOf(all.first);
+          expect(all, [
+            for (var i = 0; i < all.length; i++) round[(start + i) % 3],
+          ]);
+        }
+      }
+    });
+
+    test('leaves a day for everything else the person chose', () {
+      final week = planWeek(
+        week: _monday,
+        settings: settings(
+          goal: 'lose_fat',
+          days: 5,
+          styles: ['gym', 'yoga', 'cardio'],
+          program: GymProgram.pushPullLegs,
+        ),
+      );
+      expect(titles(week), ['Push', 'Pull', 'Legs']);
+      expect(week.map((s) => s.kind), contains(TrainingKind.yoga));
+      expect(week.map((s) => s.kind), contains(TrainingKind.cardio));
+    });
+
+    test('planning again goes on with the parts that are left', () {
+      List<String> rest(List<String> done) => titles(
+        planWeek(
+          week: _monday,
+          settings: settings(days: 3, program: GymProgram.pushPullLegs),
+          from: _monday.add(const Duration(days: 1)),
+          done: [for (final _ in done) TrainingKind.strength],
+          doneTitles: done,
+        ),
+      );
+      expect(rest(['Push']), ['Pull', 'Legs']);
+      // Something done before the program was chosen is not part of it.
+      expect(rest(['Full body A']), ['Push', 'Pull']);
+    });
+
+    test('each double body part workout has both parts, first one first', () {
+      const slots = {
+        'Chest and triceps': ({Slot.pushFlat, Slot.chest}, {Slot.triceps}),
+        'Back and biceps': ({Slot.pullDown, Slot.pullFlat}, {Slot.biceps}),
+        'Legs and shoulders': (
+          {Slot.squat, Slot.hinge, Slot.lunge, Slot.legCurl, Slot.calves},
+          {Slot.pushUp, Slot.shoulder, Slot.rearShoulder},
+        ),
+      };
+      for (final minutes in [15, 30, 60, 90]) {
+        for (final s in planWeek(
+          week: _monday,
+          settings: settings(
+            days: 3,
+            minutes: minutes,
+            program: GymProgram.doubleBodyPart,
+          ),
+        )) {
+          final (first, second) = slots[s.title]!;
+          final order = [
+            for (final i in main_(s))
+              if (first.contains(i.exercise.slot))
+                0
+              else if (second.contains(i.exercise.slot))
+                1
+              else
+                2,
+          ];
+          expect(order, containsAll([0, 1]), reason: '${s.title} $minutes');
+          expect(order, [...order]..sort());
+        }
+      }
+    });
+
+    test('is for the gym only, and gives way to health limits', () {
+      const program = GymProgram.pushPullLegs;
+      expect(settings(styles: ['home'], program: program).program, isNull);
+      for (final limits in const [
+        HealthLimits(pregnant: true),
+        HealthLimits(takeItEasy: true),
+      ]) {
+        final week = planWeek(
+          week: _monday,
+          settings: settings(program: program),
+          limits: limits,
+        );
+        expect(gym(week), isEmpty);
+      }
+    });
+
+    test('plans made before there were programs still match', () {
+      expect(
+        settings().fingerprint,
+        endsWith('/build_muscle/gym/4/60/2/full_gym'),
+      );
+      expect(
+        settings(program: GymProgram.pushPullLegs).fingerprint,
+        isNot(settings().fingerprint),
+      );
     });
   });
 

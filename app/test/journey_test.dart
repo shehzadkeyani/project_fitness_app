@@ -44,14 +44,18 @@ void main() {
           deleted: false,
           data: data,
         );
-    final settings = TrainingSettings(
-      goal: 'build_muscle',
-      styles: ['gym', 'yoga', 'tai_chi'],
-      days: 5,
-      minutes: 45,
-      level: 2,
-      gear: ['full_gym'],
+    Map<String, Object?> latest(SyncTable table) => table.normalize(
+      id: user,
+      userId: user,
+      data:
+          pushed.lastWhere((c) => c['table'] == table.name)['data']!
+              as Map<String, Object?>,
+      now: now,
     );
+    final settings = trainingSettingsOf(
+      latest(profilesTable),
+      latest(goalsTable)['type'] as String?,
+    )!;
     final head = record(plansTable, {
       'source': 'suggested',
       'week_start': formatDate(week),
@@ -117,11 +121,23 @@ void main() {
       case '/v1/plans/weekly':
         final body = jsonDecode(request.body) as Map<String, Object?>;
         planRequests.add(body['limits']);
-        plan = planRecords(
+        final fresh = planRecords(
           DateTime.parse('${body['week_start']}T00:00:00Z'),
           HealthLimits.fromJson(body['limits'])!,
         );
-        return json({'plan_id': plan.first.id, 'created': true});
+        plan = [
+          for (final r in plan)
+            RemoteRecord(
+              table: r.table,
+              id: r.id,
+              rev: 6,
+              editedAt: now.toUtc(),
+              deleted: true,
+              data: const {},
+            ),
+          ...fresh,
+        ];
+        return json({'plan_id': fresh.first.id, 'created': true});
       default:
         return json({});
     }
@@ -475,6 +491,54 @@ void main() {
     expect(find.text('Knees'), findsOneWidget);
     await tap(tester, find.text('Picture credits'));
     expect(find.textContaining('Bryl Lim'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    await finish(tester);
+  });
+
+  testWidgets('choose a gym program, then change it', (tester) async {
+    await signIn(tester);
+    await agree(tester);
+    await basics(tester);
+    expect(find.text('Gym program'), findsNothing);
+    await tap(tester, find.text('Gym'));
+    expect(find.textContaining('The app picks'), findsOneWidget);
+    await tap(tester, find.text('Push, Pull, Legs'));
+    expect(find.textContaining('Push is chest'), findsOneWidget);
+    await tap(tester, find.text('3').last);
+    await tap(tester, find.text('60'));
+    await tap(tester, find.text('Intermediate'));
+    await tap(tester, find.text('Full gym'));
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Build muscle'));
+    await tap(tester, find.text('Continue'));
+    await tap(tester, find.text('Skip'));
+    await tap(tester, find.text('Answer now'));
+    await tap(tester, find.text('No'));
+    await tap(tester, find.text('Save'));
+    await settle(tester);
+    await tap(tester, find.text('Plan'));
+    for (final part in ['Push', 'Pull', 'Legs']) {
+      expect(find.text(part), findsOneWidget);
+    }
+
+    await tap(tester, find.text('Profile'));
+    expect(find.text('Gym, Push, Pull, Legs'), findsOneWidget);
+    await tap(tester, find.text('Training'));
+    await tap(tester, find.text('Double Body Part'));
+    await tap(tester, find.text('Save'));
+    await tap(tester, find.text('Plan'));
+    await tap(tester, find.text('Update plan'));
+    await settle(tester);
+    expect(find.text('Update plan'), findsNothing);
+    for (final part in [
+      'Chest and triceps',
+      'Back and biceps',
+      'Legs and shoulders',
+    ]) {
+      expect(find.text(part), findsOneWidget);
+    }
+    await tap(tester, find.text('Chest and triceps'));
     await tester.pageBack();
     await settle(tester);
     await finish(tester);
