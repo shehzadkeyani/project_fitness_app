@@ -11,6 +11,7 @@ import '../logic/workout_player.dart';
 import 'account_data.dart';
 import 'exercise_picture.dart';
 import 'plan.dart';
+import 'share.dart';
 import 'widgets.dart';
 
 /// Starts the workout of [session], or picks it up where it was left.
@@ -675,7 +676,7 @@ class _FinishView extends StatefulWidget {
 class _FinishViewState extends State<_FinishView> {
   String? _rating;
 
-  Future<void> _finish() async {
+  Future<void> _finish({bool share = false}) async {
     final data = AccountScope.of(context);
     final navigator = Navigator.of(context);
     final id = widget.player.workoutId;
@@ -689,6 +690,16 @@ class _FinishViewState extends State<_FinishView> {
         endedAt: data.store.now(),
         rating: _rating,
       );
+      if (share) {
+        final saved = (await data.store.watchWorkouts().first).firstWhere(
+          (w) => w.id == id,
+        );
+        final what = workoutToShare(data, saved, await data.store.setsOf(id));
+        await navigator.pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => SharePage(what: what)),
+        );
+        return;
+      }
     }
     navigator.pop();
   }
@@ -729,6 +740,11 @@ class _FinishViewState extends State<_FinishView> {
         ),
         const Text('Your next weeks get harder or easier with this.'),
         FilledButton(onPressed: _finish, child: const Text('Save workout')),
+        TextButton.icon(
+          onPressed: () => _finish(share: true),
+          icon: const Icon(Icons.share),
+          label: const Text('Save and share'),
+        ),
         TextButton(
           onPressed: () => widget.player.goTo(items.length - 1),
           child: const Text('Go back'),

@@ -1,18 +1,14 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:fitness_core/fitness_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../logic/export.dart';
 import '../sync/sync_api.dart';
 import 'account_data.dart';
+import 'send_file.dart';
 import 'subscription.dart';
 import 'widgets.dart';
 
@@ -24,54 +20,13 @@ typedef FileSaver = Future<bool> Function(
   Rect? from,
 );
 
-Future<bool> saveOrShare(String name, Uint8List bytes, Rect? from) async {
-  final phone = switch (defaultTargetPlatform) {
-    TargetPlatform.iOS || TargetPlatform.android => true,
-    _ => false,
-  };
-  if (!phone) {
-    final place = await getSaveLocation(
-      suggestedName: name,
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'ZIP', extensions: ['zip']),
-      ],
-    );
-    if (place == null) return false;
-    await File(place.path).writeAsBytes(bytes);
-    return true;
-  }
-  final folder = await (await getTemporaryDirectory()).createTemp('export');
-  try {
-    final file = File(p.join(folder.path, name));
-    await file.writeAsBytes(bytes);
-    final result = await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'application/zip')],
-        sharePositionOrigin: from,
-      ),
-    );
-    return result.status != ShareResultStatus.dismissed;
-  } finally {
-    // Android's other app may still be reading it, and iPhones have copied it
-    // by now. The app clears what is left when it starts.
-    if (defaultTargetPlatform == TargetPlatform.iOS) {
-      await folder.delete(recursive: true);
-    }
-  }
-}
-
-/// Removes exports that were shared from a phone earlier.
-Future<void> clearOldExports() async {
-  try {
-    await for (final f in (await getTemporaryDirectory()).list()) {
-      if (f is Directory && p.basename(f.path).startsWith('export')) {
-        await f.delete(recursive: true);
-      }
-    }
-  } catch (_) {
-    // Nothing depends on it, and the system clears this folder too.
-  }
-}
+Future<bool> saveOrShare(String name, Uint8List bytes, Rect? from) => isPhone
+    ? sendFile(name, bytes, mimeType: 'application/zip', from: from)
+    : saveFile(
+        name,
+        bytes,
+        const XTypeGroup(label: 'ZIP', extensions: ['zip']),
+      );
 
 class ExportPage extends StatefulWidget {
   const ExportPage({super.key, this.save = saveOrShare});
@@ -85,8 +40,7 @@ class _ExportPageState extends State<ExportPage> {
 
   Future<void> _export(BuildContext button) async {
     final data = AccountScope.of(context);
-    final box = button.findRenderObject() as RenderBox?;
-    final from = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final from = placeOf(button);
     setState(() => _busy = true);
     String? notice;
     try {

@@ -351,6 +351,11 @@ void main() {
     await tap(tester, find.text('Plan'));
     expect(find.textContaining('Monday, today'), findsOneWidget);
     expect(find.text('Rest'), findsNWidgets(2));
+    await tap(tester, find.byTooltip('Share this week'));
+    expect(find.textContaining('My training week'), findsWidgets);
+    expect(find.textContaining('Mon, '), findsWidgets);
+    await tester.pageBack();
+    await settle(tester);
     await tap(tester, find.textContaining('Monday, today'));
     expect(find.text('Warm-up'), findsOneWidget);
     expect(find.text('Cool-down'), findsOneWidget);
@@ -426,13 +431,28 @@ void main() {
     await tap(tester, find.text('Finish now'));
     expect(find.text('Well done'), findsOneWidget);
     await tap(tester, find.text('About right'));
-    await tap(tester, find.text('Save workout'));
+    await tap(tester, find.text('Save and share'));
+    expect(find.text('What to show'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
     expect(find.text('Workout done'), findsOneWidget);
 
     await tap(tester, find.text('Progress'));
     expect(find.text('1 done this week, 5 planned'), findsOneWidget);
     await tap(tester, find.textContaining('40 min'));
     expect(find.textContaining('100 lb'), findsOneWidget);
+    await tap(tester, find.byTooltip('Share workout'));
+    Finder sharedText(String part) => find.descendant(
+      of: find.byKey(const Key('share-text')),
+      matching: find.textContaining(part),
+      matchRoot: true,
+    );
+    expect(sharedText('40 min'), findsOneWidget);
+    expect(sharedText('100 lb'), findsNothing);
+    await tap(tester, find.text('Weights lifted'));
+    expect(sharedText('100 lb'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
     await tester.pageBack();
     await settle(tester);
 

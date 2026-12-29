@@ -12,6 +12,7 @@ import 'nutrition.dart';
 import 'goal_card.dart';
 import 'labels.dart';
 import 'measure_form.dart';
+import 'share.dart';
 import 'today.dart';
 import 'training_panels.dart';
 import 'widgets.dart';
@@ -37,6 +38,7 @@ class _ProgressTabState extends State<ProgressTab> {
     final series = recorded.contains(_series) ? _series : recorded.firstOrNull;
     final all = data.measurements.where((m) => seriesOf(m) == series).toList();
     final now = data.store.now();
+    final week = thisWeeksWorkouts(data);
     final from = _days == null
         ? ''
         : formatDate(DateTime(now.year, now.month, now.day - _days!));
@@ -49,6 +51,15 @@ class _ProgressTabState extends State<ProgressTab> {
             Expanded(
               child: Text('Progress', style: theme.textTheme.headlineMedium),
             ),
+            if (data.targets.isNotEmpty || week.done > 0)
+              IconButton(
+                tooltip: 'Share my progress',
+                icon: const Icon(Icons.share),
+                onPressed: () => openShare(
+                  context,
+                  progressToShare(data, done: week.done, planned: week.planned),
+                ),
+              ),
             FilledButton.tonalIcon(
               onPressed: () => openMeasure(context),
               icon: const Icon(Icons.add),

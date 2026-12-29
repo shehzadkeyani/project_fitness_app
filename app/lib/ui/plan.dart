@@ -18,6 +18,7 @@ import 'meals.dart';
 import 'my_plans.dart';
 import 'player.dart';
 import 'profile_forms.dart';
+import 'share.dart';
 import 'subscription.dart';
 import 'widgets.dart';
 
@@ -80,9 +81,26 @@ class _PlanTabState extends State<PlanTab> {
         : planFor(data, nextWeek) != null;
     final week = _next && hasNext ? nextWeek : thisWeek;
     final plan = planFor(data, week);
+    final sessions = [
+      for (final s in data.sessions)
+        if (s.planId == plan?.id) s,
+    ];
     return PageBody(
       children: [
-        Text('Your plan', style: theme.textTheme.headlineMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Text('Your plan', style: theme.textTheme.headlineMedium),
+            ),
+            if (_show == _Show.workouts && sessions.isNotEmpty)
+              IconButton(
+                tooltip: 'Share this week',
+                icon: const Icon(Icons.share),
+                onPressed: () =>
+                    openShare(context, weekToShare(data, sessions)),
+              ),
+          ],
+        ),
         SegmentedButton<_Show>(
           showSelectedIcon: false,
           segments: const [

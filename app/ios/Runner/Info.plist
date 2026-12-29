@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera reads the barcode of a food you want to log.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Saves a picture you share from the app to your photos.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

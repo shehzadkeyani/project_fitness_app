@@ -94,6 +94,14 @@ Reminders are set on the device and say nothing about the person. They are worke
 change (`lib/reminders`).
 The export is made on the device from everything in its database (`lib/logic/export.dart`).
 
+## Sharing
+
+A finished workout, progress, a week and a plan can be shared as a picture with text. `lib/logic/share.dart`
+says what can be in it, and `lib/ui/share.dart` shows exactly that before anything leaves the app. Body
+measurements, lifted weights and the name are left out until the person adds them. Everything is made on the
+device and handed to the system's share menu, so there are no accounts or keys of social networks. On Windows
+and Mac the picture can also be saved, because few social apps are in the share menu there.
+
 ## Name and icon
 
 The name people see is `appName` in `lib/config.dart`, and again in the Android manifest, the two
