@@ -161,6 +161,9 @@ Future<void> backToVersion(AppDatabase db, int version) async {
   ]) {
     if (added > version) await db.customStatement('DROP TABLE $table');
   }
+  if (version < 7) {
+    await db.customStatement('ALTER TABLE profiles DROP COLUMN gym_program');
+  }
   if (version < 6) {
     for (final column in ['will_renew', 'period']) {
       await db.customStatement('ALTER TABLE entitlements DROP COLUMN $column');

@@ -304,6 +304,7 @@ class _TrainingFormState extends State<TrainingForm> {
   String? _minutes;
   String? _level;
   Set<String> _equipment = {};
+  String _program = 'auto';
   bool _loaded = false;
 
   @override
@@ -319,6 +320,7 @@ class _TrainingFormState extends State<TrainingForm> {
     _minutes = profile.sessionMinutes?.toString();
     _level = profile.level;
     _equipment = {...?profile.equipment};
+    _program = profile.gymProgram ?? 'auto';
   }
 
   Future<void> _save() async {
@@ -332,6 +334,7 @@ class _TrainingFormState extends State<TrainingForm> {
       'session_minutes': _minutes == null ? null : int.parse(_minutes!),
       'level': _level,
       'equipment': _equipment.isEmpty ? null : _equipment.toList(),
+      'gym_program': _program == 'auto' ? null : _program,
     });
     widget.onSaved();
   }
@@ -363,6 +366,25 @@ class _TrainingFormState extends State<TrainingForm> {
         values: _styles,
         onChanged: (v) => setState(() => _styles = v),
       ),
+      if (_styles.contains('gym'))
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            ChoiceField(
+              title: 'Gym program',
+              options: gymProgramLabels,
+              value: _program,
+              onChanged: (v) => setState(() => _program = v),
+            ),
+            Text(
+              _program == 'auto'
+                  ? gymProgramDetails[_program]!
+                  : '${gymProgramDetails[_program]} It takes 3 gym days. '
+                        'With fewer, it carries on the next week.',
+            ),
+          ],
+        ),
       ChoiceField(
         title: 'Days a week you want to train',
         options: _numbers([1, 2, 3, 4, 5, 6, 7]),

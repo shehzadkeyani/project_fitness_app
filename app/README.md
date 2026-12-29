@@ -41,6 +41,10 @@ The exercises, their instructions and the rules that build a week are in
 `packages/fitness_core/lib/src/training`. The server builds each week, and the app keeps it with
 everything needed to train without a connection. Weights are suggested on the device from logged sets.
 
+Someone who trains in a gym can choose a program, Double Body Part or Push, Pull, Legs (`gym_program.dart`
+and `_programs` in `planner.dart`). It gets at least 3 strength days when there is room, and a week with
+fewer goes on where the last one ended. Without a choice, the number of strength days decides the split.
+
 An exercise `id` never changes, because plans and logs refer to it. To add a picture, put three
 drawings in `assets/exercises` as `<name>-1.webp` to `-3.webp`, white on transparent, and set
 `picture`. The pictures have their own license, see `assets/exercises/CREDITS.md`.
