@@ -1,6 +1,7 @@
 import '../ids.dart';
 import '../schema.dart';
 import 'exercise.dart';
+import 'web_video.dart';
 
 /// Equipment an exercise can ask for.
 const gearOptions = [
@@ -72,6 +73,7 @@ Map<String, Object?> exerciseToJson(Exercise e) => {
   'gentle': e.gentle,
   'picture': e.picture,
   'video': e.video,
+  'web_video': e.webVideo?.toJson(),
 };
 
 /// Reads an exercise, and throws [InvalidRecord] naming the first field that
@@ -139,6 +141,20 @@ Exercise exerciseFromJson(Object? json) {
   }
   final video = json['video'];
   if (video != null && !isUuid(video)) bad('video', 'is not a video');
+  final web = json['web_video'];
+  WebVideo? webVideo;
+  if (web != null) {
+    final url = web is Map ? web['url'] : null;
+    final embed = web is Map ? web['embed'] : null;
+    webVideo = url is String ? WebVideo.parse(url) : null;
+    if (webVideo == null || embed is! bool) {
+      bad('web_video', 'needs a web address that starts with https');
+    }
+    if (embed && !webVideo.canEmbed) {
+      bad('web_video', 'can only open as a link');
+    }
+    webVideo = webVideo.embedded(embed);
+  }
   final picture = text('picture', 60);
   if (picture != null && !_idPattern.hasMatch(picture)) {
     bad('picture', 'is not a picture');
@@ -168,6 +184,7 @@ Exercise exerciseFromJson(Object? json) {
     gentle: flag('gentle'),
     picture: picture,
     video: video as String?,
+    webVideo: webVideo,
   );
 }
 

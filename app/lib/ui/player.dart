@@ -12,6 +12,7 @@ import 'account_data.dart';
 import 'exercise_picture.dart';
 import 'plan.dart';
 import 'share.dart';
+import 'watch_video.dart';
 import 'widgets.dart';
 
 /// Starts the workout of [session], or picks it up where it was left.
@@ -229,6 +230,14 @@ class _ItemView extends StatelessWidget {
   final WorkoutPlayer player;
   final PlanItem item;
 
+  /// A countdown waits while a video covers it.
+  Future<void> _paused(Future<void> Function() watch) async {
+    final running = player.stage != null && !player.paused;
+    if (running) player.pause();
+    await watch();
+    if (running && player.stage != null && player.paused) player.resume();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -277,6 +286,8 @@ class _ItemView extends StatelessWidget {
               if (item.seconds == null) _SetList(player: player, item: item),
               if (item.seconds != null && item.sets > 1)
                 Text('${player.doneSets(item)} of ${item.sets} sets done'),
+              if (exercise?.webVideo != null)
+                WatchButton(exercise: exercise, around: _paused),
               if (exercise != null) Cues(exercise: exercise),
               if (player.doneSets(item) == 0 && stage?.kind != StageKind.work)
                 SwapButton(item: item),

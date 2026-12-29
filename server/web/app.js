@@ -24,7 +24,7 @@ const AISLES = { produce: 'Fruit and vegetables', protein: 'Meat, fish and tofu'
 const ALLERGENS = { milk: 'Milk', egg: 'Eggs', fish: 'Fish', shellfish: 'Shellfish', tree_nuts: 'Tree nuts', peanuts: 'Peanuts', wheat: 'Wheat', soy: 'Soy', sesame: 'Sesame' };
 const YES_NO = { yes: 'Yes', no: 'No' };
 const ROLES = { owner: 'Owner: everything', editor: 'Editor: add and change drafts', reviewer: 'Reviewer: confirm safety and diet answers' };
-const FIELD_NAMES = { id: 'Name', name: 'Name', kind: 'Type', slot: 'Job', level: 'Level', cues: 'Instructions', seconds: 'Seconds', muscles: 'Muscles', load: 'Weight', each_side: 'Sides', pregnancy_safe: 'Pregnancy', gentle: 'Gentle', strains: 'Body areas', gear: 'Equipment', max_reps: 'Most reps', easier: 'Easier version', focus: 'Yoga focus', video: 'Video', check: 'Safety', slots: 'Meals', ingredients: 'Ingredients', steps: 'Steps', minutes: 'Minutes', servings: 'Servings', vegetarian: 'Vegetarian', vegan: 'Vegan', halal: 'Halal', allergens: 'Allergens' };
+const FIELD_NAMES = { id: 'Name', name: 'Name', kind: 'Type', slot: 'Job', level: 'Level', cues: 'Instructions', seconds: 'Seconds', muscles: 'Muscles', load: 'Weight', each_side: 'Sides', pregnancy_safe: 'Pregnancy', gentle: 'Gentle', strains: 'Body areas', gear: 'Equipment', max_reps: 'Most reps', easier: 'Easier version', focus: 'Yoga focus', video: 'Video', web_video: 'Video from the web', check: 'Safety', slots: 'Meals', ingredients: 'Ingredients', steps: 'Steps', minutes: 'Minutes', servings: 'Servings', vegetarian: 'Vegetarian', vegan: 'Vegan', halal: 'Halal', allergens: 'Allergens' };
 // What differs between the two kinds of content.
 const CONTENT = {
   exercise: { path: '/exercises', page: 'exercises', one: 'exercise', a: 'an exercise', many: 'Exercises', expert: 'trainer', answers: 'safety answers', past: 'Past workouts' },
@@ -385,7 +385,7 @@ function showNew(content) {
           await api(`${about.path}/${id}/draft`, 'PUT', {
             data: recipe
               ? { id, name: text, slots: [], ingredients: [], steps: [], minutes: 20, servings: 1, vegetarian: null, vegan: null, halal: null, allergens: null, source: null }
-              : { id, name: text, kind: type, slot: Object.keys(SLOTS[type])[0], level: 1, muscles: [], strains: [], gear: [], load: 'none', seconds: type === 'strength' ? null : 40, max_reps: null, each_side: false, cues: [], easier: null, focus: [], pregnancy_safe: null, gentle: null, picture: null, video: null },
+              : { id, name: text, kind: type, slot: Object.keys(SLOTS[type])[0], level: 1, muscles: [], strains: [], gear: [], load: 'none', seconds: type === 'strength' ? null : 40, max_reps: null, each_side: false, cues: [], easier: null, focus: [], pregnancy_safe: null, gentle: null, picture: null, video: null, web_video: null },
           });
           location.hash = `${content}/${id}`;
         },
@@ -418,6 +418,7 @@ async function showEditor(kind, id) {
   const actions = h('div', { className: 'card form' });
   const form = h('div', { className: 'form' });
   const videoCard = h('section', { className: 'card form' });
+  const webCard = h('section', { className: 'card form' });
 
   const change = (field, value) => {
     data[field] = value;
@@ -651,7 +652,8 @@ async function showEditor(kind, id) {
       );
     }
     phone.replaceChildren(
-      data.video ? h('video', { src: `/v1/media/${data.video}.mp4`, muted: true, loop: true, autoplay: true, playsInline: true, controls: true }) : h('div', { className: 'empty' }, 'No video yet'),
+      data.video ? h('video', { src: `/v1/media/${data.video}.mp4`, muted: true, loop: true, autoplay: true, playsInline: true, controls: true }) : h('div', { className: 'empty' }, data.web_video ? 'The drawing shows here' : 'No video yet'),
+      data.web_video ? h('p', { className: 'watch' }, data.web_video.embed ? '▶ Watch video' : '↗ Watch video', h('span', { className: 'quiet' }, data.web_video.embed ? 'Plays inside the app' : 'Opens the link')) : '',
       h('h3', {}, data.name || 'No name'),
       h('div', { className: 'quiet' }, data.seconds !== null ? `${data.seconds} sec${data.each_side ? ', each side' : ''}` : `3 sets of 10 reps${data.each_side ? ', each side' : ''}`),
       h('ol', {}, ...(data.cues || []).map((c) => h('li', {}, c))),
@@ -781,6 +783,56 @@ async function showEditor(kind, id) {
     videoCard.replaceChildren(...parts);
   }
 
+  // Video from the web
+
+  let found = null; // What the server said about the address in the draft.
+  function drawWeb(problem = '') {
+    const now = data.web_video;
+    const parts = [
+      h('h2', {}, 'Video from the web'),
+      h('p', { className: 'quiet' }, 'Shows as a “Watch video” button and needs internet. An uploaded video also works offline, and an exercise can have both.'),
+    ];
+    if (now) {
+      const known = found?.url === now.url ? found : null;
+      // Only what was embedded before, or what the server just allowed.
+      const canEmbed = known ? known.can_embed : now.embed;
+      parts.push(h('p', {}, h('a', { href: now.url, target: '_blank', rel: 'noopener noreferrer' }, known?.title || now.url), known?.author ? h('span', { className: 'quiet' }, ` by ${known.author}`) : ''));
+      if (known?.problem) parts.push(h('p', { className: 'warn' }, known.problem));
+      const way = (embed, text, hint) =>
+        h('label', {}, h('input', { type: 'radio', name: 'web_video', checked: now.embed === embed, disabled: !editable || (embed && !canEmbed), onchange: () => { change('web_video', { ...now, embed }); drawWeb(); } }), text, h('span', { className: 'quiet' }, hint));
+      parts.push(h('fieldset', { disabled: !editable }, h('legend', {}, 'How it opens'), h('div', { className: 'chips' }, way(true, 'Embed', ' plays inside the app'), way(false, 'Link', ' opens the website or its app'))));
+      if (!known && !now.embed && editable) parts.push(button('Check if it can be embedded', () => look(now.url, false), 'link'));
+      if (now.embed && known?.player) parts.push(h('iframe', { className: 'player', src: known.player, title: 'Preview of the video', allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture' }));
+      else if (now.embed && !known) parts.push(button('Show the preview', () => look(now.url, true), 'link'));
+    }
+    if (editable) {
+      const input = h('input', { type: 'text', inputMode: 'url', maxLength: 500, placeholder: 'https://www.youtube.com/watch?v=…' });
+      const add = button(now ? 'Replace it' : 'Add it', () => look(input.value.trim(), true));
+      input.addEventListener('keydown', (e) => e.key === 'Enter' && add.click());
+      parts.push(
+        h('label', { className: 'field' }, now ? 'Use another address' : 'Address of the video', h('span', { className: 'hint' }, 'YouTube and TikTok can play inside the app. Any other website opens as a link.'), input),
+        problem ? h('span', { className: 'problem', role: 'alert' }, problem) : '',
+        h('div', { className: 'row' }, add, now && button('Take it off', async () => { found = null; change('web_video', null); drawWeb(); }, 'link')),
+      );
+    }
+    webCard.replaceChildren(...parts);
+  }
+
+  /** Asks the server about [url], and puts it in the draft. */
+  async function look(url, embed) {
+    if (!url) return drawWeb('Paste the address of a video first.');
+    let answer;
+    try {
+      answer = await api('/web-video', 'POST', { url });
+    } catch (e) {
+      return drawWeb(e.message);
+    }
+    found = answer;
+    const next = { url: found.url, embed: embed && found.can_embed };
+    if (data.web_video?.url !== next.url || data.web_video.embed !== next.embed) change('web_video', next);
+    drawWeb();
+  }
+
   async function upload(file) {
     if (file.size > MAX_BYTES) return notice('This video is larger than 500 MB.');
     if (file.size === 0) return notice('This file is empty.');
@@ -845,12 +897,15 @@ async function showEditor(kind, id) {
     drawPhone();
     drawActions();
     drawHistory();
-    if (!recipe) drawVideo();
+    if (!recipe) {
+      drawVideo();
+      drawWeb();
+    }
   }
 
   layout(
     h('div', { className: 'row' }, h('h1', { className: 'grow' }, data.name || id), state.live ? !recipe && h('span', { className: 'quiet' }, `${KINDS[data.kind]}, ${SLOTS[data.kind][data.slot]}`) : h('span', { className: 'tag draft' }, 'New')),
-    h('div', { className: 'editor' }, h('div', { className: 'form' }, !recipe && videoCard, form), h('div', { className: 'side' }, actions, phone, history)),
+    h('div', { className: 'editor' }, h('div', { className: 'form' }, !recipe && videoCard, !recipe && webCard, form), h('div', { className: 'side' }, actions, phone, history)),
   );
   drawAll();
 }

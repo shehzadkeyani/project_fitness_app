@@ -13,8 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import 'auth_test.dart' show MemorySecrets;
+import 'fake_web_view.dart';
 
 /// Goes through the app as a person would, with a stand-in server.
 void main() {
@@ -427,6 +429,32 @@ void main() {
     expect(find.byTooltip('All exercises'), findsNothing);
     tester.view.physicalSize = const Size(390, 844);
     await settle(tester);
+
+    // Its video opens in the app, and the rest waits meanwhile.
+    final webViews = FakeWebViews();
+    WebViewPlatform.instance = webViews;
+    addTearDown(() => publishExercises(const []));
+    publishExercises([
+      exerciseFromJson({
+        ...exerciseToJson(other),
+        'web_video': {'url': 'https://youtu.be/dQw4w9WgXcQ', 'embed': true},
+      }),
+    ]);
+    await tap(tester, find.text('Pause'));
+    await tap(tester, find.text('Resume'));
+    await tap(tester, find.text('Watch video'));
+    expect(find.byKey(const Key('web-view')), findsOneWidget);
+    expect(find.text('Open in YouTube'), findsOneWidget);
+    expect(
+      '${webViews.opened.single}',
+      'http://api.test/watch/youtube/dQw4w9WgXcQ?play=1',
+    );
+    await tester.pump(const Duration(minutes: 10));
+    await tester.pageBack();
+    await settle(tester);
+    expect(webViews.opened.last, Uri.parse('about:blank'));
+    expect(find.text('Rest'), findsOneWidget);
+    expect(find.text('Pause'), findsOneWidget);
     await tap(tester, find.text('Undo'));
     expect(find.text('Set 1 done'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('set-weight')), '100');

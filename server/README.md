@@ -12,6 +12,7 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 | `GET /v1/foods/barcode/<code>` | A packaged food |
 | `GET /v1/content?known=V` | Published exercises and recipes, unless `V` is already the latest. No sign-in |
 | `GET /v1/media/<id>.mp4` | A published video |
+| `GET /watch/<site>/<id>` | The official player of a YouTube or TikTok video, for the app |
 | `/manage/` | The content manager, see below |
 | `GET /v1/me/entitlement` | Trial and subscription status. The 30 days start at first use |
 | `POST /v1/me/entitlement/refresh` | Asks RevenueCat what the person has, and returns the new status |
@@ -96,7 +97,12 @@ http://localhost:8080/manage/ and sign in as `owner@example.com`. The code is at
 - Nothing reaches people until an owner presses Publish. Any earlier version can be put back.
 - A trainer confirms new exercises and changes to level, body areas, pregnancy and gentle.
 - A dietitian confirms new recipes and changes to diets, allergens and ingredients.
-- Videos need a source and a license.
+- Uploaded videos need a source and a license.
+- An exercise can also have a video from the web. YouTube and TikTok can be embedded, so they play inside
+  the app in their official player. Any other address opens as a link. Neither works offline.
+- The server asks YouTube or TikTok whether a video may be embedded, so it needs to reach
+  `www.youtube.com` and `www.tiktok.com`. It contacts no other website.
+- YouTube does not allow charging people to watch an embedded video. Keep "Watch video" outside the subscription.
 - Uploads are converted with [ffmpeg](https://ffmpeg.org). Without it, only MP4 (H.264) files work,
   and they are used as they are.
 - Its database role (`fitness_content`) cannot read the tables with people's data.
