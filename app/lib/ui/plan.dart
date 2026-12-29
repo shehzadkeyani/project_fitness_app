@@ -19,6 +19,7 @@ import 'my_plans.dart';
 import 'player.dart';
 import 'profile_forms.dart';
 import 'subscription.dart';
+import 'watch_video.dart';
 import 'widgets.dart';
 
 const _dayNames = [
@@ -489,6 +490,7 @@ class ExercisePage extends StatelessWidget {
             describeDose(item),
             style: Theme.of(context).textTheme.titleLarge,
           ),
+          if (exercise?.webVideo != null) WatchButton(exercise: exercise),
           if (exercise != null) Cues(exercise: exercise),
           if (canSwap) SwapButton(item: item),
         ],

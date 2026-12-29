@@ -9,6 +9,7 @@ import 'content_store.dart';
 import 'food_store.dart';
 import 'http_helpers.dart';
 import 'video_files.dart';
+import 'web_videos.dart';
 
 /// What the content manager needs besides the database.
 class ContentSettings {
@@ -44,7 +45,9 @@ void addContentRoutes(
   required VideoFiles videos,
   required TokenVerifier verifier,
   required ContentSettings settings,
+  WebVideoFinder? finder,
 }) {
+  final webVideos = finder ?? WebVideoFinder();
   Future<Manager> manager(Request request, Set<ContentRole> allowed) async {
     final person = await verifier.identify(bearer(request) ?? '');
     if (person == null) {
@@ -101,7 +104,7 @@ void addContentRoutes(
         'content-security-policy':
             "default-src 'none'; script-src 'self'; style-src 'self'; "
             "img-src 'self' data:; media-src 'self'; "
-            "connect-src 'self' $auth; frame-ancestors 'none'; "
+            "connect-src 'self' $auth; frame-src 'self'; frame-ancestors 'none'; "
             "base-uri 'none'; form-action 'none'",
       },
     );
@@ -114,6 +117,7 @@ void addContentRoutes(
       return jsonResponse(200, content ?? {'version': known});
     })
     ..get('/v1/media/<name>', videos.serve)
+    ..get('/watch/<site>/<id>', watchPage)
     ..get('/manage', (Request _) => Response.movedPermanently('/manage/'))
     ..get('/manage/', (Request r) => page(r, 'index.html'))
     ..get(
@@ -255,6 +259,13 @@ void addContentRoutes(
           license: text(body, 'license'),
         );
       }),
+    )
+    ..post(
+      '/v1/manage/web-video',
+      as(
+        editors,
+        (r, _) async => webVideos.find(text(await readJson(r), 'url')),
+      ),
     )
     ..get(
       '/v1/manage/people',

@@ -272,7 +272,7 @@ class ContentStore {
         if (kind == ContentKind.exercise) ...{
           'kind': shown['kind'],
           'level': shown['level'],
-          'video': live?['video'] != null,
+          'video': live?['video'] != null || live?['web_video'] != null,
         } else ...{
           'slots': shown['slots'],
           'vegetarian': shown['vegetarian'],

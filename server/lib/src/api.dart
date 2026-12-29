@@ -18,6 +18,7 @@ import 'public_pages.dart';
 import 'rate_limiter.dart';
 import 'sync_store.dart';
 import 'video_files.dart';
+import 'web_videos.dart';
 
 /// Builds the whole HTTP API. [log] receives one line per request holding only
 /// the method, path, status, time taken and error code.
@@ -27,6 +28,7 @@ Handler buildApi({
   required ContentStore content,
   required FoodStore foods,
   required VideoFiles videos,
+  WebVideoFinder? finder,
   required ContentSettings contentSettings,
   required PublicPages pages,
   Billing? billing,
@@ -277,6 +279,7 @@ Handler buildApi({
     videos: videos,
     verifier: verifier,
     settings: contentSettings,
+    finder: finder,
   );
 
   return (request) async {

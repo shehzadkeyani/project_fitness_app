@@ -1,3 +1,5 @@
+import 'web_video.dart';
+
 /// What a session, or one exercise in the library, is.
 enum TrainingKind {
   strength('strength', 'Strength'),
@@ -110,6 +112,7 @@ class Exercise {
     this.gentle = false,
     this.picture,
     this.video,
+    this.webVideo,
   });
 
   const Exercise.strength(
@@ -131,7 +134,8 @@ class Exercise {
        focus = const [],
        pregnancySafe = false,
        gentle = false,
-       video = null;
+       video = null,
+       webVideo = null;
 
   const Exercise.yoga(
     this.id,
@@ -152,7 +156,8 @@ class Exercise {
        gear = const [],
        load = Load.none,
        maxReps = null,
-       video = null;
+       video = null,
+       webVideo = null;
 
   /// Stays the same for ever, because plans and logs refer to it.
   final String id;
@@ -193,6 +198,9 @@ class Exercise {
 
   /// Id of its published video, or null when it has none.
   final String? video;
+
+  /// A video on another website, or null when it has none.
+  final WebVideo? webVideo;
 
   bool get timed => seconds != null;
 }

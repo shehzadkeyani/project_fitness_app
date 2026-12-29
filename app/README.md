@@ -48,6 +48,10 @@ drawings in `assets/exercises` as `<name>-1.webp` to `-3.webp`, white on transpa
 Changes published in the content manager arrive after a sync (`lib/sync/content_sync.dart`), and so do
 the videos for this week's sessions. Until then the app uses what is built in.
 
+A video from YouTube or TikTok opens in a web view (`lib/ui/watch_video.dart`) on the server's `/watch/` page,
+because YouTube only plays for a page with an address. Nothing loads from them before a tap. On Windows it uses
+WebView2, which is part of Windows 11. The first Windows build downloads the WebView2 kit from nuget.org.
+
 Injuries, doctor's limits and pregnancy are kept in the device database only. They are sent with a
 request for a plan, and the server does not store them.
 

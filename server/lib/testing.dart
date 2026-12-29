@@ -63,6 +63,7 @@ class TestBackend {
     DateTime Function()? now,
     int rateLimit = 1000000,
     String ffmpeg = 'ffmpeg',
+    WebVideoFinder? finder,
     Billing Function(SyncStore store)? billing,
     SignInAdmin? signIn,
   }) async {
@@ -106,6 +107,7 @@ class TestBackend {
       content: content,
       foods: FoodStore(pool),
       videos: videos,
+      finder: finder,
       contentSettings: ContentSettings(
         page: Directory('web'),
         authUrl: 'http://auth.test',

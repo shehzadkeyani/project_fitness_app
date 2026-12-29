@@ -60,6 +60,9 @@ td button.link { text-align: left; }
 .side { display: grid; gap: 1.25rem; position: sticky; top: 1rem; }
 .phone { border: 9px solid #26302b; border-radius: 30px; background: var(--page); padding: 1rem; min-height: 26rem; overflow-wrap: anywhere; }
 .phone video, .phone .empty { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #e3ebe5; display: grid; place-items: center; text-align: center; color: var(--quiet); }
+.player { width: 100%; aspect-ratio: 16 / 9; min-height: 20rem; border: 0; border-radius: 10px; background: #000; }
+.phone .watch { margin: .8rem 0 0; font-weight: 600; }
+.phone .watch .quiet { display: block; font-weight: 400; }
 .phone h3 { margin: .8rem 0 .3rem; font-size: 1.15rem; }
 .phone ol { padding-left: 1.2rem; margin: .5rem 0; font-size: .9rem; }
 .ingredient { display: grid; grid-template-columns: minmax(8rem, 2fr) 5rem minmax(5rem, 1fr) 7rem minmax(8rem, 1.2fr); gap: .5rem; align-items: center; padding-bottom: .9rem; border-bottom: 1px solid #dfe6e1; }
