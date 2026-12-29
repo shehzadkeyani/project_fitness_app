@@ -1,11 +1,12 @@
 import 'dart:math';
 
 import 'exercise.dart';
+import 'gym_program.dart';
 import 'library.dart';
 import 'limits.dart';
 
 /// Raise when the rules change, so an old plan can always be explained.
-const planRulesVersion = 1;
+const planRulesVersion = 2;
 
 /// The training answers from a profile, with sensible values for anything
 /// that was skipped.
@@ -17,8 +18,11 @@ class TrainingSettings {
     required this.minutes,
     required this.level,
     required Iterable<String> gear,
+    GymProgram? program,
   }) : styles = styles.toSet(),
-       gear = gear.toSet();
+       gear = gear.toSet(),
+       // Only gym training follows a program.
+       program = styles.contains('gym') ? program : null;
 
   /// Returns null until the person has said what they like and how often.
   static TrainingSettings? from({
@@ -28,6 +32,7 @@ class TrainingSettings {
     required int? minutes,
     required String? level,
     required List<String>? equipment,
+    required String? gymProgram,
   }) {
     if (styles == null || styles.isEmpty || planDays == null) return null;
     return TrainingSettings(
@@ -42,6 +47,7 @@ class TrainingSettings {
       },
       // Someone who picks gym without listing equipment trains in a gym.
       gear: equipment ?? [if (styles.contains('gym')) 'full_gym'],
+      program: GymProgram.fromWire(gymProgram),
     );
   }
 
@@ -52,6 +58,9 @@ class TrainingSettings {
   final int level;
   final Set<String> gear;
 
+  /// Null lets the number of strength days decide.
+  final GymProgram? program;
+
   /// Changes whenever an answer that shapes the plan changes.
   String get fingerprint => [
     'v$planRulesVersion',
@@ -61,6 +70,8 @@ class TrainingSettings {
     minutes,
     level,
     (gear.toList()..sort()).join('+'),
+    // Left out when there is none, so plans from before still match.
+    ?program?.wire,
   ].join('/');
 }
 
@@ -77,6 +88,7 @@ TrainingSettings? trainingSettingsOf(
         minutes: profile['session_minutes'] as int?,
         level: profile['level'] as String?,
         equipment: profile['equipment'] as List<String>?,
+        gymProgram: profile['gym_program'] as String?,
       );
 
 /// What earlier weeks say about how to go on.
@@ -149,7 +161,8 @@ List<DateTime> weeksToPlan(DateTime today) => [
 /// days from [from] onward. The same input always gives the same plan.
 ///
 /// [done] is the kinds of session already done this week, when the rest of a
-/// week is planned again.
+/// week is planned again. [doneTitles] is what they were called, so that a gym
+/// program goes on with the parts that are left.
 List<PlannedSession> planWeek({
   required DateTime week,
   required TrainingSettings settings,
@@ -157,6 +170,7 @@ List<PlannedSession> planWeek({
   History history = const History(),
   DateTime? from,
   List<TrainingKind> done = const [],
+  List<String> doneTitles = const [],
 }) {
   final first = from == null || from.isBefore(week)
       ? 0
@@ -165,6 +179,7 @@ List<PlannedSession> planWeek({
   if (open.isEmpty) return const [];
 
   final kinds = _kindsFor(settings, limits);
+  final splits = _splitsLeft(week, settings.program, kinds, doneTitles);
   for (final kind in done) {
     if (!kinds.remove(kind) && kinds.isNotEmpty) kinds.removeLast();
   }
@@ -177,9 +192,9 @@ List<PlannedSession> planWeek({
   kinds.removeRange(count, kinds.length);
 
   final builder = _SessionBuilder(week, settings, limits, history);
-  final drafts = builder.sessions(kinds);
+  final drafts = builder.sessions(kinds, splits);
   final days = _spread(open, drafts.length);
-  final order = _arrange(drafts, days);
+  final order = _arrange(drafts, days, inOrder: splits != null);
   return [
     for (var i = 0; i < days.length; i++)
       drafts[order[i]].on(week.add(Duration(days: days[i]))),
@@ -282,7 +297,35 @@ List<TrainingKind> _kindsFor(TrainingSettings settings, HealthLimits limits) {
     }
     kinds[spare] = kind;
   }
+  if (settings.program != null && !gentle) {
+    _makeRoomForProgram(kinds, chosen, settings);
+  }
   return kinds;
+}
+
+/// Gives a chosen gym program enough days to train the whole body in a week,
+/// or twice when the goal is muscle or strength and there are days for it.
+/// Everything else the person chose keeps a day.
+void _makeRoomForProgram(
+  List<TrainingKind> kinds,
+  Set<TrainingKind> chosen,
+  TrainingSettings settings,
+) {
+  final heavy = const {'build_muscle', 'get_stronger'}.contains(settings.goal);
+  final wanted = heavy && settings.days >= GymProgram.round * 2
+      ? GymProgram.round * 2
+      : GymProgram.round;
+  int count(TrainingKind k) => kinds.where((x) => x == k).length;
+  while (count(TrainingKind.strength) < wanted) {
+    var spare = kinds.lastIndexWhere((k) => !chosen.contains(k));
+    if (spare < 0) {
+      spare = kinds.lastIndexWhere(
+        (k) => k != TrainingKind.strength && count(k) > 1,
+      );
+    }
+    if (spare < 0) return;
+    kinds[spare] = TrainingKind.strength;
+  }
 }
 
 // Which days -----------------------------------------------------------------
@@ -327,7 +370,14 @@ int _longestRun(List<int> days) {
 
 /// Chooses which session goes on which day so that hard sessions for the same
 /// muscles are not on days next to each other. Returns session numbers.
-List<int> _arrange(List<_Draft> drafts, List<int> days) {
+///
+/// With [inOrder], strength sessions stay in the order they were listed in,
+/// because that is how a person knows their gym program.
+List<int> _arrange(
+  List<_Draft> drafts,
+  List<int> days, {
+  required bool inOrder,
+}) {
   var best = <int>[];
   var bestCost = double.infinity;
 
@@ -345,6 +395,13 @@ List<int> _arrange(List<_Draft> drafts, List<int> days) {
       return;
     }
     for (final next in left) {
+      if (inOrder &&
+          drafts[next].kind == TrainingKind.strength &&
+          left.any(
+            (l) => l < next && drafts[l].kind == TrainingKind.strength,
+          )) {
+        continue;
+      }
       final i = order.length;
       var added = i > 0 && days[i] - days[i - 1] == 1
           ? clash(order.last, next)
@@ -422,11 +479,15 @@ int minutesOf(List<PlannedItem> items) {
 int _changeover(Exercise e) => e.kind == TrainingKind.strength ? 45 : 5;
 
 class _Split {
-  const _Split(this.title, this.slots);
+  const _Split(this.title, this.slots, {this.second = const {}});
   final String title;
 
   /// The most important first. Later ones are dropped when time is short.
   final List<Slot> slots;
+
+  /// The slots of the second body part, which is trained after the first. They
+  /// are listed among the others, so that a short session has both parts.
+  final Set<Slot> second;
 }
 
 const _fullBody = [
@@ -523,6 +584,76 @@ const _legs = _Split('Legs', [
   Slot.core,
 ]);
 
+const _chestTriceps = _Split(
+  'Chest and triceps',
+  [
+    Slot.pushFlat,
+    Slot.triceps,
+    Slot.chest,
+    Slot.pushFlat,
+    Slot.triceps,
+    Slot.chest,
+    Slot.core,
+  ],
+  second: {Slot.triceps},
+);
+const _backBiceps = _Split(
+  'Back and biceps',
+  [
+    Slot.pullDown,
+    Slot.biceps,
+    Slot.pullFlat,
+    Slot.pullDown,
+    Slot.biceps,
+    Slot.pullFlat,
+    Slot.core,
+  ],
+  second: {Slot.biceps},
+);
+const _legsShoulders = _Split(
+  'Legs and shoulders',
+  [
+    Slot.squat,
+    Slot.pushUp,
+    Slot.hinge,
+    Slot.shoulder,
+    Slot.lunge,
+    Slot.rearShoulder,
+    Slot.legCurl,
+    Slot.calves,
+  ],
+  second: {Slot.pushUp, Slot.shoulder, Slot.rearShoulder},
+);
+
+const _programs = {
+  GymProgram.doubleBodyPart: [_chestTriceps, _backBiceps, _legsShoulders],
+  GymProgram.pushPullLegs: [_push, _pull, _legs],
+};
+
+/// The parts of [program] still to train this week, or null without one.
+///
+/// When a week has no room for whole rounds, the next week goes on where this
+/// one ends, so no part is always left out.
+List<_Split>? _splitsLeft(
+  DateTime week,
+  GymProgram? program,
+  List<TrainingKind> kinds,
+  List<String> doneTitles,
+) {
+  if (program == null) return null;
+  final round = _programs[program]!;
+  final count = kinds.where((k) => k == TrainingKind.strength).length;
+  final weeks = week.difference(DateTime.utc(2024)).inDays ~/ 7;
+  final left = [
+    for (var i = 0; i < count; i++) round[(weeks * count + i) % round.length],
+  ];
+  for (final title in doneTitles) {
+    final at = left.indexWhere((s) => s.title == title);
+    if (at >= 0) left.removeAt(at);
+  }
+  return left;
+}
+
 List<_Split> _splitsFor(int days) => switch (days) {
   <= 3 => _fullBody.take(days).toList(),
   4 => const [_upperA, _lowerA, _upperB, _lowerB],
@@ -565,9 +696,10 @@ class _SessionBuilder {
 
   int _step(TrainingKind kind) => history.steps[kind] ?? 0;
 
-  List<_Draft> sessions(List<TrainingKind> kinds) {
+  /// [program] is the parts of the chosen gym program to train, if there is one.
+  List<_Draft> sessions(List<TrainingKind> kinds, List<_Split>? program) {
     int total(TrainingKind k) => kinds.where((x) => x == k).length;
-    final splits = _splitsFor(total(TrainingKind.strength));
+    final splits = program ?? _splitsFor(total(TrainingKind.strength));
     final seen = <TrainingKind, int>{};
     final usedThisWeek = <String>{};
     final drafts = <_Draft>[];
@@ -636,6 +768,17 @@ class _SessionBuilder {
       if (more.sets > most || extra > left) continue;
       items[i] = more;
       left -= extra;
+    }
+    if (split.second.isNotEmpty) {
+      int part(PlannedItem i) => switch (i.exercise.slot) {
+        Slot.core => 2,
+        final slot when split.second.contains(slot) => 1,
+        _ => 0,
+      };
+      final parts = [
+        for (var p = 0; p < 3; p++) ...items.where((i) => part(i) == p),
+      ];
+      items.setAll(0, parts);
     }
     final muscles = _musclesOf(items);
     return _Draft(

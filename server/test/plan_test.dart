@@ -55,6 +55,7 @@ void main() {
   Future<void> setUpPerson({
     List<String> styles = const ['gym', 'yoga'],
     int days = 4,
+    String? program,
     String? id,
   }) async {
     final result = await push(profilesTable, {
@@ -69,6 +70,7 @@ void main() {
       'session_minutes': 45,
       'level': 'beginner',
       'equipment': ['full_gym'],
+      'gym_program': program,
     }, id: id ?? user);
     expect(result.rejected, isEmpty);
     await push(goalsTable, {
@@ -210,6 +212,34 @@ void main() {
           .every((i) => sessions.contains(i.data['plan_session_id'])),
       isTrue,
     );
+  });
+
+  test('a gym program shapes the week and goes on after a workout', () async {
+    now = DateTime.utc(2026, 12, 28, 15);
+    await setUpPerson(styles: ['gym'], days: 3, program: 'push_pull_legs');
+    await weekly('2026-12-28', '2026-12-28');
+    Future<List<String>> titles() async {
+      final sessions = await live(planSessionsTable);
+      sessions.sort(
+        (a, b) =>
+            (a.data['day']! as String).compareTo(b.data['day']! as String),
+      );
+      return [for (final s in sessions) s.data['title']! as String];
+    }
+
+    expect(await titles(), ['Push', 'Pull', 'Legs']);
+    final push_ = (await live(planSessionsTable))
+        .firstWhere((s) => s.data['title'] == 'Push');
+    await push(workoutLogsTable, {
+      'plan_session_id': push_.id,
+      'kind': 'strength',
+      'title': 'Push',
+      'performed_on': '2026-12-28',
+      'started_at': formatInstant(now),
+      'ended_at': formatInstant(now),
+    });
+    await weekly('2026-12-28', '2026-12-28', rebuild: true);
+    expect(await titles(), ['Push', 'Pull', 'Legs']);
   });
 
   test('a swap is saved and carries into next week', () async {

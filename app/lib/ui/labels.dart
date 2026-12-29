@@ -15,6 +15,18 @@ const styleLabels = {
   'cardio': 'Running or cardio',
   'other': 'Other',
 };
+
+/// 'auto' is stored as no program.
+const gymProgramLabels = {
+  'auto': 'Suggested for you',
+  'double_body_part': 'Double Body Part',
+  'push_pull_legs': 'Push, Pull, Legs',
+};
+const gymProgramDetails = {
+  'auto': 'The app picks what fits your days, such as full body or upper and lower body.',
+  'double_body_part': 'Two body parts in each workout: chest and triceps, back and biceps, legs and shoulders.',
+  'push_pull_legs': 'Push is chest, shoulders and triceps. Pull is back and biceps. Then legs.',
+};
 const levelLabels = {
   'beginner': 'Beginner',
   'intermediate': 'Intermediate',
