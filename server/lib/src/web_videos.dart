@@ -42,6 +42,11 @@ class WebVideoFinder {
       final (status, answer) = await _ask(video);
       about = answer;
       switch (status) {
+        // TikTok answers this way for videos that do not exist, too.
+        case 200 when '${answer?['title'] ?? ''}'.trim().isEmpty:
+          problem =
+              '${video.place} gave no details about this video, so it may be '
+              'private or removed. Check that it plays below.';
         case 200:
           break;
         case 401 || 403 when video.site == VideoSite.youtube:

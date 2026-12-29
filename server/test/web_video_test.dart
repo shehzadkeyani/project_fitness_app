@@ -82,6 +82,13 @@ void main() {
     expect(answer['problem'], contains('Check that it plays'));
   });
 
+  test('a TikTok answer without details comes with a warning', () async {
+    site = (_) => http.Response('{"version":"1.0","type":"video"}', 200);
+    final answer = await find(clip);
+    expect(answer['can_embed'], isTrue);
+    expect(answer['problem'], contains('private or removed'));
+  });
+
   test('a short TikTok link is followed, but only on TikTok', () async {
     site = (url) => url.host == 'vm.tiktok.com'
         ? http.Response('', 301, headers: {'location': '$clip?_r=1'})
