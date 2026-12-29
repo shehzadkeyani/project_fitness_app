@@ -30,4 +30,5 @@ export 'src/training/library_mind_body.dart' show taiChiForm, taiChiFlow;
 export 'src/training/limits.dart';
 export 'src/training/loads.dart';
 export 'src/training/planner.dart';
+export 'src/training/web_video.dart';
 export 'src/units.dart';
