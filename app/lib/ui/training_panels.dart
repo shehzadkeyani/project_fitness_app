@@ -7,6 +7,7 @@ import 'account_data.dart';
 import 'exercise_picture.dart';
 import 'labels.dart';
 import 'plan.dart';
+import 'share.dart';
 import 'widgets.dart';
 
 /// Today's workout, or what comes next.
@@ -66,6 +67,13 @@ class TodayWorkout extends StatelessWidget {
           if (doneToday.isNotEmpty)
             Text(
               '${doneToday.first.title}, ${workoutMinutes(doneToday.first)} min',
+            ),
+          if (doneToday.isNotEmpty)
+            TextButton.icon(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => openShareWorkout(context, doneToday.first),
+              icon: const Icon(Icons.share),
+              label: const Text('Share'),
             ),
           if (next != null) Text('Next: ${next.title} on ${dayName(next.day)}'),
           if (doneToday.isEmpty && missed != null)
@@ -135,6 +143,23 @@ class _SessionCard extends StatelessWidget {
   }
 }
 
+({int done, int planned}) thisWeeksWorkouts(AccountData data) {
+  final week = weekStart(data.store.now());
+  final plan = planFor(data, week);
+  return (
+    done: data.workouts
+        .where(
+          (w) =>
+              w.endedAt != null &&
+              w.performedOn.compareTo(formatDate(week)) >= 0,
+        )
+        .length,
+    planned: plan == null
+        ? 0
+        : data.sessions.where((s) => s.planId == plan.id).length,
+  );
+}
+
 /// This week's count and the workouts done lately.
 class TrainingPanel extends StatefulWidget {
   const TrainingPanel({super.key});
@@ -149,16 +174,9 @@ class _TrainingPanelState extends State<TrainingPanel> {
   Widget build(BuildContext context) {
     final data = AccountScope.of(context);
     final theme = Theme.of(context);
-    final now = data.store.now();
-    final week = weekStart(now);
-    final plan = planFor(data, week);
+    final plan = planFor(data, weekStart(data.store.now()));
     final done = data.workouts.where((w) => w.endedAt != null).toList();
-    final doneThisWeek = done
-        .where((w) => w.performedOn.compareTo(formatDate(week)) >= 0)
-        .length;
-    final planned = plan == null
-        ? 0
-        : data.sessions.where((s) => s.planId == plan.id).length;
+    final (done: doneThisWeek, :planned) = thisWeeksWorkouts(data);
     if (plan == null && done.isEmpty) return const SizedBox.shrink();
     return Panel(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -246,7 +264,16 @@ class _WorkoutPageState extends State<WorkoutPage> {
     final w = widget.workout;
     _sets ??= data.store.setsOf(w.id);
     return Scaffold(
-      appBar: AppBar(title: Text(w.title)),
+      appBar: AppBar(
+        title: Text(w.title),
+        actions: [
+          IconButton(
+            tooltip: 'Share workout',
+            icon: const Icon(Icons.share),
+            onPressed: () => openShareWorkout(context, w),
+          ),
+        ],
+      ),
       body: PageBody(
         children: [
           Text(

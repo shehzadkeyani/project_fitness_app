@@ -17,6 +17,7 @@ import 'forecast.dart';
 import 'nutrition.dart';
 import 'plan_data.dart';
 import 'predictor.dart';
+import 'share.dart';
 import 'subscription.dart';
 import 'widgets.dart';
 
@@ -341,6 +342,15 @@ class _CustomPlanPageState extends State<CustomPlanPage> {
       appBar: AppBar(
         title: Text(plan.name),
         actions: [
+          if (workouts.isNotEmpty)
+            IconButton(
+              tooltip: 'Share plan',
+              icon: const Icon(Icons.share),
+              onPressed: () => openShare(
+                context,
+                ownPlanToShare(data, plan, overview.plan.calories),
+              ),
+            ),
           if (open)
             IconButton(
               tooltip: 'Rename',

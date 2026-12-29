@@ -8,7 +8,7 @@ import 'auth/secret_store.dart';
 import 'config.dart';
 import 'reminders/notifier.dart';
 import 'ui/app.dart';
-import 'ui/your_data.dart';
+import 'ui/send_file.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +19,6 @@ void main() {
     notifier: DeviceNotifier(),
   );
   if (AppConfig.fromBuild.isComplete) app.start();
-  unawaited(clearOldExports());
+  unawaited(clearSentFiles());
   runApp(FitnessApp(app: app, configured: AppConfig.fromBuild.isComplete));
 }

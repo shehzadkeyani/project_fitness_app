@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
 import '../logic/insights.dart';
+import '../logic/share.dart';
 import 'account_data.dart';
 import 'labels.dart';
 import 'today.dart';
@@ -105,10 +106,7 @@ class _TargetProgress extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
             ),
-            Text(
-              progress == 1 ? 'Reached' : '${(progress * 100 + 1e-6).floor()}%',
-              style: theme.textTheme.titleSmall,
-            ),
+            Text(describeProgress(progress), style: theme.textTheme.titleSmall),
           ],
         ),
         LinearProgressIndicator(
