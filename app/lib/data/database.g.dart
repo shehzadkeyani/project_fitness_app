@@ -190,6 +190,17 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _gymProgramMeta = const VerificationMeta(
+    'gymProgram',
+  );
+  @override
+  late final GeneratedColumn<String> gymProgram = GeneratedColumn<String>(
+    'gym_program',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -210,6 +221,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     equipment,
     dietType,
     mealsPerDay,
+    gymProgram,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -344,6 +356,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         ),
       );
     }
+    if (data.containsKey('gym_program')) {
+      context.handle(
+        _gymProgramMeta,
+        gymProgram.isAcceptableOrUnknown(data['gym_program']!, _gymProgramMeta),
+      );
+    }
     return context;
   }
 
@@ -429,6 +447,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.int,
         data['${effectivePrefix}meals_per_day'],
       ),
+      gymProgram: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gym_program'],
+      ),
     );
   }
 
@@ -468,6 +490,7 @@ class Profile extends DataClass implements Insertable<Profile> {
   final List<String>? equipment;
   final String? dietType;
   final int? mealsPerDay;
+  final String? gymProgram;
   const Profile({
     required this.id,
     required this.editedAt,
@@ -487,6 +510,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     this.equipment,
     this.dietType,
     this.mealsPerDay,
+    this.gymProgram,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -531,6 +555,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     if (!nullToAbsent || mealsPerDay != null) {
       map['meals_per_day'] = Variable<int>(mealsPerDay);
     }
+    if (!nullToAbsent || gymProgram != null) {
+      map['gym_program'] = Variable<String>(gymProgram);
+    }
     return map;
   }
 
@@ -572,6 +599,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       mealsPerDay: mealsPerDay == null && nullToAbsent
           ? const Value.absent()
           : Value(mealsPerDay),
+      gymProgram: gymProgram == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gymProgram),
     );
   }
 
@@ -599,6 +629,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       equipment: serializer.fromJson<List<String>?>(json['equipment']),
       dietType: serializer.fromJson<String?>(json['dietType']),
       mealsPerDay: serializer.fromJson<int?>(json['mealsPerDay']),
+      gymProgram: serializer.fromJson<String?>(json['gymProgram']),
     );
   }
   @override
@@ -623,6 +654,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'equipment': serializer.toJson<List<String>?>(equipment),
       'dietType': serializer.toJson<String?>(dietType),
       'mealsPerDay': serializer.toJson<int?>(mealsPerDay),
+      'gymProgram': serializer.toJson<String?>(gymProgram),
     };
   }
 
@@ -645,6 +677,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     Value<List<String>?> equipment = const Value.absent(),
     Value<String?> dietType = const Value.absent(),
     Value<int?> mealsPerDay = const Value.absent(),
+    Value<String?> gymProgram = const Value.absent(),
   }) => Profile(
     id: id ?? this.id,
     editedAt: editedAt ?? this.editedAt,
@@ -670,6 +703,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     equipment: equipment.present ? equipment.value : this.equipment,
     dietType: dietType.present ? dietType.value : this.dietType,
     mealsPerDay: mealsPerDay.present ? mealsPerDay.value : this.mealsPerDay,
+    gymProgram: gymProgram.present ? gymProgram.value : this.gymProgram,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
@@ -701,6 +735,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       mealsPerDay: data.mealsPerDay.present
           ? data.mealsPerDay.value
           : this.mealsPerDay,
+      gymProgram: data.gymProgram.present
+          ? data.gymProgram.value
+          : this.gymProgram,
     );
   }
 
@@ -724,7 +761,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('level: $level, ')
           ..write('equipment: $equipment, ')
           ..write('dietType: $dietType, ')
-          ..write('mealsPerDay: $mealsPerDay')
+          ..write('mealsPerDay: $mealsPerDay, ')
+          ..write('gymProgram: $gymProgram')
           ..write(')'))
         .toString();
   }
@@ -749,6 +787,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     equipment,
     dietType,
     mealsPerDay,
+    gymProgram,
   );
   @override
   bool operator ==(Object other) =>
@@ -771,7 +810,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.level == this.level &&
           other.equipment == this.equipment &&
           other.dietType == this.dietType &&
-          other.mealsPerDay == this.mealsPerDay);
+          other.mealsPerDay == this.mealsPerDay &&
+          other.gymProgram == this.gymProgram);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
@@ -793,6 +833,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<List<String>?> equipment;
   final Value<String?> dietType;
   final Value<int?> mealsPerDay;
+  final Value<String?> gymProgram;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
@@ -813,6 +854,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.equipment = const Value.absent(),
     this.dietType = const Value.absent(),
     this.mealsPerDay = const Value.absent(),
+    this.gymProgram = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
@@ -834,6 +876,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.equipment = const Value.absent(),
     this.dietType = const Value.absent(),
     this.mealsPerDay = const Value.absent(),
+    this.gymProgram = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        editedAt = Value(editedAt),
@@ -862,6 +905,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? equipment,
     Expression<String>? dietType,
     Expression<int>? mealsPerDay,
+    Expression<String>? gymProgram,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -884,6 +928,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (equipment != null) 'equipment': equipment,
       if (dietType != null) 'diet_type': dietType,
       if (mealsPerDay != null) 'meals_per_day': mealsPerDay,
+      if (gymProgram != null) 'gym_program': gymProgram,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -907,6 +952,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<List<String>?>? equipment,
     Value<String?>? dietType,
     Value<int?>? mealsPerDay,
+    Value<String?>? gymProgram,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
@@ -928,6 +974,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       equipment: equipment ?? this.equipment,
       dietType: dietType ?? this.dietType,
       mealsPerDay: mealsPerDay ?? this.mealsPerDay,
+      gymProgram: gymProgram ?? this.gymProgram,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -993,6 +1040,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (mealsPerDay.present) {
       map['meals_per_day'] = Variable<int>(mealsPerDay.value);
     }
+    if (gymProgram.present) {
+      map['gym_program'] = Variable<String>(gymProgram.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1020,6 +1070,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('equipment: $equipment, ')
           ..write('dietType: $dietType, ')
           ..write('mealsPerDay: $mealsPerDay, ')
+          ..write('gymProgram: $gymProgram, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

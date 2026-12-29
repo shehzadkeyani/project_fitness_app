@@ -2,6 +2,7 @@ import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
+import '../data/database.dart';
 import '../logic/insights.dart';
 import '../sync/sync_engine.dart';
 import 'account_data.dart';
@@ -82,8 +83,7 @@ class ProfileTab extends StatelessWidget {
               item(
                 Icons.fitness_center,
                 'Training',
-                profile.styles?.map((s) => styleLabels[s] ?? s).join(', ') ??
-                    'Not set yet',
+                _trainingSummary(profile),
                 () => openForm(
                   context,
                   'Your training',
@@ -225,6 +225,15 @@ class ProfileTab extends StatelessWidget {
       if (limits.pregnant) 'pregnancy',
     ];
     return parts.isEmpty ? 'Nothing to work around' : parts.join(', ');
+  }
+
+  static String _trainingSummary(Profile profile) {
+    final styles = profile.styles;
+    if (styles == null) return 'Not set yet';
+    return [
+      for (final s in styles) styleLabels[s] ?? s,
+      if (styles.contains('gym')) ?gymProgramLabels[profile.gymProgram],
+    ].join(', ');
   }
 
   static String _foodSummary(AccountData data) {

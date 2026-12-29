@@ -7,6 +7,7 @@ import 'predict/custom_plan.dart';
 import 'predict/prediction.dart';
 import 'time.dart';
 import 'training/exercise.dart';
+import 'training/gym_program.dart';
 
 enum FieldType {
   text,
@@ -195,40 +196,63 @@ const equipmentChoices = [
 
 final profilesTable = SyncTable(
   'profiles',
-  const [
-    Field('name', FieldType.text, required: true, maxLength: 80),
-    Field(
+  [
+    const Field('name', FieldType.text, required: true, maxLength: 80),
+    const Field(
       'birth_year',
       FieldType.integer,
       required: true,
       min: 1900,
       max: 2200,
     ),
-    Field('birth_month', FieldType.integer, required: true, min: 1, max: 12),
-    Field('sex', FieldType.text, required: true, oneOf: ['female', 'male']),
-    Field('height_cm', FieldType.real, required: true, min: 90, max: 260),
-    Field('units', FieldType.text, required: true, oneOf: ['us', 'metric']),
-    Field(
+    const Field(
+      'birth_month',
+      FieldType.integer,
+      required: true,
+      min: 1,
+      max: 12,
+    ),
+    const Field(
+      'sex',
+      FieldType.text,
+      required: true,
+      oneOf: ['female', 'male'],
+    ),
+    const Field('height_cm', FieldType.real, required: true, min: 90, max: 260),
+    const Field(
+      'units',
+      FieldType.text,
+      required: true,
+      oneOf: ['us', 'metric'],
+    ),
+    const Field(
       'daily_activity',
       FieldType.text,
       oneOf: ['sitting', 'some_standing', 'mostly_standing', 'physical_job'],
     ),
-    Field('current_workout_days', FieldType.integer, min: 0, max: 7),
-    Field('styles', FieldType.textList, oneOf: trainingStyles),
-    Field('plan_days', FieldType.integer, min: 1, max: 7),
-    Field('session_minutes', FieldType.integer, min: 5, max: 240),
-    Field(
+    const Field('current_workout_days', FieldType.integer, min: 0, max: 7),
+    const Field('styles', FieldType.textList, oneOf: trainingStyles),
+    const Field('plan_days', FieldType.integer, min: 1, max: 7),
+    const Field('session_minutes', FieldType.integer, min: 5, max: 240),
+    const Field(
       'level',
       FieldType.text,
       oneOf: ['beginner', 'intermediate', 'advanced'],
     ),
-    Field('equipment', FieldType.textList, oneOf: equipmentChoices),
-    Field(
+    const Field('equipment', FieldType.textList, oneOf: equipmentChoices),
+    const Field(
       'diet_type',
       FieldType.text,
       oneOf: ['any', 'vegetarian', 'vegan', 'halal', 'other'],
     ),
-    Field('meals_per_day', FieldType.integer, min: 1, max: 8),
+    const Field('meals_per_day', FieldType.integer, min: 1, max: 8),
+
+    /// Empty lets the app pick what fits the number of days.
+    Field(
+      'gym_program',
+      FieldType.text,
+      oneOf: [for (final p in GymProgram.values) p.wire],
+    ),
   ],
   check: (id, userId, data, now) {
     // One profile per person: two devices set up offline edit the same record.

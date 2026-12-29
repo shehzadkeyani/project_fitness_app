@@ -273,6 +273,7 @@ class AccountData extends ChangeNotifier {
     minutes: profile?.sessionMinutes,
     level: profile?.level,
     equipment: profile?.equipment,
+    gymProgram: profile?.gymProgram,
   );
 
   Suitability get suits => Suitability(
