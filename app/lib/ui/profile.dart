@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../auth/auth_service.dart';
 import '../data/database.dart';
 import '../logic/insights.dart';
+import '../logic/place.dart';
 import '../sync/sync_engine.dart';
 import 'account_data.dart';
+import 'country_form.dart';
 import 'exercise_picture.dart';
 import 'health_form.dart';
 import 'home.dart';
@@ -81,6 +83,12 @@ class ProfileTab extends StatelessWidget {
                 ),
               ),
               item(
+                Icons.public,
+                'Country',
+                countryOf(profile.country)?.name ?? 'Not chosen yet',
+                () => openCountry(context),
+              ),
+              item(
                 Icons.fitness_center,
                 'Training',
                 _trainingSummary(profile),
@@ -138,7 +146,7 @@ class ProfileTab extends StatelessWidget {
               item(
                 Icons.privacy_tip_outlined,
                 'Health data consent',
-                'Agreed ${showDate(formatDate(DateTime.parse(data.healthConsent!.agreedAt).toLocal()))}',
+                'Agreed ${showDate(data.store.dayOf(data.healthConsent!.agreedAt))}',
                 () => _consent(context, data),
               ),
               item(

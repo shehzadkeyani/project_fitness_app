@@ -95,6 +95,32 @@ void main() {
       if (r.table == 'measurements') r.data['value']! as double,
   ];
 
+  test('someone who is 18 where they are can join', () async {
+    // The month after their birthday month has begun in New Zealand only.
+    now = DateTime.utc(2026, 12, 31, 15);
+    Change person(int month) => Change(
+      changeId: newId(),
+      table: 'profiles',
+      id: user,
+      deleted: false,
+      editedAt: now,
+      baseRev: 0,
+      data: {
+        'name': 'Sam',
+        'birth_year': 2008,
+        'birth_month': month,
+        'sex': 'male',
+        'height_cm': 178,
+        'units': 'metric',
+        'country': 'NZ',
+        'time_zone': 'Pacific/Auckland',
+      },
+    );
+    expect((await push([person(12)])).rejected, isEmpty);
+    now = DateTime.utc(2026, 12, 31, 9);
+    expect((await push([person(12)])).rejected, hasLength(1));
+  });
+
   test('every endpoint refuses missing, expired, forged and non-user tokens', () async {
     for (final (method, path) in [
       ('POST', '/v1/sync/push'),

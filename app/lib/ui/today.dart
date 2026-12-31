@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../logic/insights.dart';
 import 'account_data.dart';
+import 'country_form.dart';
 import 'goal_card.dart';
 import 'goal_form.dart';
 import 'home.dart';
@@ -45,9 +46,15 @@ class TodayTab extends StatelessWidget {
     return PageBody(
       children: [
         Text(
+          longDate(now),
+          key: const Key('today-date'),
+          style: theme.textTheme.titleMedium,
+        ),
+        Text(
           'Hello, ${profile.name.split(' ').first}',
           style: theme.textTheme.headlineMedium,
         ),
+        if (CountryNotice.isNeeded(data)) const CountryNotice(),
         const TodayWorkout(),
         const TodayFood(),
         const WaterCard(),

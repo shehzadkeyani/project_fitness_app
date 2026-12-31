@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
 import '../logic/insights.dart';
+import '../logic/place.dart';
 import 'account_data.dart';
 import 'labels.dart';
 import 'widgets.dart';
@@ -11,7 +12,7 @@ import 'widgets.dart';
 DateTime timeOn(DateTime day, DateTime now) =>
     formatDate(day) == formatDate(now)
     ? now
-    : DateTime(day.year, day.month, day.day, 12);
+    : onClockOf(now, day.year, day.month, day.day, 12);
 
 class DateField extends StatelessWidget {
   const DateField({
@@ -36,7 +37,11 @@ class DateField extends StatelessWidget {
       final picked = await showDatePicker(
         context: context,
         firstDate: DateTime(1950),
-        lastDate: today,
+        // After a flight west, a reading can be from what is now tomorrow.
+        lastDate: formatDate(value).compareTo(formatDate(today)) > 0
+            ? value
+            : today,
+        currentDate: today,
         initialDate: value,
       );
       if (picked != null) onChanged(picked);

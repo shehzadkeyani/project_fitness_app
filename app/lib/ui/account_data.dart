@@ -28,7 +28,11 @@ class AccountData extends ChangeNotifier {
       );
     }
 
-    follow(store.watchProfile(), (v) => profile = v);
+    follow(store.watchProfile(), (v) {
+      profile = v;
+      store.useTimeZone(v?.timeZone);
+      _clock = _readClock();
+    });
     follow(store.watchGoal(), (v) {
       goal = v;
       if (v?.targetKind != null) unawaited(store.moveGoalTarget(v!));
@@ -294,6 +298,23 @@ class AccountData extends ChangeNotifier {
   int _received = 0;
   bool _checked = false;
   bool _disposed = false;
+
+  late (String, Duration) _clock = _readClock();
+  (String, Duration) _readClock() {
+    final now = store.now();
+    return (formatDate(now), now.timeZoneOffset);
+  }
+
+  /// Draws everything again when a new day has begun or the clock moved.
+  /// Returns whether it had.
+  bool checkClock() {
+    final clock = _readClock();
+    if (clock == _clock) return false;
+    _clock = clock;
+    _own = null;
+    notifyListeners();
+    return true;
+  }
 
   bool get isReady => _checked && _arrived.length == _received;
 

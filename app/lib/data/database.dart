@@ -67,6 +67,8 @@ class Profiles extends Table with SyncColumns {
   TextColumn get dietType => text().nullable()();
   IntColumn get mealsPerDay => integer().nullable()();
   TextColumn get gymProgram => text().nullable()();
+  TextColumn get country => text().nullable()();
+  TextColumn get timeZone => text().nullable()();
 }
 
 class Goals extends Table with SyncColumns {
@@ -357,7 +359,7 @@ class AppDatabase extends _$AppDatabase {
   /// Raise this with every change to the tables, and only ever add columns or
   /// tables in the upgrade, so unsent edits survive an app update.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -412,6 +414,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await m.addColumn(profiles, profiles.gymProgram);
+      }
+      if (from < 8) {
+        await m.addColumn(profiles, profiles.country);
+        await m.addColumn(profiles, profiles.timeZone);
       }
       // The earlier version skipped the new kinds of record when newer devices
       // sent them, so read everything from the server again.

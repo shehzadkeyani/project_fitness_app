@@ -4,6 +4,7 @@ import 'package:fitness_core/fitness_core.dart';
 
 import '../data/database.dart';
 import '../logic/insights.dart';
+import '../logic/place.dart';
 
 /// What the app can remind of. The texts never say anything about the person,
 /// because they show on a locked screen.
@@ -109,7 +110,7 @@ List<Reminder> remindersAhead(
 
   final found = <Reminder>[];
   for (var n = 0; n < _daysAhead; n++) {
-    final day = DateTime(now.year, now.month, now.day + n);
+    final day = DateTime.utc(now.year, now.month, now.day + n);
     final date = formatDate(day);
     for (final MapEntry(key: kind, value: minutes) in settings.times.entries) {
       final wanted = switch (kind) {
@@ -121,7 +122,7 @@ List<Reminder> remindersAhead(
         ReminderKind.week => day.weekday == DateTime.sunday,
       };
       // Built from the calendar, so it stays right when the clocks change.
-      final at = DateTime(day.year, day.month, day.day, 0, minutes);
+      final at = onClockOf(now, day.year, day.month, day.day, 0, minutes);
       if (wanted && at.isAfter(now)) found.add((kind: kind, at: at));
     }
   }

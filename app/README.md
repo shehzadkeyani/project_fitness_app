@@ -35,6 +35,19 @@ For a real server, copy `config/dev.json`, change the three values and pass the 
 Shared rules (record fields, limits, units, who wins a conflict) are in `packages/fitness_core`, so
 the app and the server cannot disagree.
 
+## Dates and countries
+
+Everything logged keeps the date it had where the person was (`eaten_on`, `measured_on`), next to the
+moment in UTC (`logged_at`, `measured_at`). A later journey never moves it to another day.
+
+People choose a country, never a time zone. The profile keeps both, so all their devices agree on what day it
+is. A country with several clocks, such as the United States, is settled by the device's own clock, or by the
+closest city if the device is set to somewhere else (`lib/logic/place.dart`). Always ask `LocalStore.now()` for
+the time, not `DateTime.now()`, and use `onClockOf` to make a time of day.
+
+The list of countries is made by `dart run tool/countries.dart`. After an update of the `timezone` package,
+which brings changed clock rules, make it again.
+
 ## Exercises and plans
 
 The exercises, their instructions and the rules that build a week are in
