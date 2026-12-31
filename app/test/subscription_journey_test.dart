@@ -196,13 +196,15 @@ void main() {
     Future<void> tap(Finder finder) async {
       await until(() => finder.evaluate().isNotEmpty);
       await settle();
-      // Data that arrives meanwhile can move it out of view again.
+      // Data that arrives can move it out of view again, so the tap comes right
+      // after the check, with no redraw in between.
       await until(() async {
         await tester.ensureVisible(finder);
         await tester.pump();
-        return finder.hitTestable().evaluate().isNotEmpty;
+        if (finder.hitTestable().evaluate().isEmpty) return false;
+        await tester.tap(finder);
+        return true;
       });
-      await tester.tap(finder);
       await step(100);
     }
 
