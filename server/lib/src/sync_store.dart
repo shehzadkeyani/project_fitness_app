@@ -110,7 +110,9 @@ class SyncStore {
               id: change.id,
               userId: userId,
               data: change.data,
-              now: now,
+              // It can already be tomorrow where the person is, and that may
+              // be the day they are old enough.
+              now: now.add(const Duration(hours: 14)),
             );
           } on InvalidRecord catch (e) {
             reject('invalid_record', e.message);

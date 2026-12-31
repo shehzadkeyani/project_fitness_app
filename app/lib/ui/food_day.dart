@@ -10,7 +10,6 @@ import 'add_food.dart';
 import 'food_widgets.dart';
 import 'labels.dart';
 import 'nutrition.dart';
-import 'plan.dart';
 import 'widgets.dart';
 
 void openFoodDay(BuildContext context, String day) =>
@@ -78,7 +77,7 @@ class _FoodDayPageState extends State<FoodDayPage> {
                   IconButton(
                     tooltip: 'Day after',
                     icon: const Icon(Icons.chevron_right),
-                    onPressed: _day == today ? null : () => _go(1),
+                    onPressed: _day.compareTo(today) >= 0 ? null : () => _go(1),
                   ),
                 ],
               ),

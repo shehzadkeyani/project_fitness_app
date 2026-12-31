@@ -78,6 +78,23 @@ String showDate(String date) {
   return '${monthLabels[month - 1].substring(0, 3)} $day, $year';
 }
 
+const _weekdayNames = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// The weekday of a stored date.
+String dayName(String date) => _weekdayNames[DateTime.parse(date).weekday - 1];
+
+/// Thursday, December 31, 2026.
+String longDate(DateTime day) =>
+    '${_weekdayNames[day.weekday - 1]}, ${monthLabels[day.month - 1]} ${day.day}, ${day.year}';
+
 const disclaimer =
     'This app gives general fitness and nutrition information. It is not medical advice. '
     'Check with a doctor before starting a new exercise or diet plan, especially if you have a '

@@ -23,18 +23,6 @@ import 'subscription.dart';
 import 'watch_video.dart';
 import 'widgets.dart';
 
-const _dayNames = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-
-String dayName(String date) => _dayNames[DateTime.parse(date).weekday - 1];
-
 /// The plan for the week starting on [monday], if it is on this device.
 ///
 /// Weeks of the person's own plan stand in for the suggested ones.

@@ -161,6 +161,11 @@ Future<void> backToVersion(AppDatabase db, int version) async {
   ]) {
     if (added > version) await db.customStatement('DROP TABLE $table');
   }
+  if (version < 8) {
+    for (final column in ['country', 'time_zone']) {
+      await db.customStatement('ALTER TABLE profiles DROP COLUMN $column');
+    }
+  }
   if (version < 7) {
     await db.customStatement('ALTER TABLE profiles DROP COLUMN gym_program');
   }

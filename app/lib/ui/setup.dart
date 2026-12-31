@@ -65,6 +65,7 @@ class _SetupFlowState extends State<SetupFlow> {
           0 => BasicsForm(
             onSaved: _next,
             saveLabel: 'Continue',
+            askCountry: true,
             askWeight: AccountScope.of(context).measurements.isEmpty,
           ),
           1 => TrainingForm(onSaved: _next, saveLabel: 'Continue'),

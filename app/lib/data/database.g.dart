@@ -201,6 +201,28 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timeZoneMeta = const VerificationMeta(
+    'timeZone',
+  );
+  @override
+  late final GeneratedColumn<String> timeZone = GeneratedColumn<String>(
+    'time_zone',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -222,6 +244,8 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     dietType,
     mealsPerDay,
     gymProgram,
+    country,
+    timeZone,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -362,6 +386,18 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         gymProgram.isAcceptableOrUnknown(data['gym_program']!, _gymProgramMeta),
       );
     }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('time_zone')) {
+      context.handle(
+        _timeZoneMeta,
+        timeZone.isAcceptableOrUnknown(data['time_zone']!, _timeZoneMeta),
+      );
+    }
     return context;
   }
 
@@ -451,6 +487,14 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.string,
         data['${effectivePrefix}gym_program'],
       ),
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      ),
+      timeZone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time_zone'],
+      ),
     );
   }
 
@@ -491,6 +535,8 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String? dietType;
   final int? mealsPerDay;
   final String? gymProgram;
+  final String? country;
+  final String? timeZone;
   const Profile({
     required this.id,
     required this.editedAt,
@@ -511,6 +557,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     this.dietType,
     this.mealsPerDay,
     this.gymProgram,
+    this.country,
+    this.timeZone,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -558,6 +606,12 @@ class Profile extends DataClass implements Insertable<Profile> {
     if (!nullToAbsent || gymProgram != null) {
       map['gym_program'] = Variable<String>(gymProgram);
     }
+    if (!nullToAbsent || country != null) {
+      map['country'] = Variable<String>(country);
+    }
+    if (!nullToAbsent || timeZone != null) {
+      map['time_zone'] = Variable<String>(timeZone);
+    }
     return map;
   }
 
@@ -602,6 +656,12 @@ class Profile extends DataClass implements Insertable<Profile> {
       gymProgram: gymProgram == null && nullToAbsent
           ? const Value.absent()
           : Value(gymProgram),
+      country: country == null && nullToAbsent
+          ? const Value.absent()
+          : Value(country),
+      timeZone: timeZone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(timeZone),
     );
   }
 
@@ -630,6 +690,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       dietType: serializer.fromJson<String?>(json['dietType']),
       mealsPerDay: serializer.fromJson<int?>(json['mealsPerDay']),
       gymProgram: serializer.fromJson<String?>(json['gymProgram']),
+      country: serializer.fromJson<String?>(json['country']),
+      timeZone: serializer.fromJson<String?>(json['timeZone']),
     );
   }
   @override
@@ -655,6 +717,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       'dietType': serializer.toJson<String?>(dietType),
       'mealsPerDay': serializer.toJson<int?>(mealsPerDay),
       'gymProgram': serializer.toJson<String?>(gymProgram),
+      'country': serializer.toJson<String?>(country),
+      'timeZone': serializer.toJson<String?>(timeZone),
     };
   }
 
@@ -678,6 +742,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     Value<String?> dietType = const Value.absent(),
     Value<int?> mealsPerDay = const Value.absent(),
     Value<String?> gymProgram = const Value.absent(),
+    Value<String?> country = const Value.absent(),
+    Value<String?> timeZone = const Value.absent(),
   }) => Profile(
     id: id ?? this.id,
     editedAt: editedAt ?? this.editedAt,
@@ -704,6 +770,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     dietType: dietType.present ? dietType.value : this.dietType,
     mealsPerDay: mealsPerDay.present ? mealsPerDay.value : this.mealsPerDay,
     gymProgram: gymProgram.present ? gymProgram.value : this.gymProgram,
+    country: country.present ? country.value : this.country,
+    timeZone: timeZone.present ? timeZone.value : this.timeZone,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
@@ -738,6 +806,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       gymProgram: data.gymProgram.present
           ? data.gymProgram.value
           : this.gymProgram,
+      country: data.country.present ? data.country.value : this.country,
+      timeZone: data.timeZone.present ? data.timeZone.value : this.timeZone,
     );
   }
 
@@ -762,13 +832,15 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('equipment: $equipment, ')
           ..write('dietType: $dietType, ')
           ..write('mealsPerDay: $mealsPerDay, ')
-          ..write('gymProgram: $gymProgram')
+          ..write('gymProgram: $gymProgram, ')
+          ..write('country: $country, ')
+          ..write('timeZone: $timeZone')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     editedAt,
     rev,
@@ -788,7 +860,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     dietType,
     mealsPerDay,
     gymProgram,
-  );
+    country,
+    timeZone,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -811,7 +885,9 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.equipment == this.equipment &&
           other.dietType == this.dietType &&
           other.mealsPerDay == this.mealsPerDay &&
-          other.gymProgram == this.gymProgram);
+          other.gymProgram == this.gymProgram &&
+          other.country == this.country &&
+          other.timeZone == this.timeZone);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
@@ -834,6 +910,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String?> dietType;
   final Value<int?> mealsPerDay;
   final Value<String?> gymProgram;
+  final Value<String?> country;
+  final Value<String?> timeZone;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
@@ -855,6 +933,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.dietType = const Value.absent(),
     this.mealsPerDay = const Value.absent(),
     this.gymProgram = const Value.absent(),
+    this.country = const Value.absent(),
+    this.timeZone = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
@@ -877,6 +957,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.dietType = const Value.absent(),
     this.mealsPerDay = const Value.absent(),
     this.gymProgram = const Value.absent(),
+    this.country = const Value.absent(),
+    this.timeZone = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        editedAt = Value(editedAt),
@@ -906,6 +988,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? dietType,
     Expression<int>? mealsPerDay,
     Expression<String>? gymProgram,
+    Expression<String>? country,
+    Expression<String>? timeZone,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -929,6 +1013,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (dietType != null) 'diet_type': dietType,
       if (mealsPerDay != null) 'meals_per_day': mealsPerDay,
       if (gymProgram != null) 'gym_program': gymProgram,
+      if (country != null) 'country': country,
+      if (timeZone != null) 'time_zone': timeZone,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -953,6 +1039,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String?>? dietType,
     Value<int?>? mealsPerDay,
     Value<String?>? gymProgram,
+    Value<String?>? country,
+    Value<String?>? timeZone,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
@@ -975,6 +1063,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       dietType: dietType ?? this.dietType,
       mealsPerDay: mealsPerDay ?? this.mealsPerDay,
       gymProgram: gymProgram ?? this.gymProgram,
+      country: country ?? this.country,
+      timeZone: timeZone ?? this.timeZone,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1043,6 +1133,12 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (gymProgram.present) {
       map['gym_program'] = Variable<String>(gymProgram.value);
     }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (timeZone.present) {
+      map['time_zone'] = Variable<String>(timeZone.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1071,6 +1167,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('dietType: $dietType, ')
           ..write('mealsPerDay: $mealsPerDay, ')
           ..write('gymProgram: $gymProgram, ')
+          ..write('country: $country, ')
+          ..write('timeZone: $timeZone, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

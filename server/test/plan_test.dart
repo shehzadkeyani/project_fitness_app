@@ -129,6 +129,16 @@ void main() {
     );
   });
 
+  test('plans for the day where the person is', () async {
+    await setUpPerson();
+    // Friday in Kiribati, which is 14 hours ahead, and so next week too.
+    now = DateTime.utc(2026, 12, 31, 10, 30);
+    expect((await weekly('2027-01-04', '2027-01-01')).statusCode, 200);
+    // Sunday in American Samoa, 11 hours behind, while it is Monday here.
+    now = DateTime.utc(2027, 1, 4, 10, 30);
+    expect((await weekly('2026-12-28', '2027-01-03')).statusCode, 200);
+  });
+
   test('refuses other weeks, bad input and unfinished setup', () async {
     Future<(int, String)> code(Future<http.Response> response) async {
       final r = await response;

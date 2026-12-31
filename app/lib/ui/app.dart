@@ -40,10 +40,19 @@ class _FitnessAppState extends State<FitnessApp> {
   AccountData? _data;
   ReminderKeeper? _reminders;
 
+  /// Notices midnight and a changed clock while the app stays open.
+  Timer? _clock;
+
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _sync);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _data?.checkClock();
+        _sync();
+      },
+    );
+    _watchClock();
     if (widget.watchConnection) {
       // Only a hint to try sooner. Sync also retries by itself.
       _connection = Connectivity().onConnectivityChanged.listen(
@@ -53,6 +62,19 @@ class _FitnessAppState extends State<FitnessApp> {
     }
     widget.app.addListener(_accountChanged);
     _accountChanged();
+  }
+
+  void _watchClock() {
+    final now = widget.app.now();
+    final soon = Duration(
+      seconds: 60 - now.second,
+      milliseconds: -now.millisecond,
+    );
+    _clock = Timer(soon, () {
+      // A new day can need a new week's plan.
+      if (_data?.checkClock() ?? false) _sync();
+      _watchClock();
+    });
   }
 
   void _sync() => unawaited(widget.app.account?.sync.syncNow());
@@ -77,6 +99,7 @@ class _FitnessAppState extends State<FitnessApp> {
 
   @override
   void dispose() {
+    _clock?.cancel();
     _lifecycle.dispose();
     unawaited(_connection?.cancel());
     widget.app.removeListener(_accountChanged);

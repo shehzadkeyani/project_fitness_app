@@ -13,6 +13,7 @@ import 'account_data.dart';
 import 'food_widgets.dart';
 import 'health_form.dart';
 import 'home.dart';
+import 'labels.dart';
 import 'nutrition.dart';
 import 'plan.dart';
 import 'profile_forms.dart';

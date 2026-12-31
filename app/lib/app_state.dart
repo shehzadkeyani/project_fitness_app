@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:fitness_core/fitness_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -123,6 +124,8 @@ class AppState extends ChangeNotifier {
       userId: session.userId,
       now: now,
     );
+    final profile = await store.fieldsOf(profilesTable, session.userId);
+    store.useTimeZone(profile['time_zone'] as String?);
     final api = SyncApi(
       baseUrl: Uri.parse(_config.apiUrl),
       token: auth.token,

@@ -256,6 +256,7 @@ class _TargetFormState extends State<TargetForm> {
                 final picked = await showDatePicker(
                   context: context,
                   firstDate: first,
+                  currentDate: today,
                   lastDate: DateTime(today.year + 5, today.month, today.day),
                   initialDate: _date != null && !_date!.isBefore(first)
                       ? _date!

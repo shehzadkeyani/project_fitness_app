@@ -146,6 +146,8 @@ class PlanSync {
   _requestFor(PlanKind kind) async {
     final profile = await _store.fieldsOf(profilesTable, _store.userId);
     if (profile.isEmpty) return null;
+    // On a new device the profile may have arrived a moment ago.
+    _store.useTimeZone(profile['time_zone'] as String?);
     final health = await _store.watchLimits().first;
     switch (kind) {
       case PlanKind.workouts:

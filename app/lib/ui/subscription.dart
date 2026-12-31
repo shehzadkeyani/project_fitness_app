@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:fitness_core/fitness_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -36,7 +35,7 @@ class ClosedNotice extends StatelessWidget {
 String subscriptionSummary(AccountData data) {
   final e = data.entitlement;
   if (e == null) return 'Not known yet';
-  if (data.isSubscribed) return _until(e);
+  if (data.isSubscribed) return _until(data, e);
   final days = data.freeDaysLeft;
   if (days != null && days > 0) {
     return 'Free month, $days ${days == 1 ? 'day' : 'days'} left';
@@ -44,11 +43,10 @@ String subscriptionSummary(AccountData data) {
   return data.closedBecause;
 }
 
-String _day(String instant) =>
-    showDate(formatDate(DateTime.parse(instant).toLocal()));
-
-String _until(Entitlement e) {
-  final day = e.renewsAt == null ? null : _day(e.renewsAt!);
+String _until(AccountData data, Entitlement e) {
+  final day = e.renewsAt == null
+      ? null
+      : showDate(data.store.dayOf(e.renewsAt!));
   if (e.status == 'grace') return 'Your last payment did not go through';
   if (day == null) return 'Subscribed';
   return e.willRenew == 0 ? 'Cancelled, open until $day' : 'Renews on $day';
@@ -288,7 +286,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           spacing: 8,
           children: [
             Text('You are subscribed', style: theme.textTheme.titleLarge),
-            Text(_until(e)),
+            Text(_until(data, e)),
             Text([where, if (e.period case final p?) 'every $p'].join(', ')),
             if (e.status == 'grace')
               const Text(

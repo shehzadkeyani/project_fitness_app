@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:fitness_core/fitness_core.dart';
 
+import '../logic/place.dart';
 import 'database.dart';
 
 /// The two halves of a week's plan. Each is made again on its own.
@@ -27,7 +28,20 @@ class LocalStore {
   /// Called after each saved change, to start a sync.
   void Function()? onChanged;
 
-  DateTime now() => _now();
+  String? _timeZone;
+
+  /// Uses the clock of the place the person chose. Null is the device's own.
+  void useTimeZone(String? zone) => _timeZone = zone;
+
+  /// Now, on the clock of the place the person chose. Its date is their today.
+  DateTime now() => _timeZone == null ? _now() : at(_now());
+
+  /// [time] on that same clock.
+  DateTime at(DateTime time) =>
+      _timeZone == null ? time.toLocal() : timeIn(_timeZone!, time);
+
+  /// The day it was there at a stored UTC time.
+  String dayOf(String instant) => formatDate(at(DateTime.parse(instant)));
 
   /// Saves a new or changed record and returns its id. Throws [InvalidRecord]
   /// when a value is not acceptable, before anything is written. [editedAt] is
@@ -43,7 +57,7 @@ class LocalStore {
       id: recordId,
       userId: userId,
       data: data,
-      now: _now(),
+      now: now(),
     );
     await db.transaction(() async {
       final previous = await readRow(table, recordId);

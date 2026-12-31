@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/local_store.dart';
 import 'account_data.dart';
+import 'country_form.dart';
 import 'labels.dart';
 import 'widgets.dart';
 
@@ -16,6 +17,10 @@ Future<void> updateProfile(
   final id = data.store.userId;
   final fields = await data.store.fieldsOf(profilesTable, id);
   await data.store.save(profilesTable, {...fields, ...changes}, id: id);
+  // What is saved next may already need the new date.
+  if (changes case {'time_zone': final String zone}) {
+    data.store.useTimeZone(zone);
+  }
 }
 
 class BasicsForm extends StatefulWidget {
@@ -24,10 +29,12 @@ class BasicsForm extends StatefulWidget {
     required this.onSaved,
     this.saveLabel = 'Save',
     this.askWeight = false,
+    this.askCountry = false,
   });
   final VoidCallback onSaved;
   final String saveLabel;
   final bool askWeight;
+  final bool askCountry;
   @override
   State<BasicsForm> createState() => _BasicsFormState();
 }
@@ -45,6 +52,8 @@ class _BasicsFormState extends State<BasicsForm> {
   String _units = 'us';
   String? _sexError;
   String? _ageError;
+  Whereabouts _where = const Whereabouts();
+  String? _whereError;
   bool _loaded = false;
 
   UnitSystem get _system => _units == 'us' ? UnitSystem.us : UnitSystem.metric;
@@ -61,6 +70,7 @@ class _BasicsFormState extends State<BasicsForm> {
     _month = profile.birthMonth;
     _sex = profile.sex;
     _units = profile.units;
+    _where = Whereabouts.of(profile.country, profile.timeZone);
     _showHeight(profile.heightCm);
   }
 
@@ -107,6 +117,9 @@ class _BasicsFormState extends State<BasicsForm> {
     final fieldsOk = _form.currentState!.validate();
     final year = int.tryParse(_year.text);
     setState(() {
+      _whereError = widget.askCountry && !_where.isComplete
+          ? 'Choose one'
+          : null;
       _sexError = _sex == null
           ? 'Choose one. It is used for calorie and body fat estimates.'
           : null;
@@ -121,7 +134,12 @@ class _BasicsFormState extends State<BasicsForm> {
           ? 'You need to be 18 or older to use this app.'
           : null;
     });
-    if (!fieldsOk || _sexError != null || _ageError != null) return;
+    if (!fieldsOk ||
+        _whereError != null ||
+        _sexError != null ||
+        _ageError != null) {
+      return;
+    }
 
     // Keep the exact stored height unless it was really changed.
     final old = data.profile?.heightCm;
@@ -138,6 +156,7 @@ class _BasicsFormState extends State<BasicsForm> {
         'sex': _sex,
         'height_cm': height,
         'units': _units,
+        if (widget.askCountry) ..._where.fields,
       });
       if (widget.askWeight && _weight.text.isNotEmpty) {
         final now = data.store.now();
@@ -174,6 +193,16 @@ class _BasicsFormState extends State<BasicsForm> {
           validator: (v) =>
               v == null || v.trim().isEmpty ? 'Enter your name' : null,
         ),
+        if (widget.askCountry)
+          CountryField(
+            value: _where,
+            now: AccountScope.of(context).store.now(),
+            error: _whereError,
+            onChanged: (v) => setState(() {
+              _where = v;
+              _whereError = null;
+            }),
+          ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
@@ -206,7 +235,7 @@ class _BasicsFormState extends State<BasicsForm> {
                   final year = int.tryParse(v ?? '');
                   return year == null ||
                           year < 1900 ||
-                          year > DateTime.now().year
+                          year > AccountScope.of(context).store.now().year
                       ? 'Enter a year'
                       : null;
                 },

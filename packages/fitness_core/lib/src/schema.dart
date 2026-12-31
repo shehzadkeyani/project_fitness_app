@@ -1,4 +1,5 @@
 import 'body.dart';
+import 'countries.dart';
 import 'food/food.dart';
 import 'food/nutrients.dart';
 import 'ids.dart';
@@ -253,6 +254,17 @@ final profilesTable = SyncTable(
       FieldType.text,
       oneOf: [for (final p in GymProgram.values) p.wire],
     ),
+
+    /// Where the person is, which decides what day it is for them. Without it,
+    /// each device uses its own clock.
+    Field(
+      'country',
+      FieldType.text,
+      oneOf: [for (final c in countries) c.code],
+    ),
+
+    /// The clock of the place in [Country.places] they chose.
+    const Field('time_zone', FieldType.text, maxLength: 40),
   ],
   check: (id, userId, data, now) {
     // One profile per person: two devices set up offline edit the same record.

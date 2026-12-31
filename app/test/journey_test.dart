@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fitness_app/app_state.dart';
 import 'package:fitness_app/config.dart';
+import 'package:fitness_app/logic/place.dart';
 import 'package:fitness_app/sync/sync_engine.dart';
 import 'package:fitness_app/ui/goal_card.dart';
 import 'package:fitness_app/ui/app.dart';
@@ -151,7 +152,8 @@ void main() {
     pushed = [];
     plan = [];
     planRequests = [];
-    now = DateTime(2026, 12, 28, 9);
+    now = DateTime.utc(2026, 12, 28, 9);
+    deviceOffset = (_) => Duration.zero;
     folder = Directory.systemTemp.createTempSync('fitness');
     app = AppState(
       config: const AppConfig(
@@ -206,7 +208,19 @@ void main() {
     await tap(tester, find.text('Continue'));
   }
 
-  Future<void> basics(WidgetTester tester, {String year = '1990'}) async {
+  Future<void> country(WidgetTester tester, String name) async {
+    await tap(tester, find.byKey(const Key('country')));
+    await tester.enterText(find.byKey(const Key('find-country')), name);
+    await settle(tester);
+    await tap(tester, find.widgetWithText(ListTile, name));
+  }
+
+  Future<void> basics(
+    WidgetTester tester, {
+    String year = '1990',
+    String from = 'United Kingdom',
+  }) async {
+    await country(tester, from);
     await tester.enterText(find.byKey(const Key('name')), 'Sam Lee');
     await tap(tester, find.byKey(const Key('birth-month')));
     await tap(tester, find.text('April').last);
@@ -569,6 +583,59 @@ void main() {
     await tap(tester, find.text('Chest and triceps'));
     await tester.pageBack();
     await settle(tester);
+    await finish(tester);
+  });
+
+  testWidgets('the day follows the country, past midnight and on a journey', (
+    tester,
+  ) async {
+    // Still Monday in London, already Tuesday in Karachi.
+    now = DateTime.utc(2026, 12, 28, 20, 30);
+    String? date() =>
+        tester.widget<Text>(find.byKey(const Key('today-date'))).data;
+    Map<String, Object?> last(String table) =>
+        pushed.lastWhere((c) => c['table'] == table)['data']!
+            as Map<String, Object?>;
+
+    await signIn(tester);
+    await agree(tester);
+    await tap(tester, find.text('Continue'));
+    expect(find.text('Choose one'), findsOneWidget);
+    await basics(tester, from: 'Pakistan');
+    for (var i = 0; i < 3; i++) {
+      await tap(tester, find.text('Skip'));
+    }
+    expect(date(), 'Tuesday, December 29, 2026');
+    await tester.runAsync(app.account!.sync.syncNow);
+    expect(last('profiles')['time_zone'], 'Asia/Karachi');
+    expect(last('measurements')['measured_on'], '2026-12-29');
+    expect(last('measurements')['measured_at'], '2026-12-28T20:30:00.000Z');
+
+    // Nothing is touched while midnight passes.
+    now = DateTime.utc(2026, 12, 29, 19, 0, 5);
+    await tester.pump(const Duration(minutes: 1));
+    expect(date(), 'Wednesday, December 30, 2026');
+    await tester.enterText(find.byKey(const Key('weigh-in')), '191');
+    await tap(tester, find.widgetWithText(FilledButton, 'Save'));
+
+    // A country with several clocks asks for a city, not a time zone.
+    await tap(tester, find.text('Change country'));
+    await country(tester, 'United States');
+    await tap(tester, find.text('Save'));
+    expect(find.text('Choose one'), findsOneWidget);
+    await tap(tester, find.textContaining('Los Angeles'));
+    expect(find.textContaining('11:00 AM on Tuesday'), findsOneWidget);
+    await tap(tester, find.text('Save'));
+    expect(date(), 'Tuesday, December 29, 2026');
+
+    // What was logged keeps its date, and can still be opened and changed.
+    await tap(tester, find.text('Progress'));
+    expect(find.text('Dec 30, 2026'), findsOneWidget);
+    await tap(tester, find.widgetWithText(ListTile, '191 lb'));
+    await tap(tester, find.widgetWithText(OutlinedButton, 'Dec 30, 2026'));
+    expect(tester.takeException(), isNull);
+    await tap(tester, find.text('OK'));
+    await tap(tester, find.text('Save'));
     await finish(tester);
   });
 
