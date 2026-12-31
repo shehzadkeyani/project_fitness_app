@@ -1,0 +1,96 @@
+# What runs on the EC2 server. setup.sh writes .env next to the secrets.
+# Only Caddy can be reached from outside.
+x-logs: &logs
+  driver: json-file
+  options: {max-size: 10m, max-file: "5"}
+
+x-server: &server
+  image: fit-persona-server
+  logging: *logs
+  environment: &server-env
+    DATABASE_URL: ${DATABASE_URL}
+    AUTH_URL: https://${SITE}/auth/v1
+    AUTH_JWKS_URL: http://auth:9999/.well-known/jwks.json
+    AUTH_ADMIN_URL: http://auth:9999
+    AUTH_ADMIN_KEY: ${AUTH_ADMIN_KEY}
+    CONTENT_OWNER: ${OWNER_EMAIL}
+    SUPPORT_EMAIL: ${OWNER_EMAIL}
+    WEB_APP_DIR: /web-app
+
+services:
+  caddy:
+    image: caddy:2
+    restart: always
+    logging: *logs
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE: ${SITE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./mail:/mail:ro
+      - caddy:/data
+
+  auth:
+    image: supabase/gotrue:v2.177.0
+    restart: always
+    logging: *logs
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: https://${SITE}/auth/v1
+      GOTRUE_SITE_URL: https://${SITE}/app/
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: ${AUTH_DATABASE_URL}
+      GOTRUE_DB_MAX_POOL_SIZE: 5
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_KEYS: ${JWT_KEYS}
+      GOTRUE_JWT_ISSUER: https://${SITE}/auth/v1
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT}
+      GOTRUE_SMTP_USER: ${SMTP_USER}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${OWNER_EMAIL}
+      GOTRUE_SMTP_SENDER_NAME: Fit Persona
+      GOTRUE_MAILER_OTP_EXP: 600
+      GOTRUE_MAILER_SUBJECTS_CONFIRMATION: Your Fit Persona code
+      GOTRUE_MAILER_SUBJECTS_MAGIC_LINK: Your Fit Persona code
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://caddy:8081/code.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://caddy:8081/code.html
+      GOTRUE_RATE_LIMIT_HEADER: X-Forwarded-For
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 60
+
+  migrate:
+    <<: *server
+    command: ["/app/bin/migrate", "/app/migrations"]
+
+  api:
+    <<: *server
+    restart: always
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      auth: {condition: service_started}
+    volumes:
+      - content:/content
+      - ${WEB_DIR}:/web-app:ro
+
+  # Only for `docker compose run`, see README.md.
+  purge:
+    <<: *server
+    profiles: [tools]
+    command: ["/app/bin/purge"]
+  foods:
+    <<: *server
+    profiles: [tools]
+    working_dir: /content
+    command: ["/app/bin/import_foods"]
+    volumes: ["content:/content"]
+
+volumes:
+  caddy:
+  content:

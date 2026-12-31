@@ -13,3 +13,4 @@ The new fitness app for iPhone, Android, Windows, Mac and the browser is built n
 - [`app`](app/README.md): the app, and how to run it on your computer
 - [`server`](server/README.md): the sync API and its database
 - `packages/fitness_core`: rules shared by both
+- [`deploy/aws`](deploy/aws/README.md): a test server on AWS

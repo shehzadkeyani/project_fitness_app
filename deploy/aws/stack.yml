@@ -1,0 +1,217 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Fit Persona test server. One EC2 server, a private RDS PostgreSQL database and SES email.
+
+Parameters:
+  OwnerEmail:
+    Type: String
+    Description: Owner of the content manager, and the address sign-in codes are sent from
+  GitRef:
+    Type: String
+    Default: main
+  ServerType:
+    Type: String
+    Default: t3.small
+  BackupDays:
+    Type: Number
+    Default: 1
+    Description: The AWS Free plan may refuse more than 1
+  Image:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: fit-persona}]
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref Gateway}
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc}
+  ToInternet:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref Routes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Gateway
+  ServerSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+  ServerSubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref ServerSubnet, RouteTableId: !Ref Routes}
+  # These two have no way to or from the internet.
+  DatabaseSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.10.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+  DatabaseSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.11.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+
+  ServerFirewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Web traffic only. Administration goes through Session Manager
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  DatabaseFirewall:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Only the server reaches the database
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref ServerFirewall}
+
+  DatabaseSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      GenerateSecretString:
+        SecretStringTemplate: '{"username": "postgres"}'
+        GenerateStringKey: password
+        PasswordLength: 40
+        ExcludePunctuation: true
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Fit Persona database
+      SubnetIds: [!Ref DatabaseSubnetA, !Ref DatabaseSubnetB]
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: "16"
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      MasterUsername: postgres
+      MasterUserPassword: !Sub "{{resolve:secretsmanager:${DatabaseSecret}:SecretString:password}}"
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      VPCSecurityGroups: [!Ref DatabaseFirewall]
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: !Ref BackupDays
+      CopyTagsToSnapshot: true
+      DeletionProtection: true
+
+  # AWS emails this address a link. Until it is opened, no codes are sent.
+  Sender:
+    Type: AWS::SES::EmailIdentity
+    Properties: {EmailIdentity: !Ref OwnerEmail}
+  # SES takes email from other programs only with a user's key. This user can do
+  # nothing else.
+  Mailer:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: send-codes
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ses:SendRawEmail
+                Resource: "*"
+                Condition: {StringEquals: {"ses:FromAddress": !Ref OwnerEmail}}
+  MailerKey:
+    Type: AWS::IAM::AccessKey
+    Properties: {UserName: !Ref Mailer}
+  MailSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      SecretString: !Sub '{"id": "${MailerKey}", "secret": "${MailerKey.SecretAccessKey}"}'
+
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Principal: {Service: ec2.amazonaws.com}, Action: sts:AssumeRole}
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+      Policies:
+        - PolicyName: read-own-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref DatabaseSecret, !Ref MailSecret]
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref ServerRole]}
+  Address:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties: {Domain: vpc}
+  Server:
+    Type: AWS::EC2::Instance
+    DependsOn: [ToInternet, ServerSubnetRoutes]
+    Properties:
+      ImageId: !Ref Image
+      InstanceType: !Ref ServerType
+      IamInstanceProfile: !Ref ServerProfile
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          SubnetId: !Ref ServerSubnet
+          GroupSet: [!Ref ServerFirewall]
+          # Until the fixed address below is attached.
+          AssociatePublicIpAddress: true
+      # One hop keeps programs in containers away from the server's AWS access.
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeSize: 30, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+      Tags: [{Key: Name, Value: fit-persona}]
+      UserData:
+        Fn::Base64: !Sub
+          - |
+            #!/bin/bash
+            set -eux
+            mkdir -p /etc/fit-persona
+            cat > /etc/fit-persona/stack.env <<EOF
+            REGION=${AWS::Region}
+            SITE=${Ip}.sslip.io
+            OWNER_EMAIL=${OwnerEmail}
+            DB_HOST=${Database.Endpoint.Address}
+            DB_SECRET=${DatabaseSecret}
+            MAIL_SECRET=${MailSecret}
+            EOF
+            # The address changes while the server starts, so wait for it.
+            for i in $(seq 60); do
+              [ "$(curl -s -m 5 https://checkip.amazonaws.com | tr . -)" = "${Ip}" ] && break
+              sleep 5
+            done
+            git clone --branch "${GitRef}" https://github.com/shehzadkeyani/project_fitness_app /opt/fit-persona/source
+            /opt/fit-persona/source/deploy/aws/setup.sh
+          - Ip: !Join ["-", !Split [".", !Ref Address]]
+  AddressAttachment:
+    Type: AWS::EC2::EIPAssociation
+    Properties: {AllocationId: !GetAtt Address.AllocationId, InstanceId: !Ref Server}
+
+Outputs:
+  App:
+    Value: !Sub
+      - https://${Ip}.sslip.io/app/
+      - Ip: !Join ["-", !Split [".", !Ref Address]]
+  ServerId: {Value: !Ref Server}

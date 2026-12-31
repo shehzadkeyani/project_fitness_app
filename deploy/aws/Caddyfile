@@ -1,0 +1,22 @@
+{$SITE} {
+	header Strict-Transport-Security max-age=31536000
+
+	redir / /app/
+
+	# The sign-in service's admin calls are only for our own server.
+	handle /auth/v1/admin* {
+		respond 404
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle {
+		reverse_proxy api:8080
+	}
+}
+
+# The email text, for the sign-in service. This port is not published.
+http://caddy:8081 {
+	root /mail
+	file_server
+}

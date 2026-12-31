@@ -1,0 +1,5 @@
+# Replaces .dockerignore for this file, because this one does need the app.
+**/.dart_tool
+**/build
+**/node_modules
+.git
