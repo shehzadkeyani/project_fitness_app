@@ -18,7 +18,10 @@ const _files = {
 
 void main() {
   test('the files of the browser version fit the packages', () {
-    final lock = File('../pubspec.lock').readAsStringSync();
+    // Git on Windows may write it with other line endings.
+    final lock = File('../pubspec.lock')
+        .readAsStringSync()
+        .replaceAll('\r\n', '\n');
     for (final MapEntry(key: package, value: (version, file))
         in _files.entries) {
       final used = RegExp(
