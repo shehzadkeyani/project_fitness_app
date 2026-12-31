@@ -15,11 +15,16 @@ class AppConfig {
     // The server hands out the browser version itself, so it is always the
     // address in the address bar.
     apiUrl: kIsWeb ? Uri.base.origin : const String.fromEnvironment('API_URL'),
-    authUrl: const String.fromEnvironment('AUTH_URL'),
+    authUrl: _onThisSite(const String.fromEnvironment('AUTH_URL')),
     authKey: const String.fromEnvironment('AUTH_KEY'),
     appleShopKey: const String.fromEnvironment('REVENUECAT_APPLE_KEY'),
     googleShopKey: const String.fromEnvironment('REVENUECAT_GOOGLE_KEY'),
   );
+
+  /// In the browser, `/auth/v1` means the site the page came from. One build
+  /// then works at any address.
+  static String _onThisSite(String url) =>
+      kIsWeb && url.startsWith('/') ? '${Uri.base.origin}$url' : url;
 
   /// Our sync API, such as `https://api.example.com`.
   final String apiUrl;
