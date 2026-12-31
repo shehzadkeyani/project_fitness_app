@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -147,7 +148,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         _waitFor('Opening your subscription. This takes a few seconds.');
         await _check();
       case Purchase.inBrowser:
-        _waitFor('Finish paying in your browser. This page updates by itself.');
+        _waitFor(
+          kIsWeb
+              ? 'Finish paying in the other tab. This page updates by itself.'
+              : 'Finish paying in your browser. This page updates by itself.',
+        );
       case Purchase.waiting:
         _waitFor(
           'Your payment is waiting for approval. Everything opens when it goes through.',

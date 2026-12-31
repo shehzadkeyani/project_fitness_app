@@ -71,6 +71,7 @@ jobs:
             command: |
               flutter build ios --release --no-codesign
               flutter build macos --release
+          - { target: Browser, os: ubuntu-latest, command: flutter build web --base-href /app/ --no-web-resources-cdn }
           - { target: Windows, os: windows-latest, command: flutter build windows --release }
     steps:
       - uses: actions/checkout@v7

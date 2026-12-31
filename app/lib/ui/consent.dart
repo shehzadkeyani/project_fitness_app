@@ -1,4 +1,5 @@
 import 'package:fitness_core/fitness_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
@@ -58,7 +59,8 @@ class _ConsentScreenState extends State<ConsentScreen> {
             'When you search for a food, we do not keep what you searched for.',
           ),
           const Text(
-            'It is encrypted on this device and on its way to our servers. We never sell it or use it for ads. '
+            '${kIsWeb ? 'It is encrypted on its way to our servers. This browser keeps a copy until you sign out, which is not encrypted.' : 'It is encrypted on this device and on its way to our servers.'} '
+            'We never sell it or use it for ads. '
             'You can withdraw this consent in Profile.',
           ),
           CheckboxListTile(

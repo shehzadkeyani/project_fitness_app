@@ -8,6 +8,8 @@ import 'shop.dart';
 
 /// The shop that fits this device.
 Shop shopForDevice(AppConfig config, SyncApi api) {
+  // Also on a phone, a browser cannot use the phone's store.
+  if (kIsWeb) return BrowserShop(api);
   final key = switch (defaultTargetPlatform) {
     TargetPlatform.iOS => config.appleShopKey,
     TargetPlatform.android => config.googleShopKey,

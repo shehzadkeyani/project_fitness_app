@@ -13,6 +13,7 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 | `GET /v1/content?known=V` | Published exercises and recipes, unless `V` is already the latest. No sign-in |
 | `GET /v1/media/<id>.mp4` | A published video |
 | `GET /watch/<site>/<id>` | The official player of a YouTube or TikTok video, for the app |
+| `/app/` | The browser version of the app, if it was built. See [app/README.md](../app/README.md) |
 | `/manage/` | The content manager, see below |
 | `GET /v1/me/entitlement` | Trial and subscription status. The 30 days start at first use |
 | `POST /v1/me/entitlement/refresh` | Asks RevenueCat what the person has, and returns the new status |
@@ -36,6 +37,7 @@ A small Dart API in front of PostgreSQL. Only it can reach health data.
 | `CONTENT_OWNER` | for the content manager | The email address that is always its owner |
 | `CONTENT_DIR` | no | Where videos are kept, `content-files` by default. On Cloud Run, mount a storage bucket here |
 | `CONTENT_SECOND_STEP` | no | `off` skips the authenticator app. Only for local use, and refused unless `HOST` is `127.0.0.1` |
+| `WEB_APP_DIR` | no | Where `flutter build web` put the browser version, `../app/build/web` by default |
 | `HOST` | no | The address to listen on, all of them by default |
 | `AUTH_PUBLIC_KEY` | on Supabase | The publishable key, for signing in on the page |
 | `AUTH_ADMIN_KEY` | in production | The Supabase secret key. Deletes the sign-in of a deleted account |

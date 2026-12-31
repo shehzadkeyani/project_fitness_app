@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -114,6 +115,12 @@ class _SignInScreenState extends State<SignInScreen> {
             if (!again)
               Text(
                 'New here? This also creates your account. Free for 30 days, no card needed.',
+                style: theme.textTheme.bodySmall,
+              ),
+            if (kIsWeb)
+              Text(
+                'This browser keeps a copy of your data until you sign out. On a computer that others use, always '
+                'sign out when you finish.',
                 style: theme.textTheme.bodySmall,
               ),
           ] else ...[

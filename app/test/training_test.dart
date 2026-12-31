@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:fitness_app/data/device_storage_io.dart';
 import 'package:fitness_app/data/database.dart';
 import 'package:fitness_app/data/local_store.dart';
 import 'package:fitness_app/logic/training.dart';
@@ -209,7 +210,7 @@ void main() {
         await setUpPerson(phone);
         await phone.store.saveLimits(const HealthLimits());
         final content = ContentSync(
-          folder: Directory('${folder.path}/content'),
+          files: ContentFolder(Directory('${folder.path}/content')),
           baseUrl: backend.url,
           client: phone.client,
           store: phone.store,
@@ -252,17 +253,17 @@ void main() {
         // A broken download is not mistaken for a video.
         phone.client.cutChance = 1;
         await content.refresh();
-        expect(content.videoFile(exerciseOf(item)), isNull);
+        expect(content.videoOf(exerciseOf(item)), isNull);
         phone.client.cutChance = 0;
         await phone.engine.syncNow();
-        await until(() async => content.videoFile(exerciseOf(item)) != null);
+        await until(() async => content.videoOf(exerciseOf(item)) != null);
         expect(content.credits, ['Filmed by us (Our own video)']);
         await content.stop();
 
         phone.client.online = false;
         publishExercises(const []);
         final reopened = ContentSync(
-          folder: Directory('${folder.path}/content'),
+          files: ContentFolder(Directory('${folder.path}/content')),
           baseUrl: backend.url,
           client: phone.client,
           store: phone.store,
@@ -271,7 +272,10 @@ void main() {
         await reopened.load();
         await reopened.refresh();
         expect(exerciseName(item.exerciseId), 'A better name');
-        expect(reopened.videoFile(exerciseOf(item))!.readAsBytesSync(), bytes);
+        expect(
+          File.fromUri(reopened.videoOf(exerciseOf(item))!).readAsBytesSync(),
+          bytes,
+        );
 
         // Going back on the server takes it off the device too.
         phone.client.online = true;

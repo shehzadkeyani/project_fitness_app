@@ -1,0 +1,4 @@
+body { margin: 0; background: #f0f5f0; color: #1b1c1a; font: 16px system-ui, sans-serif; }
+#loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; }
+#loading img { border-radius: 16px; }
+@media (prefers-color-scheme: dark) { body { background: #0f1512; color: #dee4de; } }

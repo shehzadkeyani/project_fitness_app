@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:fitness_app/data/device_storage_io.dart';
 import 'package:fitness_app/app_state.dart';
 import 'package:fitness_app/config.dart';
 import 'package:fitness_app/logic/place.dart';
@@ -162,9 +163,11 @@ void main() {
         authKey: '',
       ),
       secrets: MemorySecrets(),
-      folder: () async => folder,
+      storage: FolderStorage(
+        () async => folder,
+        openDatabase: (_, _) => NativeDatabase.memory(),
+      ),
       client: MockClient(server),
-      openDatabase: (_, _) => NativeDatabase.memory(),
       now: () => now,
     );
   });

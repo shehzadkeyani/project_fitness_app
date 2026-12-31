@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fitness_core/fitness_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -72,7 +73,7 @@ class _ExercisePictureState extends State<ExercisePicture> {
     final picture = widget.exercise?.picture;
     final pose = _poses[_at];
     final video = widget.moving
-        ? AccountScope.of(context).account.content.videoFile(widget.exercise)
+        ? AccountScope.of(context).account.content.videoOf(widget.exercise)
         : null;
     final still = MediaQuery.disableAnimationsOf(context);
     final drawing = SizedBox.square(
@@ -103,8 +104,8 @@ class _ExercisePictureState extends State<ExercisePicture> {
       child: video == null
           ? drawing
           : ExerciseVideo(
-              key: ValueKey(video.path),
-              file: video,
+              key: ValueKey(video),
+              video: video,
               height: widget.size,
               playing: !still,
               otherwise: drawing,
@@ -113,17 +114,17 @@ class _ExercisePictureState extends State<ExercisePicture> {
   }
 }
 
-/// Plays [file] without sound, over and over. Shows [otherwise] until it is
+/// Plays [video] without sound, over and over. Shows [otherwise] until it is
 /// ready, or when this device cannot play it.
 class ExerciseVideo extends StatefulWidget {
   const ExerciseVideo({
     super.key,
-    required this.file,
+    required this.video,
     required this.height,
     required this.playing,
     required this.otherwise,
   });
-  final File file;
+  final Uri video;
   final double height;
   final bool playing;
   final Widget otherwise;
@@ -133,11 +134,17 @@ class ExerciseVideo extends StatefulWidget {
 }
 
 class _ExerciseVideoState extends State<ExerciseVideo> {
-  late final _player = VideoPlayerController.file(
-    widget.file,
-    // People train with their own music on.
-    videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-  );
+  // People train with their own music on.
+  static final _options = VideoPlayerOptions(mixWithOthers: true);
+  late final _player = kIsWeb
+      ? VideoPlayerController.networkUrl(
+          widget.video,
+          videoPlayerOptions: _options,
+        )
+      : VideoPlayerController.file(
+          File.fromUri(widget.video),
+          videoPlayerOptions: _options,
+        );
   bool _ready = false;
 
   @override

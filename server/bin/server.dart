@@ -70,6 +70,13 @@ Future<void> main() async {
         email: env['SUPPORT_EMAIL'],
         isFinal: env['LEGAL_PAGES'] == 'final',
       ),
+      webApp: WebApp(
+        // The compiled server has no app next to it, so it needs the setting.
+        env['WEB_APP_DIR'] == null
+            ? Directory.fromUri(web.uri.resolve('../../app/build/web/'))
+            : Directory(env['WEB_APP_DIR']!),
+        authUrl: authUrl,
+      ),
       billing: billingFrom(env, onlyHere: onlyHere),
       signIn: signIn,
       webhookSecret: env['REVENUECAT_WEBHOOK_SECRET'],

@@ -1,10 +1,17 @@
 import 'package:fitness_core/fitness_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'add_food.dart';
 
-/// Reads a barcode with the camera of a phone. The picture never leaves it.
+/// Whether this device can read barcodes. The Windows and Mac apps cannot.
+bool get canScan =>
+    kIsWeb ||
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Reads a barcode with the camera. The picture never leaves it.
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key});
   @override
@@ -51,11 +58,13 @@ class _ScanPageState extends State<ScanPage> {
     appBar: AppBar(
       title: const Text('Scan a barcode'),
       actions: [
-        IconButton(
-          tooltip: 'Light',
-          icon: const Icon(Icons.flashlight_on),
-          onPressed: _camera.toggleTorch,
-        ),
+        // Few cameras have one that a browser can switch on.
+        if (!kIsWeb)
+          IconButton(
+            tooltip: 'Light',
+            icon: const Icon(Icons.flashlight_on),
+            onPressed: _camera.toggleTorch,
+          ),
       ],
     ),
     body: Column(
@@ -69,7 +78,7 @@ class _ScanPageState extends State<ScanPage> {
                 padding: const EdgeInsets.all(32),
                 child: Text(
                   error.errorCode == MobileScannerErrorCode.permissionDenied
-                      ? 'The camera is off for this app. Allow it in your phone’s settings, or type the digits.'
+                      ? 'The camera is off for this app. Allow it in your ${kIsWeb ? 'browser' : 'phone’s settings'}, or type the digits.'
                       : 'The camera is not working right now. You can type the digits.',
                   textAlign: TextAlign.center,
                 ),
