@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../browser/browser.dart';
 import '../config.dart';
 import '../reminders/reminder_keeper.dart';
 import '../sync/sync_engine.dart';
@@ -135,6 +137,20 @@ class _FitnessAppState extends State<FitnessApp> {
       return const _Message(
         title: 'This build has no server address',
         text: 'Build the app again with API_URL and AUTH_URL set. See app/README.md.',
+      );
+    }
+    if (kIsWeb && !isSafeAddress) {
+      return const _Message(
+        title: 'This address is not secure',
+        text: 'Your health data needs an address that begins with https, or with http://localhost on this computer.',
+      );
+    }
+    if (widget.app.elsewhere) {
+      return _Message(
+        title: '$appName is open in another tab',
+        text: 'Your changes are saved. Only one tab can be used at a time.',
+        action: 'Use it here',
+        onAction: widget.app.start,
       );
     }
     if (widget.app.loading) return const _Loading();

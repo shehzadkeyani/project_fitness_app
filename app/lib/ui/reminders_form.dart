@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../reminders/reminders.dart';
@@ -34,7 +35,9 @@ class RemindersPage extends StatelessWidget {
           if (context.mounted) {
             showNotice(
               context,
-              'Allow notifications for this app in your device settings first.',
+              kIsWeb
+                  ? 'Allow notifications for this page in your browser first.'
+                  : 'Allow notifications for this app in your device settings first.',
             );
           }
           return;
@@ -61,6 +64,11 @@ class RemindersPage extends StatelessWidget {
           const Text(
             'Set on each device. They never show anything about your health.',
           ),
+          if (kIsWeb)
+            const Text(
+              'In a browser they only show while Fit Persona is open in a tab. The installed app also reminds you '
+              'when it is closed.',
+            ),
           Panel(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(

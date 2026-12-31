@@ -1,6 +1,6 @@
 # The app
 
-One Flutter app for iPhone, Android, Windows and Mac.
+One Flutter app for iPhone, Android, Windows, Mac and the browser.
 
 ## Run it on your computer
 
@@ -22,6 +22,16 @@ On an Android phone or emulator, first run `adb reverse tcp:8080 tcp:8080` and
 For a real server, copy `config/dev.json`, change the three values and pass the new file instead.
 `AUTH_KEY` is the Supabase publishable key, never the secret key.
 
+## Run it in a browser
+
+```sh
+cd app
+flutter build web --base-href /app/ --no-web-resources-cdn --dart-define-from-file=config/dev.json
+```
+
+Then open http://localhost:8080/app/. The server hands out what was built, so build again after a change and load
+the page again. `flutter run -d chrome` does not work, because the page and the API must share one address.
+
 ## How it fits together
 
 | Folder | What it does |
@@ -31,9 +41,28 @@ For a real server, copy `config/dev.json`, change the three values and pass the 
 | `lib/auth` | Sign-in with an emailed code, and keys kept in the system keychain |
 | `lib/logic` | Goal progress, reminders and estimates, with no screen code |
 | `lib/ui` | The screens |
+| `lib/browser` | What only the browser version needs |
+| `web` | The page around it, and files it loads |
 
 Shared rules (record fields, limits, units, who wins a conflict) are in `packages/fitness_core`, so
 the app and the server cannot disagree.
+
+## The browser version
+
+The same app with the same account. What is different (`lib/browser`, `lib/data/device_storage_web.dart`):
+
+- The database is in the browser's storage and is **not encrypted**, because a browser has no keychain for the key.
+  The sign-in page and the consent say so. Signing out deletes it.
+- After the first visit it opens without a connection. `web/service_worker.js` keeps the app's own files, always
+  asks the server first, and never keeps data about people.
+- One tab works at a time. A second one takes over, because two would use up each other's sign-in.
+- Reminders show only while the page is open. Uploaded videos play from the server and need a connection.
+- It needs https, or `localhost`. Otherwise browsers refuse secure storage and the camera.
+- The page may only talk to our server, the sign-in service and `fonts.gstatic.com`, which has the letters that
+  Roboto lacks, such as Arabic ones. The rules are in `server/lib/src/web_app.dart`.
+
+Some files in `web` belong to a version of a package. `test/web_files_test.dart` fails when that package was
+updated, and says where the new file is.
 
 ## Dates and countries
 

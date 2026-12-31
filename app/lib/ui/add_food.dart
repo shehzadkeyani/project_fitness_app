@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fitness_core/fitness_core.dart';
 import 'package:flutter/services.dart';
@@ -176,7 +175,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
   }
 
   Future<void> _barcode() async {
-    final typed = Platform.isAndroid || Platform.isIOS
+    final typed = canScan
         ? await Navigator.of(context)
               .push(MaterialPageRoute<String>(builder: (_) => const ScanPage()))
         : await askBarcode(context);

@@ -187,17 +187,22 @@ class _SharePageState extends State<SharePage> {
       builder: (button) => FilledButton.icon(
         onPressed: _busy
             ? null
-            : () => _try(() async {
-                final from = placeOf(button);
-                final picture = await _draw();
-                await ways.send(
-                  name,
-                  picture,
-                  _withText ? card.text : null,
-                  from,
-                );
-                return null;
-              }, 'The share menu could not be opened.'),
+            : () => _try(
+                () async {
+                  final from = placeOf(button);
+                  final picture = await _draw();
+                  await ways.send(
+                    name,
+                    picture,
+                    _withText ? card.text : null,
+                    from,
+                  );
+                  return null;
+                },
+                kIsWeb
+                    ? 'This browser cannot share pictures. Save the picture instead.'
+                    : 'The share menu could not be opened.',
+              ),
         icon: const Icon(Icons.share),
         label: const Text('Share'),
       ),

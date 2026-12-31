@@ -1,4 +1,5 @@
 import 'package:fitness_core/fitness_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/auth_service.dart';
@@ -374,7 +375,7 @@ class SyncPanel extends StatelessWidget {
       ),
       SyncPhase.updateRequired => (
         Icons.system_update,
-        'Update the app to sync',
+        kIsWeb ? 'Load this page again to sync' : 'Update the app to sync',
         'You can keep logging. $changes.',
       ),
       SyncPhase.offline => (

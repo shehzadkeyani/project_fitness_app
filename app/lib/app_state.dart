@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:fitness_core/fitness_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
 
 import 'auth/auth_service.dart';
 import 'auth/secret_store.dart';
@@ -13,8 +10,8 @@ import 'billing/phone_shop.dart';
 import 'billing/shop.dart';
 import 'config.dart';
 import 'data/database.dart';
+import 'data/device_storage.dart';
 import 'data/local_store.dart';
-import 'data/open_database.dart';
 import 'reminders/notifier.dart';
 import 'sync/content_sync.dart';
 import 'sync/plan_sync.dart';
@@ -30,7 +27,6 @@ class Account {
     required this.plans,
     required this.api,
     required this.content,
-    required this.file,
     required this.shop,
   });
   final String email;
@@ -39,7 +35,6 @@ class Account {
   final PlanSync plans;
   final SyncApi api;
   final ContentSync content;
-  final File file;
   final Shop shop;
 }
 
@@ -47,16 +42,15 @@ class AppState extends ChangeNotifier {
   AppState({
     required AppConfig config,
     required SecretStore secrets,
-    required this._folder,
+    required this._storage,
     http.Client? client,
-    QueryExecutor Function(File file, String key) openDatabase = openEncrypted,
     this.now = DateTime.now,
     this.notifier,
+    this._takeOver,
     this._shopFor = shopForDevice,
   }) : _config = config,
        _secrets = secrets,
-       _http = client ?? http.Client(),
-       _open = openDatabase {
+       _http = client ?? http.Client() {
     auth = AuthService(
       baseUrl: config.authUrl,
       publicKey: config.authKey,
@@ -67,32 +61,48 @@ class AppState extends ChangeNotifier {
 
   final AppConfig _config;
   final SecretStore _secrets;
-  final Future<Directory> Function() _folder;
+  final DeviceStorage _storage;
   final http.Client _http;
-  final QueryExecutor Function(File file, String key) _open;
   final DateTime Function() now;
 
   /// Shows reminders. Null in tests that are not about them.
   final Notifier? notifier;
   final Shop Function(AppConfig config, SyncApi api) _shopFor;
+
+  /// Waits until no other tab works with the data. Only in a browser.
+  final Future<void> Function(Future<void> Function() onLost)? _takeOver;
   late final AuthService auth;
 
   bool loading = true;
   Object? startupError;
   Account? account;
 
+  /// Whether another tab of the browser has taken over.
+  bool elsewhere = false;
+
   Future<void> start() async {
     loading = true;
+    elsewhere = false;
     startupError = null;
     notifyListeners();
     try {
+      await _takeOver?.call(handOver);
       final session = await auth.restore();
       if (session != null) await _openAccount(session);
     } catch (e) {
       startupError = e;
     }
+    if (elsewhere) await _closeAccount();
     loading = false;
     notifyListeners();
+  }
+
+  /// Lets go of everything here, because another tab works with it now. Two at
+  /// once would send changes twice and end each other's sign-in.
+  Future<void> handOver() async {
+    elsewhere = true;
+    notifyListeners();
+    await _closeAccount();
   }
 
   /// Finishes sign-in. For the same person again, their data here is kept.
@@ -108,19 +118,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _openAccount(Session session) async {
-    final folder = Directory(p.join((await _folder()).path, 'private'));
-    await folder.create(recursive: true);
-    final file = File(p.join(folder.path, '${session.userId}.db'));
     var key = await _secrets.read(_keyName(session.userId));
     if (key == null) {
       // Without its key an old file can never be read again. Start fresh and
       // let sync bring the data back.
-      await deleteDatabaseFiles(file);
+      await _storage.deleteDatabase(session.userId);
       key = newDatabaseKey();
       await _secrets.write(_keyName(session.userId), key);
     }
     final store = LocalStore(
-      AppDatabase(_open(file, key)),
+      AppDatabase(await _storage.openDatabase(session.userId, key)),
       userId: session.userId,
       now: now,
     );
@@ -135,7 +142,7 @@ class AppState extends ChangeNotifier {
     // Listens before the first sync, which may be the one that needs a plan.
     final plans = PlanSync(store, api, sync);
     final content = ContentSync(
-      folder: Directory(p.join(folder.parent.path, 'content')),
+      files: await _storage.contentFiles(),
       baseUrl: Uri.parse(_config.apiUrl),
       client: _http,
       store: store,
@@ -152,7 +159,6 @@ class AppState extends ChangeNotifier {
       plans: plans,
       api: api,
       content: content,
-      file: file,
       shop: shop,
     );
   }
@@ -170,7 +176,7 @@ class AppState extends ChangeNotifier {
     if (old != null) {
       // Best effort: a reminder must not keep anyone from signing out.
       unawaited(notifier?.replaceAll(const []).catchError((_) {}));
-      await deleteDatabaseFiles(old.file);
+      await _storage.deleteDatabase(old.store.userId);
       await _secrets.delete(_keyName(old.store.userId));
     }
     notifyListeners();

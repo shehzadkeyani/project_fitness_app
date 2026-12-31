@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:fitness_app/ui/exercise_picture.dart';
 import 'package:fitness_app/ui/watch_video.dart';
 import 'package:fitness_core/fitness_core.dart';
@@ -12,7 +10,7 @@ void main() {
       Directionality(
         textDirection: TextDirection.ltr,
         child: ExerciseVideo(
-          file: File('/nowhere.mp4'),
+          video: Uri.file('/nowhere.mp4'),
           height: 100,
           playing: true,
           otherwise: const Text('drawing'),

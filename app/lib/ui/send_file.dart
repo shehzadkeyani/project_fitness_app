@@ -7,17 +7,24 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Phones have no folders to save in, so everything goes through their share
-/// menu.
-bool get isPhone => switch (defaultTargetPlatform) {
-  TargetPlatform.iOS || TargetPlatform.android => true,
-  _ => false,
-};
+/// Phone apps have no folders to save in, so everything goes through their
+/// share menu. A browser can download, also on a phone.
+bool get isPhone =>
+    !kIsWeb &&
+    switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.android => true,
+      _ => false,
+    };
 
 const _prefix = 'fit-persona-share-';
 
 /// Asks where to save. False when the person changed their mind.
 Future<bool> saveFile(String name, Uint8List bytes, XTypeGroup type) async {
+  if (kIsWeb) {
+    // The browser decides whether to ask for a place.
+    await XFile.fromData(bytes, name: name).saveTo(name);
+    return true;
+  }
   final place = await getSaveLocation(
     suggestedName: name,
     acceptedTypeGroups: [type],
@@ -36,6 +43,17 @@ Future<bool> sendFile(
   String? text,
   Rect? from,
 }) async {
+  if (kIsWeb) {
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(bytes, name: name, mimeType: mimeType)],
+        text: text,
+        // Said on the page instead, next to the button for saving.
+        downloadFallbackEnabled: false,
+      ),
+    );
+    return result.status != ShareResultStatus.dismissed;
+  }
   final folder = await (await getTemporaryDirectory()).createTemp(_prefix);
   try {
     final file = File(p.join(folder.path, name));

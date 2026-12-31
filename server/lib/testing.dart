@@ -66,6 +66,7 @@ class TestBackend {
     WebVideoFinder? finder,
     Billing Function(SyncStore store)? billing,
     SignInAdmin? signIn,
+    Directory? webApp,
   }) async {
     final admin = endpointFrom(
       Platform.environment['TEST_DATABASE_URL'] ??
@@ -113,6 +114,9 @@ class TestBackend {
         authUrl: 'http://auth.test',
       ),
       pages: PublicPages(Directory('web')),
+      webApp: webApp == null
+          ? null
+          : WebApp(webApp, authUrl: 'http://auth.test/auth/v1'),
       billing: billing?.call(store),
       signIn: signIn,
       webhookSecret: testWebhookSecret,

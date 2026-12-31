@@ -18,6 +18,7 @@ import 'public_pages.dart';
 import 'rate_limiter.dart';
 import 'sync_store.dart';
 import 'video_files.dart';
+import 'web_app.dart';
 import 'web_videos.dart';
 
 /// Builds the whole HTTP API. [log] receives one line per request holding only
@@ -31,6 +32,7 @@ Handler buildApi({
   WebVideoFinder? finder,
   required ContentSettings contentSettings,
   required PublicPages pages,
+  WebApp? webApp,
   Billing? billing,
   SignInAdmin? signIn,
   String? webhookSecret,
@@ -271,6 +273,7 @@ Handler buildApi({
 
   if (billing is PracticeBilling) billing.addRoutes(router, store);
   pages.addRoutes(router);
+  webApp?.addRoutes(router);
 
   addContentRoutes(
     router,

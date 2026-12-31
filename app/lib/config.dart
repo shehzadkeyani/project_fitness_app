@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Set when building, for example
 /// `flutter run --dart-define-from-file=config/dev.json`.
 class AppConfig {
@@ -9,12 +11,14 @@ class AppConfig {
     this.googleShopKey = '',
   });
 
-  static const fromBuild = AppConfig(
-    apiUrl: String.fromEnvironment('API_URL'),
-    authUrl: String.fromEnvironment('AUTH_URL'),
-    authKey: String.fromEnvironment('AUTH_KEY'),
-    appleShopKey: String.fromEnvironment('REVENUECAT_APPLE_KEY'),
-    googleShopKey: String.fromEnvironment('REVENUECAT_GOOGLE_KEY'),
+  static final fromBuild = AppConfig(
+    // The server hands out the browser version itself, so it is always the
+    // address in the address bar.
+    apiUrl: kIsWeb ? Uri.base.origin : const String.fromEnvironment('API_URL'),
+    authUrl: const String.fromEnvironment('AUTH_URL'),
+    authKey: const String.fromEnvironment('AUTH_KEY'),
+    appleShopKey: const String.fromEnvironment('REVENUECAT_APPLE_KEY'),
+    googleShopKey: const String.fromEnvironment('REVENUECAT_GOOGLE_KEY'),
   );
 
   /// Our sync API, such as `https://api.example.com`.

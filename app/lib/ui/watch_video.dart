@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import '../browser/browser.dart';
 import 'account_data.dart';
 import 'plan.dart';
 import 'widgets.dart';
@@ -27,7 +28,7 @@ class WatchButton extends StatelessWidget {
     final exercise = this.exercise;
     final video = exercise?.webVideo;
     if (exercise == null || video == null) return const SizedBox.shrink();
-    final inside = video.embed && WebViewPlatform.instance != null;
+    final inside = video.embed && (kIsWeb || WebViewPlatform.instance != null);
 
     Future<void> open() => inside
         ? Navigator.of(context).push(
@@ -99,7 +100,7 @@ class WatchScreen extends StatefulWidget {
 
 class _WatchScreenState extends State<WatchScreen> {
   WebViewController? _web;
-  late final Uri _page;
+  Uri? _page;
   late final AppLifecycleListener _life;
   bool _failed = false;
 
@@ -113,13 +114,13 @@ class _WatchScreenState extends State<WatchScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_web != null) return;
+    if (_page != null) return;
     final player = AccountScope.appOf(context)
         .page(widget.video.playerPath!.substring(1));
-    _page = player.replace(
+    final page = _page = player.replace(
       queryParameters: {...player.queryParameters, 'play': '1'},
     );
-    unawaited(_open(_web = _controller()));
+    if (!kIsWeb) unawaited(_open(_web = _controller(), page));
   }
 
   static WebViewController _controller() {
@@ -138,7 +139,7 @@ class _WatchScreenState extends State<WatchScreen> {
     return web;
   }
 
-  Future<void> _open(WebViewController web) async {
+  Future<void> _open(WebViewController web, Uri page) async {
     try {
       await web.setJavaScriptMode(JavaScriptMode.unrestricted);
       await web.setNavigationDelegate(
@@ -146,7 +147,7 @@ class _WatchScreenState extends State<WatchScreen> {
           onNavigationRequest: (request) {
             if (staysInPlayer(
               request.url,
-              page: _page,
+              page: page,
               mainFrame: request.isMainFrame,
               platform: defaultTargetPlatform,
             )) {
@@ -162,11 +163,11 @@ class _WatchScreenState extends State<WatchScreen> {
             if (error.isForMainFrame ?? true) _fail();
           },
           onHttpError: (error) {
-            if (error.request?.uri == _page) _fail();
+            if (error.request?.uri == page) _fail();
           },
         ),
       );
-      await web.loadRequest(_page);
+      await web.loadRequest(page);
     } catch (_) {
       _fail();
     }
@@ -178,11 +179,12 @@ class _WatchScreenState extends State<WatchScreen> {
 
   void _retry() {
     setState(() => _failed = false);
-    unawaited(_web!.loadRequest(_page).catchError((_) => _fail()));
+    unawaited(_web!.loadRequest(_page!).catchError((_) => _fail()));
   }
 
   /// Both players listen for messages like these.
   void _pause() {
+    if (kIsWeb) return pausePlayer();
     unawaited(
       _web
           ?.runJavaScript('''
@@ -216,6 +218,8 @@ player.postMessage({'x-tiktok-player': true, type: 'pause'}, '*');
               ],
             ),
           )
+        : kIsWeb
+        ? PageFrame(page: _page!)
         : WebViewWidget(controller: _web!);
     final more = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
